@@ -136,9 +136,10 @@ def main():
             recs = recs if isinstance(recs, list) else []
             errs = [r for r in recs if isinstance(r, dict) and (r.get('error') or r.get('error_code')) and price_of(r)[0] is None]
             good = [r for r in recs if isinstance(r, dict) and r not in errs]
-            extra = max(0, len(good) - pend.get('reserved', 0))     # le budget a été réservé au lancement
-            st['records_month'] += extra
-            st['records_day'] += extra
+            extra = len(good) - pend.get('reserved', 0)     # budget réservé au lancement ; Bright Data ne facture que les records livrés : on rend la différence
+            st['records_month'] = max(0, st['records_month'] + extra)
+            if pend['t'][:10] == day:
+                st['records_day'] = max(0, st['records_day'] + extra)
             st['sample'] = {'when': NOW.isoformat(), 'n': len(good), 'errors': len(errs), 'keys': sorted({k for r in good for k in r}),
                             'sample': good[:2], 'error_sample': errs[:3], 'raw': None if isinstance(raw, list) else str(raw)[:500]}
             bytfs = {tfs(u): did for u, did in pend['urls'].items()}

@@ -36,7 +36,7 @@ NEA = 'TYO OSA SEL HKG TPE'.split()
 ME = 'DXB DOH AMM'.split()
 AFR = 'CMN RAK ALG TUN CAI DKR NBO ADD CPT JNB'.split()
 LATAM = 'MEX CUN BOG MDE CTG LIM CUZ SJO PTY GRU RIO EZE SCL UIO'.split()
-US = 'NYC BOS'.split()
+US = 'NYC BOS YTO'.split()          # positionnement : Toronto, New York et Boston ont des caches bien plus fournis
 
 
 def graph():
@@ -79,8 +79,11 @@ def graph():
         for b in LATAM:
             both(a, b, 2)
     for u in US:
-        both('YUL', u, 2)
+        both('YUL', u, 1)
         for b in E_CORE:
+            both(u, b, 1)
+    for u in ('YTO', 'NYC'):
+        for b in ASIA_CORE + LATAM:
             both(u, b, 2)
     return sorted(((t, a, b) for (a, b), t in p.items()), key=lambda x: (x[0], x[1], x[2]))
 

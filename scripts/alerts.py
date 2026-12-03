@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Flux RSS, agenda ICS et alertes Telegram facultatives (bibliothèque standard seulement)."""
+import json, os, sys, urllib.parse, urllib.request
+from datetime import datetime, timezone, date, timedelta
+from email.utils import format_datetime
+from xml.sax.saxutils import escape
+
+SITE = "https://impeccasper-rgb.github.io/departs-montreal/"
+SOLID = {"démontré", "croisé", "historique", "demontre", "croise"}
+SOLID_NORM = {"démontré", "croisé", "historique"}
+
+
+def load(path, key="deals"):
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        v = d.get(key, []) if isinstance(d, dict) else d
+        return v if isinstance(v, list) else []
+    except Exception:
+        return []
+
+
+def num(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def discount(d):
+    p, b = num(d.get("price_cad")), num(d.get("baseline_cad"))
+    if p is None or not b or b <= 0:
+        return None
+    return round((1 - p / b) * 100)
+
+
+def solid(d):
+    return str(d.get("baseline_kind", "")).lower() in SOLID_NORM
+
+
+def tags(d):
+    t = d.get("tags") or []
+    return {str(x).lower() for x in t} if isinstance(t, list) else set()
+
+
+def is_fare(d):
+    return bool(tags(d) & {"error-fare", "flash"})
+
+
+def is_best(d):
+    r = discount(d)
+    return (solid(d) and r is not None and r >= 30) or is_fare(d)
+
+
+def is_remarkable(d):
+    r = discount(d)
+    return (solid(d) and r is not None and r >= 35) or "error-fare" in tags(d)
+
+
+def collect(data_dir):
+    seen, out = set(), []
+    for fn in ("public.json", "auto.json"):
+        for d in load(os.path.join(data_dir, fn)):
+            if not isinstance(d, dict) or not d.get("id") or d["id"] in seen:
+                continue
+            seen.add(d["id"])
+            out.append(d)
+    return out
+
+
+def rank(deals):
+    return sorted(deals, key=lambda d: (not is_best(d), -(discount(d) if discount(d) is not None else -1000)))
+
+
+def parse_dt(s):
+    try:
+        dt = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except Exception:
+        return datetime.now(timezone.utc)
+
+
+def title_of(d):
+    city = d.get("destination_city") or d.get("title") or "Destination"
+    p = num(d.get("price_cad"))
+    s = f"{city} à {int(round(p))} $" if p is not None else str(city)
+    r = discount(d)
+    if r is not None and r > 0:
+        s += f" (−{r} % vs habituel)"
+    return s
+
+
+def link_of(d):
+    return f"{SITE}#o-{urllib.parse.quote(str(d['id']), safe='')}"
+
+
+def desc_of(d):
+    parts = [d.get("title") or ""]
+    if d.get("country"):
+        parts.append(str(d["country"]))
+    if d.get("date_start"):
+        parts.append(f"{d['date_start']} → {d.get('date_end') or '?'}")
+    if d.get("nights"):
+        parts.append(f"{d['nights']} nuits")
+    if d.get("source_name"):
+        parts.append(f"Source : {d['source_name']}")
+    if d.get("why"):
+        parts.append(str(d["why"]))
+    return " · ".join(str(p) for p in parts if p)
+
+
+def build_feed(deals):
+    items = []
+    for d in rank(deals)[:40]:
+        pub = format_datetime(parse_dt(d.get("verified_at")))
+        items.append(
+            "<item><title>%s</title><link>%s</link><guid isPermaLink=\"true\">%s</guid>"
+            "<pubDate>%s</pubDate><description>%s</description></item>"
+            % (escape(title_of(d)), escape(link_of(d)), escape(link_of(d)), pub, escape(desc_of(d))))
+    now = format_datetime(datetime.now(timezone.utc))
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
+            "<title>Départs Montréal — aubaines</title><link>%s</link>"
+            "<description>Meilleures aubaines de voyage au départ de Montréal</description>"
+            "<language>fr-CA</language><lastBuildDate>%s</lastBuildDate>%s</channel></rss>\n"
+            % (escape(SITE), now, "".join(items)))
+
+
+def ics_esc(s):
+    return (str(s).replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+            .replace("\r", "").replace("\n", "\\n"))
+
+
+def fold(line):
+    b, out = line.encode("utf-8"), []
+    while len(b) > 74:
+        cut = 74
+        while (b[cut] & 0xC0) == 0x80:
+            cut -= 1
+        out.append(b[:cut].decode("utf-8")); b = b[cut:]
+        b = b" " + b
+    out.append(b.decode("utf-8"))
+    return "\r\n".join(out)
+
+
+def build_ics(deals):
+    dated = []
+    for d in rank(deals):
+        try:
+            s = date.fromisoformat(str(d.get("date_start"))[:10])
+            try:
+                e = date.fromisoformat(str(d.get("date_end"))[:10])
+            except Exception:
+                e = s
+            if e < s:
+                e = s
+            dated.append((d, s, e))
+        except Exception:
+            continue
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Departs Montreal//Aubaines//FR",
+             "CALSCALE:GREGORIAN", "X-WR-CALNAME:Départs Montréal"]
+    for d, s, e in dated[:20]:
+        lines += ["BEGIN:VEVENT", "UID:%s@departs-montreal" % ics_esc(d["id"]),
+                  "DTSTAMP:" + stamp,
+                  "DTSTART;VALUE=DATE:" + s.strftime("%Y%m%d"),
+                  "DTEND;VALUE=DATE:" + (e + timedelta(days=1)).strftime("%Y%m%d"),
+                  "SUMMARY:" + ics_esc(title_of(d)),
+                  "DESCRIPTION:" + ics_esc(desc_of(d) + "\n" + link_of(d)),
+                  "URL:" + link_of(d), "END:VEVENT"]
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(fold(l) for l in lines) + "\r\n"
+
+
+def send_telegram(token, chat, text, opener=urllib.request.urlopen):
+    data = urllib.parse.urlencode({"chat_id": chat, "text": text, "parse_mode": "HTML",
+                                   "disable_web_page_preview": "true"}).encode()
+    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data)
+    with opener(req, timeout=20) as r:
+        return r.status == 200
+
+
+def alerts(data_dir, deals, token, chat, sender=send_telegram):
+    if not token or not chat:
+        return 0
+    path = os.path.join(data_dir, "alerts_sent.json")
+    sent = load(path, "ids") if os.path.exists(path) else []
+    sentset, n = set(sent), 0
+    for d in rank(deals):
+        if n >= 5:
+            break
+        if d["id"] in sentset or not is_remarkable(d):
+            continue
+        msg = "<b>%s</b>\n%s\n<a href=\"%s\">Voir l'offre</a>" % (
+            escape(title_of(d)), escape(desc_of(d)), escape(link_of(d), {'"': "&quot;"}))
+        try:
+            ok = sender(token, chat, msg)
+        except Exception as ex:
+            print("Telegram : échec (%s)" % ex, file=sys.stderr)
+            break
+        if ok:
+            sent.append(d["id"]); sentset.add(d["id"]); n += 1
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"ids": sent[-2000:]}, f, ensure_ascii=False)
+    return n
+
+
+def main():
+    data_dir = os.environ.get("DATA_DIR", "./data")
+    os.makedirs(data_dir, exist_ok=True)
+    deals = collect(data_dir)
+    with open(os.path.join(data_dir, "feed.xml"), "w", encoding="utf-8") as f:
+        f.write(build_feed(deals))
+    with open(os.path.join(data_dir, "calendar.ics"), "w", encoding="utf-8", newline="") as f:
+        f.write(build_ics(deals))
+    n = alerts(data_dir, deals, os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+    print(f"{len(deals)} offres ; flux et agenda écrits ; {n} alerte(s) envoyée(s)")
+
+
+if __name__ == "__main__":
+    main()

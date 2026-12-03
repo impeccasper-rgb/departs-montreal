@@ -1,0 +1,46 @@
+name: Signaler une aubaine
+description: Vous avez repéré un bon prix au départ de Montréal ? Dites-le-nous.
+title: "[Aubaine] "
+labels: ["aubaine-signalee"]
+body:
+  - type: input
+    id: destination
+    attributes:
+      label: Destination
+      placeholder: Lisbonne, Portugal
+    validations:
+      required: true
+  - type: input
+    id: prix
+    attributes:
+      label: Prix en CAD
+      placeholder: "399"
+    validations:
+      required: true
+  - type: input
+    id: dates
+    attributes:
+      label: Dates
+      placeholder: "du 3 au 12 mars 2027"
+  - type: input
+    id: lien
+    attributes:
+      label: Lien vers l'offre
+      placeholder: https://
+    validations:
+      required: true
+  - type: input
+    id: depart
+    attributes:
+      label: Départ
+      value: YUL
+  - type: textarea
+    id: commentaire
+    attributes:
+      label: Commentaire
+  - type: checkboxes
+    id: verifie
+    attributes:
+      label: Vérification
+      options:
+        - label: J'ai vu ce prix moi-même aujourd'hui

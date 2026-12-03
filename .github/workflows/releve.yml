@@ -1,31 +1,65 @@
-name: Relevé des signaux (toutes les 2 heures)
+name: Mise à jour du site (toutes les 2 heures)
 on:
   schedule:
     - cron: '17 */2 * * *'
   workflow_dispatch: {}
+  push:
+    branches: [main]
 permissions:
   contents: write
+  pages: write
+  id-token: write
 concurrency:
   group: releve
   cancel-in-progress: false
 jobs:
-  releve:
+  maj:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Récupérer l'état (historique des prix, signaux)
+        run: |
+          mkdir -p etat
+          if git fetch -q --depth=1 origin etat; then git archive FETCH_HEAD | tar -x -C etat; fi
+          ls -la etat
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install feedparser==6.0.11
-      - name: Relevé
+      - run: pip install -q feedparser==6.0.11
+      - name: Relevé, offres automatiques, alertes
         env:
+          DATA_DIR: etat
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
-        run: python scripts/fetch_signals.py
-      - name: Enregistrer
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          git config user.name "releve-automatique"
-          git config user.email "releve@users.noreply.github.com"
-          git add data/
-          git diff --cached --quiet || (git commit -m "Relevé automatique $(date -u +%Y-%m-%dT%H:%MZ)" && git pull --rebase && git push)
+          python scripts/fetch_signals.py
+          python scripts/build_auto.py
+          cp data/public.json etat/public.json
+          python scripts/alerts.py
+          rm -f etat/public.json
+      - name: Sauver l'état (branche etat, un seul commit, sans gonfler l'historique)
+        run: |
+          cd etat
+          git init -q -b etat
+          git add -A
+          git -c user.name="releve-automatique" -c user.email="releve@users.noreply.github.com" commit -q -m "État du $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" etat
+      - name: Assembler le site
+        run: |
+          mkdir -p _site/data
+          cp index.html land.json .nojekyll _site/
+          cp data/public.json data/watch_routes.json _site/data/
+          cp etat/*.json etat/feed.xml etat/calendar.ics _site/data/ 2>/dev/null || true
+          rm -f _site/data/ref.json _site/data/tp_history.json _site/data/alerts_sent.json
+          ls -la _site/data
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

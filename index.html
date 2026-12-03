@@ -218,7 +218,7 @@ const GROUND={YUL:22,YHU:12,YQB:70,YOW:60,YYZ:130,YTZ:130,PBG:50,BTV:80,BOS:120,
 const ORIGPTS={YUL:6,YHU:5,YQB:4,YOW:4,YYZ:3,YTZ:3,PBG:3,BTV:3,BOS:2,JFK:2,EWR:2,LGA:2,NYC:2};
 const W0={eco:30,val:20,qual:15,rare:10,fit:25};
 const WL={eco:'Économie démontrée',val:'Coût réel',qual:'Qualité',rare:'Rareté prouvée',fit:'Adéquation à vos dispos'};
-const TIER={vendeur:[1,'Vu chez le vendeur','t1'],'metamoteur-live':[.8,'Google Flights','t2'],cache:[.8,'Page de route (cache)','t2'],metamoteur:[.5,'Métamoteur','t3'],publicateur:[.45,'Publicateur de deals','t3'],ia:[.4,'Suggestion d\'IA','t3']};
+const TIER={vendeur:[1,'Vu chez le vendeur','t1'],'metamoteur-live':[.8,'Google Flights','t2'],cache:[.8,'Page de route (cache)','t2'],metamoteur:[.5,'Métamoteur','t3'],marche:[.55,'Prix du marché (cache 2 à 7 j)','t3'],publicateur:[.45,'Publicateur de deals','t3'],ia:[.4,'Suggestion d\'IA','t3']};
 const BK={démontré:1,croisé:.9,panel:.9,historique:.9,estimé:.6,marketing:0,modèle:.4};
 const DEFW=[{id:'fetes',label:'Fêtes',start:'2026-12-16',end:'2027-01-04',min_nights:4,max_nights:19,flex_days:0,active:true},{id:'an',label:'Jour de l\'An',start:'2027-01-01',end:'2027-01-03',flex_days:1,active:true,kind:'long-weekend'},{id:'relache',label:'Relâche d\'hiver (à confirmer)',start:'2027-03-01',end:'2027-03-07',flex_days:2,active:false},{id:'paques',label:'Pâques',start:'2027-03-26',end:'2027-03-29',flex_days:1,active:true,kind:'long-weekend'},{id:'patriotes',label:'Patriotes',start:'2027-05-22',end:'2027-05-24',flex_days:1,active:true,kind:'long-weekend'},{id:'stjean',label:'Fête nationale',start:'2027-06-24',end:'2027-06-27',flex_days:1,active:true,kind:'long-weekend'},{id:'canada',label:'Fête du Canada',start:'2027-07-01',end:'2027-07-04',flex_days:1,active:true,kind:'long-weekend'},{id:'travail',label:'Fête du Travail',start:'2027-09-04',end:'2027-09-06',flex_days:1,active:true,kind:'long-weekend'},{id:'grace',label:'Action de grâce',start:'2027-10-09',end:'2027-10-11',flex_days:1,active:true,kind:'long-weekend'}];
 const DEFFLEX={anytime:true,notice_days:7,max_nights:21};
@@ -231,7 +231,7 @@ let db=null;
 const span=d=>{const a=pd(d.date_start),b=pd(d.date_end)||a;return[a,b]};
 const dk=d=>{if(d.dates_kind)return d.dates_kind;const[a,b]=span(d);if(!a)return'inconnu';return(b-a)/864e5<=24?'itinéraire':'validité'};
 const life=d=>{const[,b]=span(d);const ex=pt(d.expires_at);if(d.life==='disparu')return'disparu';if((b&&b<today)||(ex&&ex<now))return'expiré';return d.life||'actif'};
-const live=d=>{if(['disparu','expiré'].includes(life(d)))return false;if(d.confidence_tier==='metamoteur-live'){const v=pt(d.verified_at);if(v&&(now-v)>168*36e5)return false}return true};
+const live=d=>{if(['disparu','expiré'].includes(life(d)))return false;if(d.confidence_tier==='metamoteur-live'){const v=pt(d.verified_at);if(v&&(now-v)>168*36e5)return false}if(d.confidence_tier==='marche'){const v=pt(d.verified_at);if(v&&(now-v)>72*36e5)return false}return true};
 const wins=()=>{const w=S.cfg.windows;return(Array.isArray(w)&&w.length&&!Array.isArray(w[0])?w:DEFW)};
 const flex=()=>Object.assign({},DEFFLEX,S.cfg.flex||{});
 const trav=()=>Object.assign({},DEFTRAV,S.cfg.traveler||{});
@@ -384,7 +384,7 @@ function filtered(base){const q=($('#q').value||'').toLowerCase().trim();const c
   if(q)a=a.filter(d=>[d.destination_city,d.country,d.region,d.airline,d.title,d.destination,d.hotel].join(' ').toLowerCase().includes(q));
   const s=$('#sort').value;const k={score:d=>-d._s.t,price:d=>d._s.tot||1e9,sav:d=>-(d._s.sav*(BK[d._s.kind]||0)),date:d=>+(span(d)[0]||9e15),new:d=>-(+(pt(d.first_seen)||0))}[s];
   return a.sort((x,y)=>k(x)-k(y))}
-function head(){const f2=$('#foot2');if(f2)f2.textContent=S.pubAt&&pt(S.pubAt)?'Données publiées le '+fmtDT.format(pt(S.pubAt))+'.':'';const L=S.deals.filter(d=>live(d)&&isTrip(d));const R=L.filter(d=>d._s.C>=.6&&!d._s.solo);const HV=L.filter(d=>d._s.C>=.8&&!d._s.solo&&pt(d.verified_at)&&(now-pt(d.verified_at))<48*36e5);const top=[...(HV.length?HV:R.length?R:L)].sort((a,b)=>b._s.t-a._s.t)[0];
+function head(){const f2=$('#foot2');if(f2)f2.textContent=(S.autoAt&&pt(S.autoAt)?'Prix du marché mis à jour le '+fmtDT.format(pt(S.autoAt))+' (toutes les 2 heures). ':'')+(S.pubAt&&pt(S.pubAt)?'Offres vérifiées publiées le '+fmtDT.format(pt(S.pubAt))+'.':'');const L=S.deals.filter(d=>live(d)&&isTrip(d));const R=L.filter(d=>d._s.C>=.6&&!d._s.solo);const HV=L.filter(d=>d._s.C>=.8&&!d._s.solo&&pt(d.verified_at)&&(now-pt(d.verified_at))<48*36e5);const top=[...(HV.length?HV:R.length?R:L)].sort((a,b)=>b._s.t-a._s.t)[0];
   const lr=[...S.runs].sort((a,b)=>String(b.id).localeCompare(a.id))[0];
   if(!L.length){$('#headline').textContent=S.ready?'Aucune occasion active pour le moment':'Les occasions se chargent…'}
   else{const sc=top._s;$('#headline').textContent=`${top.destination_city||top.title} à ${$$(sc.tot)} porte-à-porte${BK[sc.kind]>=.9&&sc.sav>.05?`, ${Math.round(sc.sav*100)} % sous le prix habituel`:''}`}
@@ -543,6 +543,7 @@ render();
   try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
   if(!db){clearTimeout(timer);STATIC=true;
     try{const r=await fetch('data/public.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();S.deals=j.deals||[];S.levers=j.levers||[];S.runs=j.runs||[];S.alerts=j.alerts||[];S.obs=j.observations||{};S.sig=j.signals||[];S.pubAt=j.generated_at;try{const r2=await fetch('data/signals.json',{cache:'no-cache'});if(r2.ok){const g=await r2.json();S.sig=(g.items||[]).concat(S.sig)}}catch(e){}
+      try{const r3=await fetch('data/auto.json',{cache:'no-cache'});if(r3.ok){const g=await r3.json();const have=new Set(S.deals.map(d=>d.id));S.deals=S.deals.concat((g.deals||[]).filter(d=>!have.has(d.id)));S.autoAt=g.generated_at}}catch(e){}
       const local=LS('tdi-cfg')||{};S.cfg=Object.assign({},j.config||{},local);S.fb=LS('tdi-fb')||{};S.err=''}
     catch(e){S.err='Données publiques indisponibles pour le moment.'}
     S.ready=true;render();if(location.hash.startsWith('#o-'))openD(location.hash.slice(3));return}

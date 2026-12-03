@@ -1,9 +1,11 @@
-MIT License
+Départs Montréal — Tous droits réservés.
 
-Copyright (c) 2026 Départs Montréal contributors
+Copyright (c) 2026 Départs Montréal.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+Depuis le 3 décembre 2026, le code, les algorithmes (Deal Score, planificateur multi-destination, jauge de risque,
+décodage et combinaison des prix) et la présentation de ce projet sont la propriété exclusive de Départs Montréal.
+Aucune reproduction, modification, distribution ou réutilisation, en tout ou en partie, n'est permise sans
+autorisation écrite.
 
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+Les versions publiées avant le 3 décembre 2026 sous licence MIT restent régies par cette licence pour ces seules
+versions. Les données de prix appartiennent à leurs sources respectives.

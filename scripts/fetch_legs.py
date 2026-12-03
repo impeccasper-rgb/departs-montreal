@@ -282,6 +282,8 @@ def main():
     report = {'run': NOW.isoformat()}
     if os.environ.get('EVENT') == 'push':
         report['statut'] = 'mise à jour du code : aucun appel'
+    elif os.environ.get('EVENT') == 'schedule' and (NOW.hour // 2) % 2 == 1:
+        report['statut'] = 'relevé des calendriers un passage sur deux (toutes les 4 h) pour économiser les minutes'
     elif not tok:
         report['statut'] = 'jeton absent'
     else:

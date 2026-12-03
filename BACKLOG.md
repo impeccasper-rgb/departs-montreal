@@ -3,6 +3,7 @@
 Chaque passage de l'agent d'amélioration prend le **premier élément non coché**, le réalise, vérifie avec `python3 scripts/smoke_test.py`, coche la case avec la date et ajoute une ligne au CHANGELOG. Un changement à la fois, petit et sûr. Jamais de donnée personnelle, de nouveau compte ou de service payant.
 
 ## À faire (ordre de priorité)
+- [ ] Formulaire public « Signaler une aubaine » (le lien GitHub ne marchera plus quand le dépôt sera privé) : formulaire gratuit sans compte pour le visiteur.
 - [x] 2026-12-03 Planificateur multi-destination (#circuit) : calendriers aller simple relevés toutes les 2 h sur ~1 170 tronçons (`scripts/fetch_legs.py`), optimisation par programmation dynamique (dates, hubs, étapes facultatives, entrée et sortie par des villes différentes, ordre libre), liens de vérification par vol et en billet unique.
 - [ ] Planificateur : vérifier après 24 h de relevés la couverture réelle (`data/legs_log.json`) ; si des corridors restent vides, ajuster le graphe ou la méthode d'appel.
 - [x] 2026-12-03 Revue du co-superviseur : vols décodés (changement d'aéroport, attente, date où le prix a été vu), filtre de durée par vol, sonde de marché (ca/us/fr), historique dédoublonné, anomalies après 3 jours de relevés, état protégé, filtre de confidentialité sans mot-clé personnel.

@@ -1,6 +1,6 @@
 # Départs Montréal
 
-Un outil **libre et gratuit** pour découvrir les meilleures occasions de voyage au départ de Montréal, sans voiture : vols, tout-inclus et croisières, classés au **prix porte-à-porte** et selon la **fiabilité** de chaque prix.
+Un outil **gratuit** pour découvrir les meilleures occasions de voyage au départ de Montréal, sans voiture : vols, tout-inclus et croisières, classés au **prix porte-à-porte** et selon la **fiabilité** de chaque prix.
 
 **Le site :** https://impeccasper-rgb.github.io/departs-montreal/
 
@@ -42,4 +42,4 @@ Score = **valeur** (économie démontrée, coût réel au km ou à la nuit, qual
 
 Une source à ajouter, une route à suivre (`data/watch_routes.json`), une erreur ? Ouvrez une *issue* ou une demande de modification.
 
-Code sous licence MIT. Les données de prix appartiennent à leurs sources respectives et sont reprises à titre informatif avec lien vers l'original.
+Tous droits réservés depuis le 3 décembre 2026 (voir LICENSE ; les versions antérieures restent sous licence MIT). Les données de prix appartiennent à leurs sources respectives et sont reprises à titre informatif avec lien vers l'original.

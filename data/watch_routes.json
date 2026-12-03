@@ -1,0 +1,9 @@
+{"note":"Routes suivies pour les prix habituels (SerpApi, facultatif). Modifiable par tous via une demande de modification.","routes":[
+{"from":"YUL","to":"CDG","out":"2027-02-05","back":"2027-02-12"},
+{"from":"YUL","to":"LIS","out":"2027-01-24","back":"2027-02-01"},
+{"from":"YUL","to":"CUN","out":"2027-01-22","back":"2027-01-28"},
+{"from":"YUL","to":"PUJ","out":"2027-02-06","back":"2027-02-13"},
+{"from":"YUL","to":"FLL","out":"2027-01-31","back":"2027-02-09"},
+{"from":"YUL","to":"BCN","out":"2027-03-01","back":"2027-03-08"},
+{"from":"YUL","to":"NRT","out":"2027-04-10","back":"2027-04-24"},
+{"from":"YUL","to":"CMN","out":"2027-02-18","back":"2027-03-01"}]}

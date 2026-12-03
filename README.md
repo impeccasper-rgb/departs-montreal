@@ -1,0 +1,37 @@
+# Départs Montréal
+
+Un outil **libre et gratuit** pour découvrir les meilleures occasions de voyage au départ de Montréal, sans voiture : vols, tout-inclus et croisières, classés au **prix porte-à-porte** et selon la **fiabilité** de chaque prix.
+
+**Le site :** https://impeccasper-rgb.github.io/departs-montreal/
+
+## Ce qui le distingue
+
+- **Partir du budget, pas de la destination** : n'importe où, n'importe quand, depuis tous les aéroports joignables sans voiture (Montréal, Saint-Hubert, Québec, Ottawa, Toronto, Plattsburgh, Burlington, New York, Boston), avec le trajet terrestre ajouté au prix.
+- **Vos disponibilités d'abord** : inscrivez vos plages libres (même floues) ; chaque offre vous dit si elle *tient dedans*.
+- **Une couche d'honnêteté** : chaque prix a une source, une heure et un niveau de confiance (vu chez la compagnie, sur Google Flights, sur une page de route, chez un publicateur de deals…). Les prix barrés des voyagistes ne comptent pas comme rabais. Les agences en ligne et les billets séparés sont toujours signalés.
+- **Comparer côte à côte** prix, escales, durée, horaires, bagages, canal de réservation et risques.
+- **Codes promo du jour** et **alertes** (grèves, dates interdites).
+- **Historique des prix** construit jour après jour, pour juger une offre contre la normale de sa propre route.
+
+## Comment ça marche
+
+1. **Toutes les 2 heures**, une tâche GitHub Actions (`.github/workflows/releve.yml`) relève les flux publics des publicateurs d'aubaines et, si les clés sont fournies, des prix en cache (Travelpayouts) et des fourchettes de prix habituels (SerpApi). Résultats dans `data/signals.json` et `data/tp_*.json`. Ce sont des **signaux non vérifiés**.
+2. **Chaque matin**, une veille par IA lit ces signaux et une trentaine de sources (compagnies, voyagistes, pages de route), **confirme les prix chez le vendeur** quand c'est possible, calcule le Deal Score et publie `data/public.json`.
+3. Le site (`index.html`, une seule page statique) lit ces fichiers. Vos réglages (disponibilités, liste de suivi, réactions) restent **dans votre navigateur**.
+
+## Le Deal Score
+
+Score = **valeur** (économie démontrée, coût réel au km ou à la nuit, qualité, rareté prouvée, adéquation à vos disponibilités) **× confiance** dans le prix. Une piste non vérifiée ne peut pas être « exceptionnelle ». La méthode complète est affichée dans l'onglet *Système* du site.
+
+## Règles
+
+- Aucun prix inventé ; chaque offre renvoie à sa source.
+- Aucune réservation, aucun compte, aucune publicité, aucun pistage.
+- Respect des conditions d'utilisation des sites : flux publics, consultation raisonnable, aucun contournement de blocage, aucune extraction automatisée de Google Flights, Kayak ou Skyscanner.
+- Les prix changent vite : **confirmez toujours chez le vendeur avant de réserver**.
+
+## Contribuer
+
+Une source à ajouter, une route à suivre (`data/watch_routes.json`), une erreur ? Ouvrez une *issue* ou une demande de modification.
+
+Code sous licence MIT. Les données de prix appartiennent à leurs sources respectives et sont reprises à titre informatif avec lien vers l'original.

@@ -1,12 +1,12 @@
 # Départs Montréal
 
-Un outil **gratuit** pour découvrir les meilleures occasions de voyage au départ de Montréal, sans voiture : vols, tout-inclus et croisières, classés au **prix porte-à-porte** et selon la **fiabilité** de chaque prix.
+Un outil **gratuit** pour découvrir les meilleures occasions de voyage au départ de Montréal : vols, tout-inclus et croisières, classés au **prix réel** (bagages et frais connus compris) et selon la **fiabilité** de chaque prix.
 
 **Le site :** https://impeccasper-rgb.github.io/departs-montreal/
 
 ## Ce qui le distingue
 
-- **Partir du budget, pas de la destination** : n'importe où, n'importe quand, depuis tous les aéroports joignables sans voiture (Montréal, Saint-Hubert, Québec, Ottawa, Toronto, Plattsburgh, Burlington, New York, Boston), avec le trajet terrestre ajouté au prix.
+- **Partir du budget, pas de la destination** : n'importe où, n'importe quand, depuis Montréal et les aéroports voisins (Saint-Hubert, Québec, Ottawa, Toronto, Plattsburgh, Burlington, New York, Boston). Le trajet jusqu'à l'aéroport reste à la charge du voyageur et n'est pas ajouté au prix.
 - **Vos disponibilités d'abord** : inscrivez vos plages libres (même floues) ; chaque offre vous dit si elle *tient dedans*.
 - **Une couche d'honnêteté** : chaque prix a une source, une heure et un niveau de confiance (vu chez la compagnie, sur Google Flights, sur une page de route, chez un publicateur de deals…). Les prix barrés des voyagistes ne comptent pas comme rabais. Les agences en ligne et les billets séparés sont toujours signalés.
 - **Comparer côte à côte** prix, escales, durée, horaires, bagages, canal de réservation et risques.

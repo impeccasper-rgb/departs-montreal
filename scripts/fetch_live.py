@@ -163,7 +163,7 @@ def main():
 
         def prio(d):
             s = (1 - d['price_cad'] / d['baseline_cad']) if d.get('baseline_cad') else 0
-            return (-('anomalie' in d.get('tags', [])), -s, d['price_cad'])
+            return (-('anomalie' in d.get('tags', [])), d.get('region') in ('Amérique du Nord',), -s, -d['price_cad'])   # anomalies, puis long-courriers d'abord : les vols courts vers Toronto ou New York gaspillent les vérifications
         pick = sorted(cands, key=prio)[:n]
         if pick:
             urls = {gflink.url([(d['date_start'], 'YUL', d['destination']), (d['date_end'], d['destination'], 'YUL')]): d['id'] for d in pick}

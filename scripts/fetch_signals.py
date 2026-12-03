@@ -166,7 +166,7 @@ def serpapi():
              and d['id'] not in pend and (items.get(d['id'], {}).get('checked', '') < old)]
     def prio(d):
         s = (1 - d['price_cad'] / d['baseline_cad']) if d.get('baseline_cad') else 0
-        return (-('anomalie' in d.get('tags', [])), -s, d['price_cad'])
+        return (-('anomalie' in d.get('tags', [])), d.get('region') in ('Amérique du Nord',), -s, -d['price_cad'])   # anomalies, puis long-courriers d'abord : les vols courts vers Toronto ou New York gaspillent les vérifications
     done = 0
     for d in sorted(cands, key=prio)[:budget]:
         q = urllib.parse.urlencode({'engine': 'google_flights', 'departure_id': 'YUL', 'arrival_id': ','.join(gflink.airports(d['destination'])), 'outbound_date': d['date_start'],

@@ -15,11 +15,11 @@ Un outil **libre et gratuit** pour découvrir les meilleures occasions de voyage
 
 ## Planificateur multi-destination
 
-Google Flights oblige à fixer chaque date d'un voyage multi-destination et ne dit jamais qu'un autre hub ou d'autres dates coûteraient moins cher. Ici, on donne des étapes souples (« Europe, la ville la moins chère, 2 à 5 nuits, facultative » puis « Thaïlande, n'importe où, 8 à 14 nuits ») et une fenêtre. Toutes les 2 heures, `scripts/fetch_legs.py` relève le prix aller simple le moins cher de chaque jour sur environ 1 170 tronçons (cache Aviasales via l'API Data de Travelpayouts). La page combine ensuite ces tronçons par programmation dynamique, en quelques dixièmes de seconde, et affiche les 10 meilleures combinaisons. Ce sont des billets séparés : au moins une nuit à chaque étape, liens de vérification vol par vol et en billet unique.
+Google Flights oblige à fixer chaque date d'un voyage multi-destination et ne dit jamais qu'un autre hub ou d'autres dates coûteraient moins cher. Ici, on donne des étapes souples (« Europe, la ville la moins chère, 2 à 5 nuits, facultative » puis « Thaïlande, n'importe où, 8 à 14 nuits ») et une fenêtre. Toutes les 2 heures, `scripts/fetch_legs.py` relève le prix aller simple le moins cher de chaque jour sur environ 1 170 tronçons (cache Aviasales via l'API Data de Travelpayouts). La page combine ensuite ces tronçons par programmation dynamique, en quelques dixièmes de seconde, et affiche les 10 meilleures combinaisons. Ce sont des billets séparés : le voyageur choisit sa correspondance minimum (jauge de risque, de 1 h 30 à « J'en profite » quelques nuits). Chaque itinéraire s'ouvre en un clic dans Google Flights, dates et escales déjà remplies, pour vérifier le billet unique.
 
 ## Vérification en direct
 
-Deux sources gratuites, chacune dans son forfait sans frais, vérifient chaque jour les offres automatiques les plus prometteuses sur Google Flights : SerpApi (secret `SERPAPI_KEY`, 8 recherches par jour au plus) et Bright Data (secret `BRIGHTDATA_TOKEN`, 4 500 résultats par mois au plus). Un prix confirmé passe en « vérifié sur Google Flights », avec le prix habituel de Google comme référence ; un vol introuvable est retiré.
+Deux sources gratuites, chacune dans son forfait sans frais, vérifient chaque jour les offres automatiques les plus prometteuses sur Google Flights : SerpApi (secret `SERPAPI_KEY`, 8 recherches par jour au plus) et Bright Data (secret `BRIGHTDATA_TOKEN`, 3 000 résultats par mois au plus, budget réservé avant chaque collecte, aucun appel sur une simple mise à jour du code). Un prix confirmé passe en « vérifié sur Google Flights » pour 4 jours, avec le bas de la fourchette habituelle de Google comme référence ; un vol que SerpApi déclare introuvable est retiré.
 
 ## Comment ça marche
 
@@ -35,7 +35,7 @@ Score = **valeur** (économie démontrée, coût réel au km ou à la nuit, qual
 
 - Aucun prix inventé ; chaque offre renvoie à sa source.
 - Aucune réservation, aucun compte, aucune publicité, aucun pistage.
-- Respect des conditions d'utilisation des sites : flux publics, consultation raisonnable, aucun contournement de blocage, aucune extraction automatisée de Google Flights, Kayak ou Skyscanner.
+- Respect des conditions d'utilisation des sites : flux publics, consultation raisonnable, aucun contournement de blocage. Le projet n'extrait pas lui-même Google Flights, Kayak ou Skyscanner : les vérifications en direct passent par deux services tiers (SerpApi, Bright Data), selon leurs conditions et dans leurs forfaits gratuits, à quelques recherches par jour.
 - Les prix changent vite : **confirmez toujours chez le vendeur avant de réserver**.
 
 ## Contribuer

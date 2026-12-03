@@ -8,10 +8,13 @@
    de « prix habituels » pour quelques routes suivies (≤ 8 requêtes par jour).
 
 Rien n'est inventé : chaque élément garde sa source et son heure. Ces signaux ne sont
-PAS des offres vérifiées : la veille quotidienne les confirme chez le vendeur.
+PAS des offres vérifiées : la veille hebdomadaire et les vérifications en direct les confirment.
 """
 import json, os, re, time, datetime, statistics, urllib.request, urllib.parse
 import feedparser
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gflink
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.environ.get('DATA_DIR') or os.path.join(ROOT, 'data')
@@ -141,6 +144,8 @@ def serpapi():
     key = os.environ.get('SERPAPI_KEY')
     if not key:
         return 'absent'
+    if os.environ.get('EVENT') == 'push':
+        return 'passage de mise à jour du code : aucun appel'
     ins = load('insights.json', {})
     if not isinstance(ins.get('items'), dict):
         ins['items'] = {}
@@ -156,14 +161,15 @@ def serpapi():
     old = (NOW - datetime.timedelta(hours=72)).isoformat()
     soon = (NOW + datetime.timedelta(days=3)).strftime('%Y-%m-%d')
     auto = load('auto.json', {}).get('deals', [])
+    pend = set(((load('live_state.json', {}) or {}).get('pending') or {}).get('ids', {}) or {})   # déjà en cours chez Bright Data
     cands = [d for d in auto if d.get('destination') and (d.get('date_start') or '') >= soon and d.get('date_end')
-             and (items.get(d['id'], {}).get('checked', '') < old)]
+             and d['id'] not in pend and (items.get(d['id'], {}).get('checked', '') < old)]
     def prio(d):
         s = (1 - d['price_cad'] / d['baseline_cad']) if d.get('baseline_cad') else 0
         return (-('anomalie' in d.get('tags', [])), -s, d['price_cad'])
     done = 0
     for d in sorted(cands, key=prio)[:budget]:
-        q = urllib.parse.urlencode({'engine': 'google_flights', 'departure_id': 'YUL', 'arrival_id': d['destination'], 'outbound_date': d['date_start'],
+        q = urllib.parse.urlencode({'engine': 'google_flights', 'departure_id': 'YUL', 'arrival_id': ','.join(gflink.airports(d['destination'])), 'outbound_date': d['date_start'],
                                     'return_date': d['date_end'], 'type': '1', 'currency': 'CAD', 'hl': 'fr', 'gl': 'ca', 'adults': 1, 'api_key': key})
         try:
             j = json.loads(get('https://serpapi.com/search.json?' + q, timeout=90))
@@ -175,14 +181,19 @@ def serpapi():
         ins['used_day'] += 1
         done += 1
         if j.get('error'):
-            items[d['id']] = {'checked': NOW.isoformat(), 'error': str(j['error'])[:120], 'cache_price': d['price_cad']}
+            none = bool(re.search(r"hasn't returned any results|no results", str(j['error']), re.I))
+            items[d['id']] = {'checked': NOW.isoformat(), 'cache_price': d['price_cad'], 'n': 0, 'none': True} if none else \
+                {'checked': NOW.isoformat(), 'error': str(j['error'])[:120], 'cache_price': d['price_cad']}
+            continue
+        if ((j.get('search_parameters') or {}).get('currency') or 'CAD').upper() != 'CAD':
+            items[d['id']] = {'checked': NOW.isoformat(), 'error': 'devise inattendue', 'cache_price': d['price_cad']}
             continue
         fl = (j.get('best_flights') or []) + (j.get('other_flights') or [])
         prices = sorted(f['price'] for f in fl if isinstance(f.get('price'), (int, float)))
         best = min(fl, key=lambda f: f.get('price') or 1e9) if fl else {}
         segs = best.get('flights') or []
         pi = j.get('price_insights') or {}
-        items[d['id']] = {'checked': NOW.isoformat(), 'cache_price': d['price_cad'], 'gf_min': prices[0] if prices else None, 'n': len(prices),
+        items[d['id']] = {'checked': NOW.isoformat(), 'src': 'serpapi', 'cache_price': d['price_cad'], 'gf_min': prices[0] if prices else None, 'n': len(prices),
                           'typical': pi.get('typical_price_range'), 'level': pi.get('price_level'),
                           'airline': (segs[0].get('airline') if segs else None), 'stops': (len(best.get('layovers') or []) if best else None)}
     cut = (NOW - datetime.timedelta(days=10)).isoformat()
@@ -194,7 +205,10 @@ def serpapi():
 
 if __name__ == '__main__':
     os.makedirs(DATA, exist_ok=True)
-    report = {'run': NOW.isoformat(), 'feeds': feeds(), 'travelpayouts': travelpayouts(), 'serpapi': serpapi()}
+    if os.environ.get('EVENT') == 'push':      # mise à jour du code : on reconstruit avec les données existantes, sans appeler les API
+        report = {'run': NOW.isoformat(), 'push': True, 'serpapi': 'aucun appel'}
+    else:
+        report = {'run': NOW.isoformat(), 'feeds': feeds(), 'travelpayouts': travelpayouts(), 'serpapi': serpapi()}
     log = load('runs_log.json', [])
     log = (log + [report])[-100:]
     save('runs_log.json', log)

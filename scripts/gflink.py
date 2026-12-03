@@ -7,7 +7,7 @@ FlightData { date = 2, from_flight = 13 (Airport), to_flight = 14 (Airport) }, A
 import base64, urllib.parse
 
 # codes de ville -> aéroport principal (Google Flights attend un aéroport)
-MAIN = {'PAR': 'CDG', 'LON': 'LHR', 'NYC': 'JFK', 'ROM': 'FCO', 'MIL': 'MXP', 'TYO': 'HND', 'OSA': 'KIX', 'SEL': 'ICN',
+MAIN = {'YEA': 'YEG', 'PAR': 'CDG', 'LON': 'LHR', 'NYC': 'JFK', 'ROM': 'FCO', 'MIL': 'MXP', 'TYO': 'HND', 'OSA': 'KIX', 'SEL': 'ICN',
         'BUH': 'OTP', 'STO': 'ARN', 'MOW': 'SVO', 'RIO': 'GIG', 'SAO': 'GRU', 'BUE': 'EZE', 'CHI': 'ORD', 'WAS': 'IAD',
         'YMQ': 'YUL', 'YTO': 'YYZ', 'BJS': 'PEK', 'SHA': 'PVG', 'JKT': 'CGK', 'IST': 'IST', 'TCI': 'TFS', 'REK': 'KEF'}
 
@@ -32,6 +32,17 @@ def _m(f, b):
 
 def _i(f, n):
     return _v(f << 3) + _v(n)
+
+
+CITY = {'PAR': 'CDG,ORY', 'LON': 'LHR,LGW,STN,LTN,LCY', 'NYC': 'JFK,EWR,LGA', 'YTO': 'YYZ,YTZ', 'ROM': 'FCO,CIA', 'MIL': 'MXP,LIN,BGY',
+        'TYO': 'HND,NRT', 'OSA': 'KIX,ITM', 'SEL': 'ICN,GMP', 'YEA': 'YEG', 'YMQ': 'YUL,YHU', 'WAS': 'IAD,DCA,BWI', 'CHI': 'ORD,MDW',
+        'BUE': 'EZE,AEP', 'SAO': 'GRU,CGH,VCP', 'RIO': 'GIG,SDU', 'STO': 'ARN,BMA', 'BJS': 'PEK,PKX', 'SHA': 'PVG,SHA',
+        'BKK': 'BKK,DMK', 'IST': 'IST,SAW', 'MOW': 'SVO,DME,VKO', 'TCI': 'TFS,TFN'}
+
+
+def airports(code):
+    """Aéroports d'un code de ville (ou le code lui-même)."""
+    return CITY.get(code, code).split(',')
 
 
 def ap(code):

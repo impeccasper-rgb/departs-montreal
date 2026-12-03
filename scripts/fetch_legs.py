@@ -166,16 +166,25 @@ def tzref():
     return ref or {'tz': {}, 'city': {}}
 
 
-SEG = re.compile(r'(\d{10})(\d{10})(\d{6})([A-Z]{3})([A-Z]{3})')
+# Lien Aviasales, paramètre t : par sens « départ Unix (10) · arrivée Unix (10) · durée en min (6) · chaîne d'aéroports »
+# ex. réel : …YULYYZMUCTLS = Montréal → Toronto → Munich → Toulouse.
+DIR = re.compile(r'(\d{10})(\d{10})(\d{6})((?:[A-Z]{3})+)')
+# transporteurs qui ne vendent pas de correspondances : une escale chez eux = assemblage d'agence, non protégé
+NO_CONNECT = set('FR RK W6 W4 W9 5W U2 EC DS HV TO V7 ZG F8'.split())
 
 
-def decode(link):
-    """Le lien Aviasales contient les segments (horaires Unix, aéroports) et la date où le prix a été vu."""
-    out = {'segs': [], 'found': None}
+def decode(link, oa='', da=''):
+    """Premier sens du lien : horaires Unix, durée, aéroports traversés, et date où le prix a été vu."""
+    out = {'dir': None, 'found': None}
     try:
         q = urllib.parse.parse_qs(urllib.parse.urlparse(link or '').query)
         t = (q.get('t') or [''])[0].split('_')[0]
-        out['segs'] = [(int(a), int(b), o, d) for a, b, _, o, d in SEG.findall(t)]
+        m = DIR.search(t)
+        if m:
+            chain = [m.group(4)[i:i + 3] for i in range(0, len(m.group(4)), 3)]
+            if da and da in chain[1:]:
+                chain = chain[:chain.index(da, 1) + 1]          # coupe ce qui suit l'arrivée (codes de compagnie collés)
+            out['dir'] = {'dep': int(m.group(1)), 'arr': int(m.group(2)), 'dur': int(m.group(3)), 'chain': chain}
         sd = (q.get('search_date') or [''])[0]
         if len(sd) == 8:
             out['found'] = datetime.date(int(sd[4:]), int(sd[2:4]), int(sd[:2])).isoformat()
@@ -186,7 +195,7 @@ def decode(link):
 
 def entry(r, ref):
     """[prix, compagnie, escales, durée min, départ min, +jours à l'arrivée, arrivée min, aéroport départ, aéroport arrivée,
-        drapeaux (1 = changement d'aéroport pendant une correspondance, 2 = trajet décodé), plus longue attente (min), date où le prix a été vu]."""
+        drapeaux (1 = changement d'aéroport pendant une escale, 2 = trajet décodé, 4 = assemblage d'agence non protégé), attente (inconnue), date où le prix a été vu]."""
     try:
         price = int(round(float(r.get('price') or r.get('value'))))
         dep = datetime.datetime.fromisoformat((r.get('departure_at') or '').replace('Z', '+00:00'))
@@ -197,24 +206,20 @@ def entry(r, ref):
     dur = int(r.get('duration_to') or r.get('duration') or 0)
     oa = r.get('origin_airport') or r.get('origin') or ''
     da = r.get('destination_airport') or r.get('destination') or ''
-    info = decode(r.get('link'))
-    segs, flags, lay = info['segs'], 0, None
-    if segs:
-        # garde les segments de l'aller : de l'aéroport de départ jusqu'à la première arrivée à destination
-        out = []
-        for sg in segs:
-            out.append(sg)
-            if sg[3] == da:
-                break
-        if out and out[0][2] == oa and out[-1][3] == da:
-            flags |= 2
-            for a, b in zip(out, out[1:]):
-                if a[3] != b[2]:
-                    flags |= 1
-                w = (b[0] - a[1]) // 60
-                lay = w if lay is None or w > lay else lay
-            if not dur:
-                dur = (out[-1][1] - out[0][0]) // 60
+    info = decode(r.get('link'), oa, da)
+    flags, lay = 0, None
+    dd = info['dir']
+    if dd and dd['chain'] and dd['chain'][0] == oa and dd['chain'][-1] == da:
+        flags |= 2
+        city = ref.get('city', {})
+        ch = dd['chain']
+        for x, y in zip(ch[1:-1], ch[2:-1]):                    # deux aéroports de suite dans la même ville = changement d'aéroport
+            if city.get(x, x) == city.get(y, y):
+                flags |= 1
+        if not dur:
+            dur = dd['dur'] or (dd['arr'] - dd['dep']) // 60
+    if int(r.get('transfers') or 0) > 0 and (r.get('airline') or '') in NO_CONNECT:
+        flags |= 4                                              # assemblage d'agence : correspondance non protégée
     off, arrm = None, None
     z = ref.get('tz', {}).get(da) or ref.get('tz', {}).get(r.get('destination') or '')
     if dur and z:
@@ -272,7 +277,9 @@ def main():
     store = load('legs_store.json', {'pairs': {}})
     pairs = store.setdefault('pairs', {})
     report = {'run': NOW.isoformat()}
-    if not tok:
+    if os.environ.get('EVENT') == 'push':
+        report['statut'] = 'mise à jour du code : aucun appel'
+    elif not tok:
         report['statut'] = 'jeton absent'
     else:
         api = Api(tok)

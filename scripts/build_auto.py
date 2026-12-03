@@ -174,23 +174,28 @@ def main():
                           'baseline_source': f"Médiane de {b['n']} prix relevés pour Montréal–{name}, départs à ±7 jours (60 derniers jours)"})
             g = INS.get(d['id'])
             bd = g.get('src') == 'brightdata' if g else False
-            if g and g.get('checked', '') >= (NOW - datetime.timedelta(hours=96)).isoformat() and not g.get('error') and g.get('apply', True) and (g.get('n') or not bd):
+            if g and g.get('n') and g.get('gf_min') and not (0.5 * g.get('cache_price', g['gf_min']) <= g['gf_min'] <= 3 * g.get('cache_price', g['gf_min'])):
+                g = None                                       # prix lu invraisemblable : on n'applique rien
+            if g and g.get('checked', '') >= (NOW - datetime.timedelta(hours=96)).isoformat() and not g.get('error') and g.get('apply', True) and (g.get('n') or g.get('none')):
                 quand = g['checked'][:10]
                 if not g.get('n'):
-                    continue                                   # Google Flights ne trouve aucun vol à ces dates : on retire
+                    if g.get('none') and not bd:
+                        continue                               # Google Flights (SerpApi) ne trouve aucun vol à ces dates : on retire
+                    deals.append({k: v for k, v in d.items() if v not in (None, '', [])})
+                    continue
                 gp = round(g['gf_min'])
-                note = f"Vérifié en direct sur Google Flights le {int(quand[8:10])} {MOIS[int(quand[5:7]) - 1]} : {gp} $ (le cache indiquait {d['price_cad']} $)."
+                note = f"Vérifié en direct sur Google Flights le {int(quand[8:10])} {MOIS[int(quand[5:7]) - 1]} (valable 4 jours) : {gp} $ (le cache indiquait {d['price_cad']} $)."
                 d.update({'price_cad': gp, 'gf_cache_price': g.get('cache_price'), 'verified_at': g['checked'], 'verification_notes': note,
                           'source_name': 'Google Flights (vérifié en direct par ' + ('Bright Data' if bd else 'SerpApi') + ')', 'confidence_tier': 'metamoteur-live'})
                 d['tags'] = [t for t in d.get('tags', []) if t != 'anomalie'] + ['google-flights']
                 ty = g.get('typical')
                 if isinstance(ty, list) and len(ty) == 2 and all(isinstance(x, (int, float)) for x in ty):
-                    ref = round((ty[0] + ty[1]) / 2)
+                    ref = round(ty[0])                         # référence = BAS de la fourchette habituelle (prudent)
                     pct2 = round((1 - gp / ref) * 100)
-                    d.update({'baseline_cad': ref, 'baseline_kind': 'démontré', 'baseline_source': f"Prix habituel selon Google Flights : {ty[0]} à {ty[1]} $"})
+                    d.update({'baseline_cad': ref, 'baseline_kind': 'démontré', 'baseline_source': f"Bas de la fourchette habituelle selon Google Flights ({ty[0]} à {ty[1]} $)"})
                     d.pop('baseline_n', None)
-                    d['why'] = (f"{pct2} % sous le prix habituel selon Google Flights ({ty[0]} à {ty[1]} $)." if pct2 > 0 else f"Prix dans la fourchette habituelle de Google Flights ({ty[0]} à {ty[1]} $).")
-                    if pct2 >= 25:
+                    d['why'] = (f"{pct2} % sous le bas de la fourchette habituelle de Google Flights ({ty[0]} à {ty[1]} $)." if pct2 > 0 else f"Prix dans la fourchette habituelle de Google Flights ({ty[0]} à {ty[1]} $).")
+                    if pct2 >= 15 and g.get('level') == 'low':
                         d['tags'].append('anomalie')
                 if gp > 1.25 * (g.get('cache_price') or gp):
                     d['tags'].append('prix-remonte')

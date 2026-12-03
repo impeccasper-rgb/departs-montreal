@@ -7,6 +7,9 @@ Chaque passage de l'agent d'amélioration prend le **premier élément non coch�
 - [ ] Planificateur : vérifier après 24 h de relevés la couverture réelle (`data/legs_log.json`) ; si des corridors restent vides, ajuster le graphe ou la méthode d'appel.
 - [x] 2026-12-03 Revue du co-superviseur : vols décodés (changement d'aéroport, attente, date où le prix a été vu), filtre de durée par vol, sonde de marché (ca/us/fr), historique dédoublonné, anomalies après 3 jours de relevés, état protégé, filtre de confidentialité sans mot-clé personnel.
 - [x] 2026-12-03 Planificateur : quatre façons de voyager et jauge de risque des correspondances (demande de l'utilisateur : pas de nuit imposée, au moins 1 h 30).
+- [ ] PRIORITÉ — Remplir les tronçons Montréal (goulot : 3,4 jours avec prix sur 150) : combiner les billets aller-retour Montréal ⇄ hub en cache (tp_latest.json) avec des allers simples depuis le hub (recherche imbriquée dans plan()), puis essayer un relevé aller simple « Montréal vers partout » par mois. Afficher la couverture (« Montréal → Lisbonne : 7 jours connus sur 150 »).
+- [ ] Test de régression de plan() dans smoke_test.py : petit jeu fixe comparé à une recherche exhaustive, et un cas « vol avec escale » pour le décodeur.
+- [ ] Vérifications en direct sur les tronçons Montréal des plans affichés (là où le cache est le plus mince), pas seulement sur les offres automatiques.
 - [ ] Planificateur : plusieurs vols par jour et par tronçon (aujourd'hui seulement le moins cher), pour trouver des correspondances plus confortables ; garder le plus tôt et le plus tard de chaque jour.
 - [ ] Planificateur : « le prix de chaque contrainte » (ex. : partir 2 jours plus tôt = −120 $, une nuit de plus à Lisbonne = −80 $), calculé à partir des mêmes calendriers.
 - [ ] Planificateur : structures imbriquées (aller-retour Montréal–hub autour d'un aller-retour hub–Asie) à partir des prix aller-retour en cache.

@@ -20,7 +20,7 @@ DATA = os.environ.get('DATA_DIR') or os.path.join(os.path.dirname(os.path.dirnam
 NOW = datetime.datetime.now(datetime.timezone.utc)
 DATASET = 'gd_mhng7wen1rw0a3gvpf'          # Google Flights Scraper API
 API = 'https://api.brightdata.com/datasets/v3'
-PER_SEARCH, PER_RUN, DAY_CAP, MONTH_CAP = 8, 3, 140, 4500
+PER_SEARCH, PER_RUN, DAY_CAP, MONTH_CAP = 8, 3, 96, 3000      # bien sous les 5 000 gratuits : au-delà, Bright Data facture
 
 
 def load(name, default):
@@ -47,18 +47,25 @@ def call(method, path, tok, body=None, timeout=60):
 
 
 def num(v):
-    """Prix numérique et devise devinée d'une valeur (nombre ou texte « 1 234 $CA », « CA$1,234 »)."""
+    """Prix numérique et devise devinée (« 1 234 $CA », « CA$1,234 », « 1 234,56 $ », 1234)."""
     if isinstance(v, (int, float)):
         return float(v), None
     if isinstance(v, str):
         cur = 'CAD' if re.search(r'CA\s?\$|\$\s?CA|CAD', v) else 'USD' if re.search(r'US\s?\$|USD', v) else None
-        m = re.search(r'\d[\d\s.,]*', v.replace(' ', ' ').replace('\xa0', ' '))
-        if m:
-            t = re.sub(r'[\s,]', '', m.group(0)) if ',' in m.group(0) and '.' not in m.group(0)[-3:] else m.group(0).replace(' ', '').replace(',', '.')
-            try:
-                return float(t), cur
-            except ValueError:
-                return None, cur
+        m = re.search(r'\d[\d\s.,]*\d|\d', v.replace(' ', ' ').replace('\xa0', ' '))
+        if not m:
+            return None, cur
+        t = m.group(0).replace(' ', '')
+        if ',' in t and '.' in t:                       # le dernier séparateur est la décimale
+            t = t.replace(',', '') if t.rfind('.') > t.rfind(',') else t.replace('.', '').replace(',', '.')
+        elif ',' in t:
+            t = t.replace(',', '') if len(t) - t.rfind(',') == 4 else t.replace(',', '.')
+        elif t.count('.') > 1 or (len(t) - t.rfind('.') == 4 and '.' in t):
+            t = t.replace('.', '')
+        try:
+            return float(t), cur
+        except ValueError:
+            return None, cur
     return None, None
 
 
@@ -84,6 +91,9 @@ def main():
     tok = os.environ.get('BRIGHTDATA_TOKEN')
     if not tok:
         print('Bright Data : jeton absent')
+        return
+    if os.environ.get('EVENT') == 'push':
+        print('Bright Data : passage déclenché par une mise à jour du code, aucun appel payant')
         return
     st = load('live_state.json', {})
     month, day = NOW.strftime('%Y-%m'), NOW.strftime('%Y-%m-%d')
@@ -111,8 +121,9 @@ def main():
             except Exception as ex:
                 recs, status = [], 'erreur ' + str(ex)[:80]
             recs = recs if isinstance(recs, list) else []
-            st['records_month'] += len(recs)
-            st['records_day'] += len(recs)
+            extra = max(0, len(recs) - pend.get('reserved', 0))     # le budget a été réservé au lancement
+            st['records_month'] += extra
+            st['records_day'] += extra
             save('brightdata_sample.json', {'when': NOW.isoformat(), 'n': len(recs), 'keys': sorted({k for r in recs if isinstance(r, dict) for k in r}),
                                             'sample': recs[:3]})
             by = {}
@@ -128,7 +139,10 @@ def main():
                     by.setdefault(did, []).append((p, cur))
             for did, cache in pend['ids'].items():
                 got = by.get(did, [])
-                cad = [p for p, c in got if c == 'CAD']
+                cad = [p for p, c in got if c == 'CAD' and 0.5 * cache <= p <= 3 * cache]   # devise sûre ET prix vraisemblable
+                prev = items.get(did, {})
+                if prev.get('apply', True) and prev.get('n') and prev.get('checked', '') > pend['t'] and not cad:
+                    continue                                       # ne jamais remplacer un résultat applicable par un résultat qui ne l'est pas
                 items[did] = {'checked': NOW.isoformat(), 'src': 'brightdata', 'cache_price': cache,
                               'n': len(got), 'gf_min': min(cad) if cad else None,
                               'currencies': sorted({c or '?' for _, c in got}),
@@ -144,7 +158,7 @@ def main():
         old = (NOW - datetime.timedelta(hours=72)).isoformat()
         soon = (NOW + datetime.timedelta(days=3)).strftime('%Y-%m-%d')
         auto = load('auto.json', {}).get('deals', [])
-        cands = [d for d in auto if d.get('destination') and (d.get('date_start') or '') >= soon and d.get('date_end')
+        cands = [d for d in auto if d.get('destination') and len(gflink.airports(d['destination'])) == 1 and (d.get('date_start') or '') >= soon and d.get('date_end')
                  and items.get(d['id'], {}).get('checked', '') < old]
 
         def prio(d):
@@ -158,7 +172,11 @@ def main():
                          {'input': [{'url': u} for u in urls], 'limit_per_input': PER_SEARCH})
                 sid = r.get('snapshot_id') if isinstance(r, dict) else None
                 if sid:
-                    st['pending'] = {'snapshot_id': sid, 't': NOW.isoformat(), 'urls': urls, 'ids': {d['id']: d['price_cad'] for d in pick}}
+                    res = len(pick) * PER_SEARCH                     # budget réservé tout de suite, état sauvé avant toute autre étape
+                    st['records_month'] += res
+                    st['records_day'] += res
+                    st['pending'] = {'snapshot_id': sid, 't': NOW.isoformat(), 'urls': urls, 'ids': {d['id']: d['price_cad'] for d in pick}, 'reserved': res}
+                    save('live_state.json', st)
                 log.append(f"collecte lancée : {len(pick)} recherche(s) {sid or r}")
             except urllib.error.HTTPError as ex:
                 log.append(f"lancement refusé : HTTP {ex.code} {ex.read()[:200]!r}")

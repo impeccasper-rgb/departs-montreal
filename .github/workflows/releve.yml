@@ -22,9 +22,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Récupérer l'état (historique des prix, signaux)
+        id: restore
         run: |
           mkdir -p etat
-          if git ls-remote --exit-code --heads origin etat >/dev/null; then
+          heads=$(git ls-remote --heads origin etat) || { echo "GitHub injoignable : on s'arrête plutôt que de repartir de zéro."; exit 1; }
+          if [ -n "$heads" ]; then
             git fetch -q --depth=1 origin etat && git archive FETCH_HEAD | tar -x -C etat || { echo "État existant illisible : on s'arrête plutôt que de l'écraser."; exit 1; }
             ls etat/*.json >/dev/null 2>&1 || { echo "État vide : on s'arrête plutôt que de l'écraser."; exit 1; }
           fi
@@ -41,6 +43,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           BRIGHTDATA_TOKEN: ${{ secrets.BRIGHTDATA_TOKEN }}
+          EVENT: ${{ github.event_name }}
         run: |
           python scripts/fetch_signals.py
           python scripts/fetch_live.py || echo "Bright Data indisponible : on continue"
@@ -54,8 +57,10 @@ jobs:
         env:
           DATA_DIR: etat
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+          EVENT: ${{ github.event_name }}
         run: python scripts/fetch_legs.py
       - name: Sauver l'état (branche etat, un seul commit, sans gonfler l'historique)
+        if: always() && steps.restore.outcome == 'success'
         run: |
           cd etat
           git init -q -b etat

@@ -151,7 +151,7 @@ def main():
                 'why': (f"{pct} % sous la médiane de nos relevés pour {name} à ±7 jours de cette date." if pct and pct > 0 else f"Prix le plus bas relevé pour {name} en {mname}."),
             }
             if med:
-                d.update({'baseline_cad': round(med), 'baseline_kind': 'historique',
+                d.update({'baseline_cad': round(med), 'baseline_kind': 'historique', 'baseline_n': b['n'],
                           'baseline_source': f"Médiane de {b['n']} prix relevés pour Montréal–{name}, départs à ±7 jours (60 derniers jours)"})
             deals.append({k: v for k, v in d.items() if v not in (None, '', [])})
 

@@ -3,8 +3,8 @@
 Chaque passage de l'agent d'amélioration prend le **premier élément non coché**, le réalise, vérifie avec `python3 scripts/smoke_test.py`, coche la case avec la date et ajoute une ligne au CHANGELOG. Un changement à la fois, petit et sûr. Jamais de donnée personnelle, de nouveau compte ou de service payant.
 
 ## À faire (ordre de priorité)
-- [ ] Pied de page : liens visibles « S'abonner » (flux RSS `data/feed.xml`, agenda `data/calendar.ics`) et « Signaler une aubaine » (formulaire GitHub `issues/new?template=signaler-une-aubaine.yml`).
-- [ ] Cartes « prix du marché » : afficher « −X % · N relevés » quand une référence existe, et « référence en construction » sinon.
+- [x] 2026-12-03 Pied de page : liens visibles « S'abonner » (flux RSS `data/feed.xml`, agenda `data/calendar.ics`) et « Signaler une aubaine » (formulaire GitHub `issues/new?template=signaler-une-aubaine.yml`).
+- [x] 2026-12-03 Cartes « prix du marché » : afficher « −X % · N relevés » quand une référence existe, et « référence en construction » sinon.
 - [ ] Calendrier des prix par destination : `build_auto.py` ajoute à chaque offre automatique `alt_dates` (autres dates relevées pour la même destination, prix) ; le tiroir de détail affiche une mini-grille date → prix (style Kiwi), la date la moins chère en évidence.
 - [ ] Premier visiteur : bandeau repliable « Comment lire ce site » (Deal Score = valeur × confiance, prix porte-à-porte, piste vs vérifié), mémorisé dans le navigateur.
 - [ ] Accueil : rangée « Escapades de week-end » (2 à 4 nuits, départ jeudi-samedi) à partir des offres automatiques.

@@ -195,7 +195,7 @@ input[type=range]{width:100%;accent-color:var(--coral)}
   <label class="tg"><input type="checkbox" id="hideno" checked> Masquer « pas pour moi »</label>
 </div></section>
 <main><div class="wrap" id="view"></div></main>
-<footer class="band" style="border-top:1px solid var(--line);color:var(--mute);font-size:14px"><div class="wrap"><p style="margin:0 0 6px"><b style="color:var(--ink)">Départs Montréal</b> : un outil libre et gratuit, fait pour les voyageurs de Montréal. Les prix viennent de sources publiques, sont vérifiés quand c'est possible et peuvent changer à tout moment : confirmez toujours chez le vendeur avant de réserver. Aucune réservation, aucun compte, aucune publicité ; vos réglages restent dans votre navigateur.</p><p style="margin:0" id="foot2"></p></div></footer>
+<footer class="band" style="border-top:1px solid var(--line);color:var(--mute);font-size:14px"><div class="wrap"><p style="margin:0 0 6px"><b style="color:var(--ink)">Départs Montréal</b> : un outil libre et gratuit, fait pour les voyageurs de Montréal. Les prix viennent de sources publiques, sont vérifiés quand c'est possible et peuvent changer à tout moment : confirmez toujours chez le vendeur avant de réserver. Aucune réservation, aucun compte, aucune publicité ; vos réglages restent dans votre navigateur.</p><p style="margin:0 0 6px"><a href="data/feed.xml">S'abonner par flux RSS</a> · <a href="data/calendar.ics">Ajouter à mon agenda</a> · <a href="https://github.com/impeccasper-rgb/departs-montreal/issues/new?template=signaler-une-aubaine.yml" target="_blank" rel="noopener">Signaler une aubaine</a> · <a href="https://github.com/impeccasper-rgb/departs-montreal" target="_blank" rel="noopener">Code source libre</a></p><p style="margin:0" id="foot2"></p></div></footer>
 <div class="tray" id="tray" hidden></div>
 <div class="drawer" id="drawer" hidden><div class="dw" role="dialog" aria-modal="true" aria-labelledby="dwt" id="dw"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
@@ -314,10 +314,10 @@ const ago=t=>{const h=(now-t)/36e5;return h<1?'vu il y a moins d\'1 h':h<24?`vu 
 const tierTag=(d,sc)=>{const T=TIER[sc.tier];const vt=pt(d.verified_at);return`<span class="tag ${T[2]}" title="Confiance ${Math.round(sc.C*100)} %${vt?' · '+fmtDT.format(vt):''}">${esc(T[1])}${vt?' · '+esc(ago(vt)):''}</span>`};
 const pkg=d=>['tout-inclus','forfait','croisiere'].includes(d.category);
 const CATL={vol:'Vol','tout-inclus':'Tout-inclus',forfait:'Forfait',croisiere:'Croisière',multi:'Multidestination','train-bus':'Train / bus',points:'Points',piste:'Piste'};
-function svTxt(sc,d){if(!sc.ref||!sc.tot)return'';const pc=Math.round(sc.sav*100);
+function svTxt(sc,d){if(d&&d.confidence_tier==='marche'&&!d.baseline_cad)return'<div class="sv est">Référence en construction (nouveaux relevés toutes les 2 h)</div>';if(!sc.ref||!sc.tot)return'';const pc=Math.round(sc.sav*100);
   if(sc.kind==='marketing')return`<div class="sv est">Rabais affiché <span class="strike">${$$(sc.ref)}</span> non vérifié (prix barré du vendeur)</div>`;
   if(sc.kind==='modèle')return`<div class="sv est">${pc>0?'≈ '+pc+' % sous':'≈ '+Math.abs(pc)+' % au-dessus de'} la référence modèle${sc.peak?' (haute saison)':''}</div>`;
-  return`<div class="sv${sc.kind==='estimé'?' est':''}">${pc>0?'−'+pc+' %':'+'+Math.abs(pc)+' %'} vs ${$$(sc.ref)} habituel (${esc(sc.kind)})</div>`}
+  return`<div class="sv${sc.kind==='estimé'?' est':''}">${pc>0?'−'+pc+' %':'+'+Math.abs(pc)+' %'} vs ${$$(sc.ref)} habituel (${esc(sc.kind)}${d&&d.baseline_n?' · '+esc(d.baseline_n)+' relevés':''})</div>`}
 function card(d){const sc=d._s;const fw=sc.fw.filter(x=>x[1]===2).map(x=>x[0].label);
   return`<button class="card" data-id="${esc(d.id)}"><div class="ch">${ring(sc.t)}<div><h3>${esc(d.destination_city||d.title)}</h3><div class="where">${esc([d.country,CATL[d.category]||d.category,d.origin&&d.origin!=='YUL'?'départ '+d.origin:''].filter(Boolean).join(' · '))}</div><div class="where" style="color:${col(sc.t)};font-weight:700">${lab(sc.t)}</div></div></div>
   <div class="price">${$$(sc.tot)}<small>pour vous, porte-à-porte${sc.solo?' · <b>prix solo inconnu</b> (occupation double)':''} · affiché ${$$(+d.price_cad)} ${esc(d.price_basis||'')}</small></div>${svTxt(sc,d)}

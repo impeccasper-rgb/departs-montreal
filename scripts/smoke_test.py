@@ -19,7 +19,7 @@ for name in ('public.json', 'watch_routes.json', 'exclusions.json'):
             json.load(open(p)); print(name, ': OK')
         except Exception as e:
             print(name, ': ÉCHEC', e); ok = False
-for s in ('fetch_signals.py', 'build_auto.py', 'alerts.py', 'apply_veille.py'):
+for s in ('fetch_signals.py', 'build_auto.py', 'alerts.py', 'apply_veille.py', 'fetch_legs.py'):
     r = subprocess.run([sys.executable, '-m', 'py_compile', os.path.join(ROOT, 'scripts', s)], capture_output=True, text=True)
     print(s, ':', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr[:300]); ok &= r.returncode == 0
 t = tempfile.mkdtemp()
@@ -28,5 +28,20 @@ json.dump({'updated': '2026-12-03T00:00:00Z', 'items': [{'route': 'YUL-LIS', 'mo
 r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'build_auto.py')], env=dict(os.environ, DATA_DIR=t), capture_output=True, text=True)
 a = json.load(open(os.path.join(t, 'auto.json'))) if os.path.exists(os.path.join(t, 'auto.json')) else {}
 print('build_auto :', 'OK' if r.returncode == 0 and a.get('count') == 1 else 'ÉCHEC ' + r.stderr[:300]); ok &= r.returncode == 0 and a.get('count') == 1
+# calendriers aller simple : lecture d'un billet type et publication compacte (hors ligne, données factices)
+try:
+    sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+    os.environ['DATA_DIR'] = t
+    import importlib, fetch_legs as fl
+    importlib.reload(fl)
+    day, e = fl.entry({'price': 612.4, 'airline': 'QR', 'transfers': 1, 'duration_to': 1000, 'departure_at': '2099-05-07T21:20:00+02:00',
+                       'origin_airport': 'CDG', 'destination_airport': 'HKT', 'origin': 'PAR', 'destination': 'HKT'}, {'tz': {'HKT': 'Asia/Bangkok'}})
+    good = day == '2099-05-07' and e[0] == 612 and e[5] == 1 and e[6] == 19 * 60 and e[7] == 'CDG'
+    fl.publish({'pairs': {'PAR-HKT': {'2099-05': {'t': fl.NOW.isoformat(), 'd': {day: e}}}}})
+    L = json.load(open(os.path.join(t, 'legs.json')))
+    good &= L['p']['PAR-HKT']['ap'] == ['CDG', 'HKT'] and len(G := fl.graph()) > 1000
+    print('fetch_legs :', 'OK' if good else f'ÉCHEC {day} {e}'); ok &= bool(good)
+except Exception as ex:
+    print('fetch_legs : ÉCHEC', ex); ok = False
 print('RÉSULTAT :', 'TOUT VA BIEN' if ok else 'NE PAS PUBLIER')
 sys.exit(0 if ok else 1)

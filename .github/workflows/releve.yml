@@ -15,7 +15,7 @@ concurrency:
 jobs:
   maj:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -43,6 +43,13 @@ jobs:
           cp data/public.json etat/public.json
           python scripts/alerts.py
           rm -f etat/public.json
+      - name: Calendriers aller simple pour le planificateur multi-destination
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          DATA_DIR: etat
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+        run: python scripts/fetch_legs.py
       - name: Sauver l'état (branche etat, un seul commit, sans gonfler l'historique)
         run: |
           cd etat
@@ -56,7 +63,7 @@ jobs:
           cp index.html land.json .nojekyll _site/
           cp data/public.json data/watch_routes.json _site/data/
           cp etat/*.json etat/feed.xml etat/calendar.ics _site/data/ 2>/dev/null || true
-          rm -f _site/data/ref.json _site/data/tp_history.json _site/data/alerts_sent.json
+          rm -f _site/data/ref.json _site/data/tp_history.json _site/data/alerts_sent.json _site/data/legs_store.json _site/data/legs_ref.json
           ls -la _site/data
       - uses: actions/upload-pages-artifact@v3
         with:

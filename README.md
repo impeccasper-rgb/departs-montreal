@@ -13,6 +13,10 @@ Un outil **libre et gratuit** pour découvrir les meilleures occasions de voyage
 - **Codes promo du jour** et **alertes** (grèves, dates interdites).
 - **Historique des prix** construit jour après jour, pour juger une offre contre la normale de sa propre route.
 
+## Planificateur multi-destination
+
+Google Flights oblige à fixer chaque date d'un voyage multi-destination et ne dit jamais qu'un autre hub ou d'autres dates coûteraient moins cher. Ici, on donne des étapes souples (« Europe, la ville la moins chère, 2 à 5 nuits, facultative » puis « Thaïlande, n'importe où, 8 à 14 nuits ») et une fenêtre. Toutes les 2 heures, `scripts/fetch_legs.py` relève le prix aller simple le moins cher de chaque jour sur environ 1 170 tronçons (cache Aviasales via l'API Data de Travelpayouts). La page combine ensuite ces tronçons par programmation dynamique, en quelques dixièmes de seconde, et affiche les 10 meilleures combinaisons. Ce sont des billets séparés : au moins une nuit à chaque étape, liens de vérification vol par vol et en billet unique.
+
 ## Comment ça marche
 
 1. **Toutes les 2 heures**, une tâche GitHub Actions (`.github/workflows/releve.yml`) relève les flux publics des publicateurs d'aubaines et, si les clés sont fournies, des prix en cache (Travelpayouts) et des fourchettes de prix habituels (SerpApi). Résultats dans `data/signals.json` et `data/tp_*.json`. Ce sont des **signaux non vérifiés**.

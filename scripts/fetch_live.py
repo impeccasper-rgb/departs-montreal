@@ -169,8 +169,13 @@ def main():
                             'sample': good[:2], 'error_sample': errs[:3], 'raw': None if isinstance(raw, list) else str(raw)[:500]}
             keys = pend.get('keys') or {tfs(u): did for u, did in pend.get('urls', {}).items()}
             by = {}
+            bydates = {}
+            for k, v in keys.items():                    # secours si la destination revient en nom de ville : les dates seules, si elles sont uniques
+                dk = '|'.join(k.split('|')[1:])
+                bydates[dk] = None if dk in bydates else v
             for r in good:
-                did = keys.get(rec_key(r))
+                rk = rec_key(r)
+                did = keys.get(rk) or bydates.get('|'.join(rk.split('|')[1:]))
                 if did is None and len(keys) == 1:
                     did = next(iter(keys.values()))
                 if did:
@@ -216,9 +221,11 @@ def main():
             mode = max(ok, key=lambda k: ms[k][2] / ms[k][0]) if ok else min(MODES, key=lambda k: ms.get(k, [0])[0])   # sinon, alterner
             keys = {}
             if mode == 'filtres':                        # critères structurés : pas de lien à interpréter
-                inp = [{'origin': 'YUL', 'destination': d['destination'], 'departure': d['date_start'], 'return': d['date_end'],
-                        'trip_type': 'round_trip', 'adults': 1, 'children': 0, 'infants_in_seat': 0, 'infants_on_lap': 0,
-                        'cabin': 'economy'} for d in pick]                # tous les champs de l'exemple officiel
+                # valeurs lues dans le formulaire du tableau de bord Bright Data (la documentation en ligne diffère) :
+                # trip_type « Round trip » | « One way » | « Multi-city », cabin « Economy »…, country = code pays, currency libre
+                inp = [{'origin': 'YUL', 'destination': d['destination'], 'departure': d['date_start'] + 'T00:00:00.000Z',
+                        'return': d['date_end'] + 'T00:00:00.000Z', 'trip_type': 'Round trip', 'adults': 1, 'cabin': 'Economy',
+                        'currency': 'CAD', 'language': 'en', 'country': 'CA'} for d in pick]
                 for d in pick:
                     keys[f"{d['destination']}|{d['date_start']}|{d['date_end']}"] = d['id']
                 path = f'/trigger?dataset_id={DATASET}&type=discover_new&discover_by=input_filters&format=json&include_errors=true'

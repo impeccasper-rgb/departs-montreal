@@ -131,28 +131,65 @@ def travelpayouts():
 
 
 def serpapi():
+    """Vérifie EN DIRECT sur Google Flights (SerpApi) les offres automatiques les plus prometteuses.
+
+    Forfait gratuit SerpApi : 250 recherches par mois. On s'en tient à 1 par passage, 8 par jour et
+    235 par mois. Cibles : les offres du passage précédent (auto.json) les plus prometteuses
+    (anomalies d'abord), pas revérifiées depuis 3 jours. Résultat dans insights.json, que
+    build_auto.py applique : prix confirmé, prix habituel selon Google, ou prix introuvable.
+    """
     key = os.environ.get('SERPAPI_KEY')
-    if not key or NOW.hour not in (11, 12):      # une fois par jour, vers 6-7 h à Montréal
-        return 'absent ou hors créneau'
-    try:
-        watch = json.load(open(os.path.join(ROOT, 'data', 'watch_routes.json'))).get('routes', [])[:8]
-    except Exception:
-        watch = []
-    out = load('insights.json', {'items': {}})
-    for w in watch:
-        q = urllib.parse.urlencode({'engine': 'google_flights', 'departure_id': w.get('from', 'YUL'), 'arrival_id': w['to'], 'outbound_date': w['out'],
-                                    'return_date': w.get('back', ''), 'currency': 'CAD', 'hl': 'fr', 'gl': 'ca', 'api_key': key})
+    if not key:
+        return 'absent'
+    ins = load('insights.json', {})
+    if not isinstance(ins.get('items'), dict):
+        ins['items'] = {}
+    month, day = NOW.strftime('%Y-%m'), NOW.strftime('%Y-%m-%d')
+    if ins.get('month') != month:
+        ins['month'], ins['used'] = month, 0
+    if ins.get('day') != day:
+        ins['day'], ins['used_day'] = day, 0
+    budget = min(int(os.environ.get('SERPAPI_PER_RUN', '1')), 8 - ins['used_day'], 235 - ins['used'])
+    if budget <= 0:
+        return f"budget atteint ({ins['used']} ce mois-ci)"
+    items = ins['items']
+    old = (NOW - datetime.timedelta(hours=72)).isoformat()
+    soon = (NOW + datetime.timedelta(days=3)).strftime('%Y-%m-%d')
+    auto = load('auto.json', {}).get('deals', [])
+    cands = [d for d in auto if d.get('destination') and (d.get('date_start') or '') >= soon and d.get('date_end')
+             and (items.get(d['id'], {}).get('checked', '') < old)]
+    def prio(d):
+        s = (1 - d['price_cad'] / d['baseline_cad']) if d.get('baseline_cad') else 0
+        return (-('anomalie' in d.get('tags', [])), -s, d['price_cad'])
+    done = 0
+    for d in sorted(cands, key=prio)[:budget]:
+        q = urllib.parse.urlencode({'engine': 'google_flights', 'departure_id': 'YUL', 'arrival_id': d['destination'], 'outbound_date': d['date_start'],
+                                    'return_date': d['date_end'], 'type': '1', 'currency': 'CAD', 'hl': 'fr', 'gl': 'ca', 'adults': 1, 'api_key': key})
         try:
-            j = json.loads(get('https://serpapi.com/search.json?' + q, timeout=60))
-            pi = j.get('price_insights') or {}
-            out['items'][f"{w.get('from','YUL')}-{w['to']}|{w['out']}|{w.get('back','')}"] = {'lowest': pi.get('lowest_price'), 'level': pi.get('price_level'),
-                                                                                              'typical': pi.get('typical_price_range'), 'seen': NOW.isoformat()}
+            j = json.loads(get('https://serpapi.com/search.json?' + q, timeout=90))
         except Exception as ex:
-            out.setdefault('errors', []).append(str(ex)[:80])
-        time.sleep(2)
-    out['updated'] = NOW.isoformat()
-    save('insights.json', out)
-    return f'{len(watch)} routes'
+            ins.setdefault('errors', []).append([NOW.isoformat(), str(ex)[:120]])
+            ins['errors'] = ins['errors'][-20:]
+            break
+        ins['used'] += 1
+        ins['used_day'] += 1
+        done += 1
+        if j.get('error'):
+            items[d['id']] = {'checked': NOW.isoformat(), 'error': str(j['error'])[:120], 'cache_price': d['price_cad']}
+            continue
+        fl = (j.get('best_flights') or []) + (j.get('other_flights') or [])
+        prices = sorted(f['price'] for f in fl if isinstance(f.get('price'), (int, float)))
+        best = min(fl, key=lambda f: f.get('price') or 1e9) if fl else {}
+        segs = best.get('flights') or []
+        pi = j.get('price_insights') or {}
+        items[d['id']] = {'checked': NOW.isoformat(), 'cache_price': d['price_cad'], 'gf_min': prices[0] if prices else None, 'n': len(prices),
+                          'typical': pi.get('typical_price_range'), 'level': pi.get('price_level'),
+                          'airline': (segs[0].get('airline') if segs else None), 'stops': (len(best.get('layovers') or []) if best else None)}
+    cut = (NOW - datetime.timedelta(days=10)).isoformat()
+    ins['items'] = {k: v for k, v in items.items() if v.get('checked', '') >= cut}
+    ins['updated'] = NOW.isoformat()
+    save('insights.json', ins)
+    return f"{done} vérification(s) Google Flights ({ins['used']} ce mois-ci)"
 
 
 if __name__ == '__main__':

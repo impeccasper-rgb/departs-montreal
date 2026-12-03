@@ -11,6 +11,7 @@ DATA = os.environ.get('DATA_DIR') or os.path.join(ROOT, 'data')
 NOW = datetime.datetime.now(datetime.timezone.utc)
 TODAY = NOW.date()
 UA = 'DepartsMontreal/1.0 (+https://github.com/impeccasper-rgb/departs-montreal)'
+INS = {}
 MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 
 REG = {}
@@ -79,6 +80,8 @@ def reference():
 
 
 def main():
+    global INS
+    INS = load('insights.json', {}).get('items', {}) or {}
     latest = load('tp_latest.json', {})
     items = latest.get('items', [])
     base = load('tp_baselines.json', {}).get('routes', {})
@@ -169,6 +172,27 @@ def main():
             if med:
                 d.update({'baseline_cad': round(med), 'baseline_kind': 'historique', 'baseline_n': b['n'],
                           'baseline_source': f"Médiane de {b['n']} prix relevés pour Montréal–{name}, départs à ±7 jours (60 derniers jours)"})
+            g = INS.get(d['id'])
+            if g and g.get('checked', '') >= (NOW - datetime.timedelta(hours=96)).isoformat() and not g.get('error'):
+                quand = g['checked'][:10]
+                if not g.get('n'):
+                    continue                                   # Google Flights ne trouve aucun vol à ces dates : on retire
+                gp = round(g['gf_min'])
+                note = f"Vérifié en direct sur Google Flights le {int(quand[8:10])} {MOIS[int(quand[5:7]) - 1]} : {gp} $ (le cache indiquait {d['price_cad']} $)."
+                d.update({'price_cad': gp, 'gf_cache_price': g.get('cache_price'), 'verified_at': g['checked'], 'verification_notes': note,
+                          'source_name': 'Google Flights (vérifié en direct par SerpApi)', 'confidence_tier': 'metamoteur-live'})
+                d['tags'] = [t for t in d.get('tags', []) if t != 'anomalie'] + ['google-flights']
+                ty = g.get('typical')
+                if isinstance(ty, list) and len(ty) == 2 and all(isinstance(x, (int, float)) for x in ty):
+                    ref = round((ty[0] + ty[1]) / 2)
+                    pct2 = round((1 - gp / ref) * 100)
+                    d.update({'baseline_cad': ref, 'baseline_kind': 'démontré', 'baseline_source': f"Prix habituel selon Google Flights : {ty[0]} à {ty[1]} $"})
+                    d.pop('baseline_n', None)
+                    d['why'] = (f"{pct2} % sous le prix habituel selon Google Flights ({ty[0]} à {ty[1]} $)." if pct2 > 0 else f"Prix dans la fourchette habituelle de Google Flights ({ty[0]} à {ty[1]} $).")
+                    if pct2 >= 25:
+                        d['tags'].append('anomalie')
+                if gp > 1.25 * (g.get('cache_price') or gp):
+                    d['tags'].append('prix-remonte')
             deals.append({k: v for k, v in d.items() if v not in (None, '', [])})
 
     def key(d):

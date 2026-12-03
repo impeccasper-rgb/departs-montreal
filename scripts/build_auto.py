@@ -84,6 +84,10 @@ def main():
     base = load('tp_baselines.json', {}).get('routes', {})
     hist = load('tp_history.json', {})
     ref = reference()
+    try:
+        EXCL = set(json.load(open(os.path.join(ROOT, 'data', 'exclusions.json'))).get('countries', []))
+    except Exception:
+        EXCL = set()
     C, K, A = ref.get('cities', {}), ref.get('countries', {}), ref.get('airlines', {})
     best = {}
     for it in items:
@@ -96,6 +100,8 @@ def main():
             continue
         nights = (d1 - d0).days
         price = it.get('price_cad')
+        if city and city[1] in EXCL:
+            continue
         if not city or dest in ('YMQ', 'YUL') or not price or price > 6000 or not (2 <= nights <= 30) or (d0 - TODAY).days < 3:
             continue
         key = (dest, it.get('month'))

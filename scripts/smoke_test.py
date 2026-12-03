@@ -1,0 +1,32 @@
+"""Test rapide avant toute publication : JavaScript de la page valide, JSON valides, construction des offres sans erreur.
+Usage : python3 scripts/smoke_test.py   (nécessite node pour la vérification JavaScript ; sinon l'étape est sautée)"""
+import json, os, re, shutil, subprocess, sys, tempfile
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ok = True
+h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+m = re.search(r'<script>\n(\{.*\})\s*</script>', h, re.S)
+if not m:
+    print('ÉCHEC : script principal introuvable dans index.html'); ok = False
+elif shutil.which('node'):
+    with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as f:
+        f.write(m.group(1))
+    r = subprocess.run(['node', '--check', f.name], capture_output=True, text=True)
+    print('JavaScript :', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr[:400]); ok &= r.returncode == 0
+for name in ('public.json', 'watch_routes.json', 'exclusions.json'):
+    p = os.path.join(ROOT, 'data', name)
+    if os.path.exists(p):
+        try:
+            json.load(open(p)); print(name, ': OK')
+        except Exception as e:
+            print(name, ': ÉCHEC', e); ok = False
+for s in ('fetch_signals.py', 'build_auto.py', 'alerts.py', 'apply_veille.py'):
+    r = subprocess.run([sys.executable, '-m', 'py_compile', os.path.join(ROOT, 'scripts', s)], capture_output=True, text=True)
+    print(s, ':', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr[:300]); ok &= r.returncode == 0
+t = tempfile.mkdtemp()
+json.dump({'updated': '2099-01-01', 'cities': {'LIS': ['Lisbonne', 'PT', 38.7, -9.1]}, 'countries': {'PT': 'Portugal'}, 'airlines': {'TP': 'TAP'}}, open(os.path.join(t, 'ref.json'), 'w'))
+json.dump({'updated': '2026-12-03T00:00:00Z', 'items': [{'route': 'YUL-LIS', 'month': '2099-02', 'price_cad': 500, 'depart': '2099-02-01', 'retour': '2099-02-09', 'airline': 'TP', 'stops': 0, 'link': 'https://www.aviasales.com/x'}]}, open(os.path.join(t, 'tp_latest.json'), 'w'))
+r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'build_auto.py')], env=dict(os.environ, DATA_DIR=t), capture_output=True, text=True)
+a = json.load(open(os.path.join(t, 'auto.json'))) if os.path.exists(os.path.join(t, 'auto.json')) else {}
+print('build_auto :', 'OK' if r.returncode == 0 and a.get('count') == 1 else 'ÉCHEC ' + r.stderr[:300]); ok &= r.returncode == 0 and a.get('count') == 1
+print('RÉSULTAT :', 'TOUT VA BIEN' if ok else 'NE PAS PUBLIER')
+sys.exit(0 if ok else 1)

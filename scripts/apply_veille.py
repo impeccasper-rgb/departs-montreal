@@ -1,0 +1,56 @@
+"""Applique le compte rendu d'une veille (patch JSON) au fichier public data/public.json.
+
+Usage : python3 scripts/apply_veille.py chemin/patch.json
+patch = {"upserts": [offre complète avec "id"], "life": [{"id","life"}], "deletes": ["id"],
+         "levers": [levier avec "id"], "alerts": [...] (remplace), "run": {...}, "observations": {"YUL-LIS": [{d,r,p,s,t}]}}
+Toute donnée de profil (âge, études, domaine, établissement, congrès personnels) est retirée.
+"""
+import json, re, sys, datetime, os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PUB = os.path.join(ROOT, 'data', 'public.json')
+PRIV1 = re.compile(r'PRIVE', re.I)
+PRIV2 = re.compile(r'\b(PRIVE)\b')
+PRIVATE_RUN_FIELDS = {'learned', 'critique', 'feedback', 'traveler'}
+
+
+def private(obj):
+    s = json.dumps(obj, ensure_ascii=False)
+    return bool(PRIV1.search(s) or PRIV2.search(s))
+
+
+def main(patch_path):
+    pub = json.load(open(PUB))
+    patch = json.load(open(patch_path))
+    deals = {d['id']: d for d in pub.get('deals', [])}
+    for d in patch.get('upserts', []):
+        if d.get('id') and not private(d) and 'congres' not in (d.get('tags') or []):
+            deals[d['id']] = {k: v for k, v in d.items() if v not in (None, '', [])}
+    for x in patch.get('life', []):
+        if x.get('id') in deals:
+            deals[x['id']]['life'] = x.get('life')
+    for i in patch.get('deletes', []):
+        deals.pop(i, None)
+    pub['deals'] = list(deals.values())
+    levers = {l.get('id') or l.get('title'): l for l in pub.get('levers', [])}
+    for l in patch.get('levers', []):
+        if not private(l) and l.get('kind') != 'congres':
+            levers[l.get('id') or l.get('title')] = l
+    pub['levers'] = list(levers.values())
+    if isinstance(patch.get('alerts'), list):
+        pub['alerts'] = patch['alerts']
+    obs = pub.setdefault('observations', {})
+    for route, pts in (patch.get('observations') or {}).items():
+        r = obs.setdefault(route, {'route': route, 'points': []})
+        r['points'] = (r['points'] + pts)[-120:]
+    if patch.get('run'):
+        run = {k: v for k, v in patch['run'].items() if k not in PRIVATE_RUN_FIELDS}
+        if not private(run):
+            pub['runs'] = ([r for r in pub.get('runs', []) if r.get('id') != run.get('id')] + [run])[-30:]
+    pub['generated_at'] = datetime.datetime.now().astimezone().isoformat(timespec='minutes')
+    json.dump(pub, open(PUB, 'w'), ensure_ascii=False, separators=(',', ':'))
+    print(f"{len(pub['deals'])} offres, {len(pub['levers'])} leviers, {len(pub.get('runs', []))} veilles")
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])

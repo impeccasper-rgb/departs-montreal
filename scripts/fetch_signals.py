@@ -60,15 +60,17 @@ def feeds():
                 link = e.get('link', '')
                 if not title or not link.startswith('https://'):
                     continue
-                if not KEEP.search(title + ' ' + e.get('summary', '')[:400]):
+                blob = title + ' ' + e.get('summary', '')[:400]
+                if not KEEP.search(blob):
                     continue
+                kind = 'points' if re.search(r'points?|aeroplan|a[ée]roplan|sc[eè]ne\+|viporter|carte de cr[ée]dit|credit card|miles', title, re.I) else 'deal'
                 t = None
                 for k in ('published_parsed', 'updated_parsed'):
                     if e.get(k):
                         t = datetime.datetime(*e[k][:6], tzinfo=datetime.timezone.utc).isoformat()
                         break
                 if link not in old:
-                    old[link] = {'title': title[:160], 'link': link, 'source': src, 't': t or NOW.isoformat(), 'seen': NOW.isoformat()}
+                    old[link] = {'title': title[:160], 'link': link, 'source': src, 'kind': kind, 't': t or NOW.isoformat(), 'seen': NOW.isoformat()}
                     n += 1
             status.append({'source': src, 'ok': True, 'new': n})
         except Exception as ex:

@@ -217,7 +217,8 @@ def main():
             keys = {}
             if mode == 'filtres':                        # critères structurés : pas de lien à interpréter
                 inp = [{'origin': 'YUL', 'destination': d['destination'], 'departure': d['date_start'], 'return': d['date_end'],
-                        'trip_type': 'round_trip', 'adults': 1, 'cabin': 'economy'} for d in pick]
+                        'trip_type': 'round_trip', 'adults': 1, 'children': 0, 'infants_in_seat': 0, 'infants_on_lap': 0,
+                        'cabin': 'economy'} for d in pick]                # tous les champs de l'exemple officiel
                 for d in pick:
                     keys[f"{d['destination']}|{d['date_start']}|{d['date_end']}"] = d['id']
                 path = f'/trigger?dataset_id={DATASET}&type=discover_new&discover_by=input_filters&format=json&include_errors=true'
@@ -239,7 +240,15 @@ def main():
                     save('live_state.json', st)
                 log.append(f"collecte lancée ({mode}) : {len(pick)} recherche(s) {sid or r}")
             except urllib.error.HTTPError as ex:
-                log.append(f"lancement refusé : HTTP {ex.code} {ex.read()[:200]!r}")
+                body = ex.read()
+                try:
+                    j = json.loads(body)
+                    body = f"{j.get('error')} {j.get('code')} {str(j.get('line'))[:80]} {json.dumps({k: v for k, v in j.items() if k not in ('error', 'code', 'line', 'type')}, ensure_ascii=False)[:300]}"
+                except Exception:
+                    body = body[:400]
+                log.append(f"lancement refusé ({mode}) : HTTP {ex.code} {body}")
+                if ex.code in (400, 422):                 # demande refusée : compte comme un essai raté pour ce mode (la rotation passe à l'autre)
+                    st.setdefault('modes', {}).setdefault(mode, [0, 0, 0])[0] += 1
             except Exception as ex:
                 log.append(f"lancement impossible : {str(ex)[:120]}")
         else:

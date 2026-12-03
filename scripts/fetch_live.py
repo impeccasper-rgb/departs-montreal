@@ -9,9 +9,13 @@ récupère au passage suivant (progress puis snapshot). Les résultats rejoignen
 vérifications SerpApi ; build_auto.py les applique (prix confirmé, corrigé ou introuvable).
 
 Prudence : tant qu'on n'a pas vu la devise dans les données (CAD), les prix sont gardés pour contrôle
-(brightdata_sample.json) mais PAS appliqués aux offres.
+(échantillon dans live_state.json, jamais publié) mais PAS appliqués aux offres.
+
+Format des liens : celui de l'exemple officiel de Bright Data (gflink.search_url). Trois variantes de
+paramètres sont essayées en rotation tant qu'aucune n'a donné de prix en CAD ; ensuite, la meilleure sert
+pour toutes les recherches (statistiques dans live_state.json → variants).
 """
-import json, os, re, sys, datetime, urllib.request, urllib.error
+import json, os, re, sys, datetime, urllib.request, urllib.error, urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gflink
@@ -21,6 +25,14 @@ NOW = datetime.datetime.now(datetime.timezone.utc)
 DATASET = 'gd_mhng7wen1rw0a3gvpf'          # Google Flights Scraper API
 API = 'https://api.brightdata.com/datasets/v3'
 PER_SEARCH, PER_RUN, DAY_CAP, MONTH_CAP = 8, 3, 96, 3000      # bien sous les 5 000 gratuits : au-delà, Bright Data facture
+VARIANTS = {'officiel': {}, 'cad': {'curr': 'CAD'}, 'cad-ca-en': {'hl': 'en', 'gl': 'ca', 'curr': 'CAD'}}
+
+
+def tfs(u):
+    try:
+        return urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get('tfs', [''])[0].rstrip('=')
+    except Exception:
+        return ''
 
 
 def load(name, default):
@@ -120,23 +132,32 @@ def main():
                 recs = call('GET', f"/snapshot/{pend['snapshot_id']}?format=json", tok, timeout=120)
             except Exception as ex:
                 recs, status = [], 'erreur ' + str(ex)[:80]
+            raw = recs
             recs = recs if isinstance(recs, list) else []
-            extra = max(0, len(recs) - pend.get('reserved', 0))     # le budget a été réservé au lancement
+            errs = [r for r in recs if isinstance(r, dict) and (r.get('error') or r.get('error_code')) and price_of(r)[0] is None]
+            good = [r for r in recs if isinstance(r, dict) and r not in errs]
+            extra = max(0, len(good) - pend.get('reserved', 0))     # le budget a été réservé au lancement
             st['records_month'] += extra
             st['records_day'] += extra
-            save('brightdata_sample.json', {'when': NOW.isoformat(), 'n': len(recs), 'keys': sorted({k for r in recs if isinstance(r, dict) for k in r}),
-                                            'sample': recs[:3]})
+            st['sample'] = {'when': NOW.isoformat(), 'n': len(good), 'errors': len(errs), 'keys': sorted({k for r in good for k in r}),
+                            'sample': good[:2], 'error_sample': errs[:3], 'raw': None if isinstance(raw, list) else str(raw)[:500]}
+            bytfs = {tfs(u): did for u, did in pend['urls'].items()}
             by = {}
-            for r in recs:
-                if not isinstance(r, dict):
-                    continue
+            for r in good:
                 src = r.get('input', {}).get('url') if isinstance(r.get('input'), dict) else r.get('url')
-                did = pend['urls'].get(src) if src in pend['urls'] else None
+                did = pend['urls'].get(src) or bytfs.get(tfs(src or ''))
                 if did is None and len(pend['urls']) == 1:
                     did = next(iter(pend['urls'].values()))
                 p, cur = price_of(r)
                 if did and p:
                     by.setdefault(did, []).append((p, cur))
+            vs = st.setdefault('variants', {})
+            for u, did in pend['urls'].items():          # bilan par variante de lien : essais, réponses, prix en CAD
+                v = vs.setdefault(pend.get('variant', {}).get(u, '?'), [0, 0, 0])
+                got = by.get(did, [])
+                v[0] += 1
+                v[1] += bool(got)
+                v[2] += any(c == 'CAD' for _, c in got)
             for did, cache in pend['ids'].items():
                 got = by.get(did, [])
                 cad = [p for p, c in got if c == 'CAD' and 0.5 * cache <= p <= 3 * cache]   # devise sûre ET prix vraisemblable
@@ -147,6 +168,7 @@ def main():
                               'n': len(got), 'gf_min': min(cad) if cad else None,
                               'currencies': sorted({c or '?' for _, c in got}),
                               'apply': bool(cad)}          # appliqué seulement si la devise CAD est certaine
+            log.append(f"{len(good)} record(s), {len(errs)} erreur(s)" + (f" : {str(errs[0].get('error') or errs[0].get('error_code'))[:120]}" if errs else ''))
             st['pending'] = None
         elif status in ('failed',) or str(status).startswith('erreur') or (NOW - datetime.datetime.fromisoformat(pend['t'])).total_seconds() > 12 * 3600:
             st['pending'] = None
@@ -166,16 +188,22 @@ def main():
             return (-('anomalie' in d.get('tags', [])), d.get('region') in ('Amérique du Nord',), -s, -d['price_cad'])   # anomalies, puis long-courriers d'abord : les vols courts vers Toronto ou New York gaspillent les vérifications
         pick = sorted(cands, key=prio)[:n]
         if pick:
-            urls = {gflink.url([(d['date_start'], 'YUL', d['destination']), (d['date_end'], d['destination'], 'YUL')]): d['id'] for d in pick}
+            vs = st.get('variants', {})
+            best = max((k for k in VARIANTS if vs.get(k, [0, 0, 0])[2]), key=lambda k: vs[k][2] / vs[k][0], default=None)
+            urls, variant = {}, {}
+            for i, d in enumerate(pick):                 # tant qu'aucune variante n'a donné de prix en CAD : rotation
+                k = best or list(VARIANTS)[(i + sum(v[0] for v in vs.values())) % len(VARIANTS)]
+                u = gflink.search_url([(d['date_start'], 'YUL', d['destination']), (d['date_end'], d['destination'], 'YUL')], params=VARIANTS[k])
+                urls[u], variant[u] = d['id'], k
             try:
-                r = call('POST', f'/trigger?dataset_id={DATASET}&format=json', tok,
+                r = call('POST', f'/trigger?dataset_id={DATASET}&format=json&include_errors=true', tok,
                          {'input': [{'url': u} for u in urls], 'limit_per_input': PER_SEARCH})
                 sid = r.get('snapshot_id') if isinstance(r, dict) else None
                 if sid:
                     res = len(pick) * PER_SEARCH                     # budget réservé tout de suite, état sauvé avant toute autre étape
                     st['records_month'] += res
                     st['records_day'] += res
-                    st['pending'] = {'snapshot_id': sid, 't': NOW.isoformat(), 'urls': urls, 'ids': {d['id']: d['price_cad'] for d in pick}, 'reserved': res}
+                    st['pending'] = {'snapshot_id': sid, 't': NOW.isoformat(), 'urls': urls, 'variant': variant, 'ids': {d['id']: d['price_cad'] for d in pick}, 'reserved': res}
                     save('live_state.json', st)
                 log.append(f"collecte lancée : {len(pick)} recherche(s) {sid or r}")
             except urllib.error.HTTPError as ex:
@@ -185,6 +213,10 @@ def main():
         else:
             log.append(f'rien à lancer (budget restant {left} records)')
 
+    try:
+        os.remove(os.path.join(DATA, 'brightdata_sample.json'))   # ancien échantillon : ne doit pas être publié
+    except OSError:
+        pass
     st['log'] = (st.get('log', []) + [[NOW.isoformat()] + log])[-40:]
     save('live_state.json', st)
     save('insights.json', ins)

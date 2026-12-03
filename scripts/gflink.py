@@ -60,6 +60,20 @@ def url(legs, trip=None):
     return 'https://www.google.com/travel/flights?' + urllib.parse.urlencode({'tfs': base64.b64encode(b).decode(), 'tfu': 'EgQIABABIgA', 'hl': 'fr', 'gl': 'ca', 'curr': 'CAD'})
 
 
+def search_url(legs, trip=None, params=None):
+    """Même recherche, au format de l'exemple officiel de Bright Data (page /search, aéroports typés,
+    base64 « url-safe » sans remplissage). params : paramètres d'adresse en plus (ex. {'curr': 'CAD'})."""
+    if trip is None:
+        trip = 2 if len(legs) == 1 else 1 if len(legs) == 2 and legs[0][1] == legs[1][2] and legs[0][2] == legs[1][1] else 3
+    b = _i(1, 28) + _i(2, 2)
+    for d, o, a in legs:
+        b += _m(3, _s(2, d) + _m(13, _i(1, 1) + _s(2, ap(o))) + _m(14, _i(1, 1) + _s(2, ap(a))))
+    b += _i(8, 1) + _i(9, 1) + _i(14, 1) + _m(16, _i(1, 2 ** 64 - 1)) + _i(19, trip)
+    q = {'tfs': base64.urlsafe_b64encode(b).decode().rstrip('='), 'tfu': 'EgYIABABGAA'}
+    q.update(params or {})
+    return 'https://www.google.com/travel/flights/search?' + urllib.parse.urlencode(q)
+
+
 if __name__ == '__main__':
     print(url([('2027-01-14', 'YUL', 'PAR'), ('2027-01-19', 'PAR', 'BKK'), ('2027-01-26', 'BKK', 'PAR'), ('2027-01-29', 'PAR', 'YUL')]))
     print(url([('2027-01-10', 'YUL', 'LIS'), ('2027-01-19', 'LIS', 'YUL')]))

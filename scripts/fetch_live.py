@@ -11,9 +11,9 @@ vérifications SerpApi ; build_auto.py les applique (prix confirmé, corrigé ou
 Prudence : tant qu'on n'a pas vu la devise dans les données (CAD), les prix sont gardés pour contrôle
 (échantillon dans live_state.json, jamais publié) mais PAS appliqués aux offres.
 
-Format des liens : celui de l'exemple officiel de Bright Data (gflink.search_url). Trois variantes de
-paramètres sont essayées en rotation tant qu'aucune n'a donné de prix en CAD ; ensuite, la meilleure sert
-pour toutes les recherches (statistiques dans live_state.json → variants).
+Deux façons de demander : par critères (origine, destination, dates : mode « filtres ») ou par lien
+Google Flights (mode « url », format de l'exemple officiel). Tant qu'aucun mode n'a donné de prix en CAD,
+on alterne ; ensuite, le meilleur sert (bilan dans live_state.json → modes).
 """
 import json, os, re, sys, datetime, urllib.request, urllib.error, urllib.parse
 
@@ -25,7 +25,7 @@ NOW = datetime.datetime.now(datetime.timezone.utc)
 DATASET = 'gd_mhng7wen1rw0a3gvpf'          # Google Flights Scraper API
 API = 'https://api.brightdata.com/datasets/v3'
 PER_SEARCH, PER_RUN, DAY_CAP, MONTH_CAP = 8, 3, 96, 3000      # bien sous les 5 000 gratuits : au-delà, Bright Data facture
-VARIANTS = {'officiel': {}, 'cad': {'curr': 'CAD'}, 'cad-ca-en': {'hl': 'en', 'gl': 'ca', 'curr': 'CAD'}}
+MODES = ('filtres', 'url')     # « filtres » : origine, destination et dates ; « url » : lien Google Flights (format officiel)
 
 
 def tfs(u):
@@ -99,6 +99,31 @@ def price_of(rec):
     return None, cur
 
 
+def prices_in(rec):
+    """Prix d'un record : au premier niveau, ou dans la liste « flights » (une option de vol par élément)."""
+    p, c = price_of(rec)
+    if p:
+        return [(p, c)]
+    out = []
+    for f in rec.get('flights') or []:
+        if isinstance(f, dict):
+            q, d = price_of(f)
+            if q:
+                out.append((q, d or c))
+    return out
+
+
+def rec_key(r):
+    """Retrouve la recherche d'origine d'un record (lien ou critères)."""
+    i = r.get('input') if isinstance(r.get('input'), dict) else {}
+    if i.get('url') or r.get('url'):
+        return tfs(i.get('url') or r.get('url'))
+    dest = i.get('destination') or r.get('destination')
+    dep = i.get('departure') or r.get('departure_date')
+    ret = i.get('return') or r.get('return_date')
+    return f"{dest}|{str(dep)[:10]}|{str(ret)[:10]}"
+
+
 def main():
     tok = os.environ.get('BRIGHTDATA_TOKEN')
     if not tok:
@@ -142,23 +167,20 @@ def main():
                 st['records_day'] = max(0, st['records_day'] + extra)
             st['sample'] = {'when': NOW.isoformat(), 'n': len(good), 'errors': len(errs), 'keys': sorted({k for r in good for k in r}),
                             'sample': good[:2], 'error_sample': errs[:3], 'raw': None if isinstance(raw, list) else str(raw)[:500]}
-            bytfs = {tfs(u): did for u, did in pend['urls'].items()}
+            keys = pend.get('keys') or {tfs(u): did for u, did in pend.get('urls', {}).items()}
             by = {}
             for r in good:
-                src = r.get('input', {}).get('url') if isinstance(r.get('input'), dict) else r.get('url')
-                did = pend['urls'].get(src) or bytfs.get(tfs(src or ''))
-                if did is None and len(pend['urls']) == 1:
-                    did = next(iter(pend['urls'].values()))
-                p, cur = price_of(r)
-                if did and p:
-                    by.setdefault(did, []).append((p, cur))
-            vs = st.setdefault('variants', {})
-            for u, did in pend['urls'].items():          # bilan par variante de lien : essais, réponses, prix en CAD
-                v = vs.setdefault(pend.get('variant', {}).get(u, '?'), [0, 0, 0])
-                got = by.get(did, [])
-                v[0] += 1
-                v[1] += bool(got)
-                v[2] += any(c == 'CAD' for _, c in got)
+                did = keys.get(rec_key(r))
+                if did is None and len(keys) == 1:
+                    did = next(iter(keys.values()))
+                if did:
+                    by.setdefault(did, []).extend(prices_in(r))
+            ms = st.setdefault('modes', {})              # bilan par mode : collectes, collectes avec prix, collectes avec prix en CAD
+            m = ms.setdefault(pend.get('mode', 'url'), [0, 0, 0])
+            allp = [x for v in by.values() for x in v]
+            m[0] += 1
+            m[1] += bool(allp)
+            m[2] += any(c == 'CAD' for _, c in allp)
             for did, cache in pend['ids'].items():
                 got = by.get(did, [])
                 cad = [p for p, c in got if c == 'CAD' and 0.5 * cache <= p <= 3 * cache]   # devise sûre ET prix vraisemblable
@@ -189,24 +211,33 @@ def main():
             return (-('anomalie' in d.get('tags', [])), d.get('region') in ('Amérique du Nord',), -s, -d['price_cad'])   # anomalies, puis long-courriers d'abord : les vols courts vers Toronto ou New York gaspillent les vérifications
         pick = sorted(cands, key=prio)[:n]
         if pick:
-            vs = st.get('variants', {})
-            best = max((k for k in VARIANTS if vs.get(k, [0, 0, 0])[2]), key=lambda k: vs[k][2] / vs[k][0], default=None)
-            urls, variant = {}, {}
-            for i, d in enumerate(pick):                 # tant qu'aucune variante n'a donné de prix en CAD : rotation
-                k = best or list(VARIANTS)[(i + sum(v[0] for v in vs.values())) % len(VARIANTS)]
-                u = gflink.search_url([(d['date_start'], 'YUL', d['destination']), (d['date_end'], d['destination'], 'YUL')], params=VARIANTS[k])
-                urls[u], variant[u] = d['id'], k
+            ms = st.get('modes', {})
+            ok = [k for k in MODES if ms.get(k, [0, 0, 0])[2]]
+            mode = max(ok, key=lambda k: ms[k][2] / ms[k][0]) if ok else min(MODES, key=lambda k: ms.get(k, [0])[0])   # sinon, alterner
+            keys = {}
+            if mode == 'filtres':                        # critères structurés : pas de lien à interpréter
+                inp = [{'origin': 'YUL', 'destination': d['destination'], 'departure': d['date_start'], 'return': d['date_end'],
+                        'trip_type': 'round_trip', 'adults': 1, 'cabin': 'economy'} for d in pick]
+                for d in pick:
+                    keys[f"{d['destination']}|{d['date_start']}|{d['date_end']}"] = d['id']
+                path = f'/trigger?dataset_id={DATASET}&type=discover_new&discover_by=input_filters&format=json&include_errors=true'
+            else:
+                inp = []
+                for d in pick:
+                    u = gflink.search_url([(d['date_start'], 'YUL', d['destination']), (d['date_end'], d['destination'], 'YUL')], params={'curr': 'CAD'})
+                    inp.append({'url': u})
+                    keys[tfs(u)] = d['id']
+                path = f'/trigger?dataset_id={DATASET}&format=json&include_errors=true'
             try:
-                r = call('POST', f'/trigger?dataset_id={DATASET}&format=json&include_errors=true', tok,
-                         {'input': [{'url': u} for u in urls], 'limit_per_input': PER_SEARCH})
+                r = call('POST', path, tok, {'input': inp, 'limit_per_input': PER_SEARCH})
                 sid = r.get('snapshot_id') if isinstance(r, dict) else None
                 if sid:
                     res = len(pick) * PER_SEARCH                     # budget réservé tout de suite, état sauvé avant toute autre étape
                     st['records_month'] += res
                     st['records_day'] += res
-                    st['pending'] = {'snapshot_id': sid, 't': NOW.isoformat(), 'urls': urls, 'variant': variant, 'ids': {d['id']: d['price_cad'] for d in pick}, 'reserved': res}
+                    st['pending'] = {'snapshot_id': sid, 't': NOW.isoformat(), 'mode': mode, 'keys': keys, 'ids': {d['id']: d['price_cad'] for d in pick}, 'reserved': res}
                     save('live_state.json', st)
-                log.append(f"collecte lancée : {len(pick)} recherche(s) {sid or r}")
+                log.append(f"collecte lancée ({mode}) : {len(pick)} recherche(s) {sid or r}")
             except urllib.error.HTTPError as ex:
                 log.append(f"lancement refusé : HTTP {ex.code} {ex.read()[:200]!r}")
             except Exception as ex:

@@ -19,7 +19,7 @@ for name in ('public.json', 'watch_routes.json', 'exclusions.json'):
             json.load(open(p)); print(name, ': OK')
         except Exception as e:
             print(name, ': ÉCHEC', e); ok = False
-for s in ('fetch_signals.py', 'build_auto.py', 'alerts.py', 'apply_veille.py', 'fetch_legs.py'):
+for s in ('fetch_signals.py', 'build_auto.py', 'alerts.py', 'apply_veille.py', 'fetch_legs.py', 'fetch_live.py', 'gflink.py'):
     r = subprocess.run([sys.executable, '-m', 'py_compile', os.path.join(ROOT, 'scripts', s)], capture_output=True, text=True)
     print(s, ':', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr[:300]); ok &= r.returncode == 0
 t = tempfile.mkdtemp()
@@ -43,5 +43,15 @@ try:
     print('fetch_legs :', 'OK' if good else f'ÉCHEC {day} {e}'); ok &= bool(good)
 except Exception as ex:
     print('fetch_legs : ÉCHEC', ex); ok = False
+try:
+    import gflink, importlib
+    importlib.reload(gflink)
+    u = gflink.url([('2027-01-14', 'YUL', 'PAR'), ('2027-01-19', 'PAR', 'BKK'), ('2027-01-26', 'BKK', 'PAR'), ('2027-01-29', 'PAR', 'YUL')])
+    good = 'GhoSCjIwMjctMDEtMTRqBRIDWVVMcgUSA0NERxoaEgoyMDI3LTAxLTE5agUSA0NER3IFEgNCS0saGhIKMjAyNy0wMS0yNmoFEgNCS0tyBRIDQ0RHGhoSCjIwMjctMDEtMjlqBRIDQ0RHcgUSA1lVTEABSAGYAQM%3D' in u
+    import fetch_live
+    good &= fetch_live.price_of({'price': '1 234 $CA'}) == (1234.0, 'CAD') and fetch_live.price_of({'price': 'CA$1,234'}) == (1234.0, 'CAD')
+    print('gflink / fetch_live :', 'OK' if good else 'ÉCHEC'); ok &= bool(good)
+except Exception as ex:
+    print('gflink / fetch_live : ÉCHEC', ex); ok = False
 print('RÉSULTAT :', 'TOUT VA BIEN' if ok else 'NE PAS PUBLIER')
 sys.exit(0 if ok else 1)

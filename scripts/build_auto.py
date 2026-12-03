@@ -173,14 +173,15 @@ def main():
                 d.update({'baseline_cad': round(med), 'baseline_kind': 'historique', 'baseline_n': b['n'],
                           'baseline_source': f"Médiane de {b['n']} prix relevés pour Montréal–{name}, départs à ±7 jours (60 derniers jours)"})
             g = INS.get(d['id'])
-            if g and g.get('checked', '') >= (NOW - datetime.timedelta(hours=96)).isoformat() and not g.get('error'):
+            bd = g.get('src') == 'brightdata' if g else False
+            if g and g.get('checked', '') >= (NOW - datetime.timedelta(hours=96)).isoformat() and not g.get('error') and g.get('apply', True) and (g.get('n') or not bd):
                 quand = g['checked'][:10]
                 if not g.get('n'):
                     continue                                   # Google Flights ne trouve aucun vol à ces dates : on retire
                 gp = round(g['gf_min'])
                 note = f"Vérifié en direct sur Google Flights le {int(quand[8:10])} {MOIS[int(quand[5:7]) - 1]} : {gp} $ (le cache indiquait {d['price_cad']} $)."
                 d.update({'price_cad': gp, 'gf_cache_price': g.get('cache_price'), 'verified_at': g['checked'], 'verification_notes': note,
-                          'source_name': 'Google Flights (vérifié en direct par SerpApi)', 'confidence_tier': 'metamoteur-live'})
+                          'source_name': 'Google Flights (vérifié en direct par ' + ('Bright Data' if bd else 'SerpApi') + ')', 'confidence_tier': 'metamoteur-live'})
                 d['tags'] = [t for t in d.get('tags', []) if t != 'anomalie'] + ['google-flights']
                 ty = g.get('typical')
                 if isinstance(ty, list) and len(ty) == 2 and all(isinstance(x, (int, float)) for x in ty):

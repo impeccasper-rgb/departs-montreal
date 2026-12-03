@@ -17,6 +17,10 @@ Un outil **libre et gratuit** pour découvrir les meilleures occasions de voyage
 
 Google Flights oblige à fixer chaque date d'un voyage multi-destination et ne dit jamais qu'un autre hub ou d'autres dates coûteraient moins cher. Ici, on donne des étapes souples (« Europe, la ville la moins chère, 2 à 5 nuits, facultative » puis « Thaïlande, n'importe où, 8 à 14 nuits ») et une fenêtre. Toutes les 2 heures, `scripts/fetch_legs.py` relève le prix aller simple le moins cher de chaque jour sur environ 1 170 tronçons (cache Aviasales via l'API Data de Travelpayouts). La page combine ensuite ces tronçons par programmation dynamique, en quelques dixièmes de seconde, et affiche les 10 meilleures combinaisons. Ce sont des billets séparés : au moins une nuit à chaque étape, liens de vérification vol par vol et en billet unique.
 
+## Vérification en direct
+
+Deux sources gratuites, chacune dans son forfait sans frais, vérifient chaque jour les offres automatiques les plus prometteuses sur Google Flights : SerpApi (secret `SERPAPI_KEY`, 8 recherches par jour au plus) et Bright Data (secret `BRIGHTDATA_TOKEN`, 4 500 résultats par mois au plus). Un prix confirmé passe en « vérifié sur Google Flights », avec le prix habituel de Google comme référence ; un vol introuvable est retiré.
+
 ## Comment ça marche
 
 1. **Toutes les 2 heures**, une tâche GitHub Actions (`.github/workflows/releve.yml`) relève les flux publics des publicateurs d'aubaines et, si les clés sont fournies, des prix en cache (Travelpayouts) et des fourchettes de prix habituels (SerpApi). Résultats dans `data/signals.json` et `data/tp_*.json`. Ce sont des **signaux non vérifiés**.

@@ -40,8 +40,10 @@ jobs:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BRIGHTDATA_TOKEN: ${{ secrets.BRIGHTDATA_TOKEN }}
         run: |
           python scripts/fetch_signals.py
+          python scripts/fetch_live.py || echo "Bright Data indisponible : on continue"
           python scripts/build_auto.py
           cp data/public.json etat/public.json
           python scripts/alerts.py
@@ -66,7 +68,7 @@ jobs:
           cp index.html land.json .nojekyll _site/
           cp data/public.json data/watch_routes.json _site/data/
           cp etat/*.json etat/feed.xml etat/calendar.ics _site/data/ 2>/dev/null || true
-          rm -f _site/data/ref.json _site/data/tp_history.json _site/data/alerts_sent.json _site/data/legs_store.json _site/data/legs_ref.json
+          rm -f _site/data/ref.json _site/data/tp_history.json _site/data/alerts_sent.json _site/data/legs_store.json _site/data/legs_ref.json _site/data/live_state.json
           ls -la _site/data
       - uses: actions/upload-pages-artifact@v3
         with:

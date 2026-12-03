@@ -101,9 +101,12 @@ def travelpayouts():
             pt = [NOW.strftime('%Y-%m-%d'), r.get('price'), (r.get('departure_at') or '')[:10]]
             if pt not in hist.setdefault(key, []):      # plusieurs passages le même jour = un seul relevé
                 hist[key].append(pt)
+            lk = r.get('link') or ''
+            sd = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', lk)
             found.append({'route': f"YUL-{r.get('destination')}", 'month': m, 'price_cad': r.get('price'), 'depart': (r.get('departure_at') or '')[:10],
                           'retour': (r.get('return_at') or '')[:10], 'airline': r.get('airline'), 'stops': r.get('transfers'),
-                          'link': 'https://www.aviasales.com' + r.get('link', '') if r.get('link') else None})
+                          'found': f'{sd.group(3)}-{sd.group(2)}-{sd.group(1)}' if sd else None,
+                          'link': 'https://www.aviasales.com' + lk.split('?')[0] if lk else None})
         time.sleep(1)
     # garde 60 jours d'historique par route|mois et calcule médiane et anomalies
     cut = (NOW - datetime.timedelta(days=60)).strftime('%Y-%m-%d')
@@ -116,7 +119,12 @@ def travelpayouts():
         if b and b['n'] >= 8 and b.get('days', 0) >= 3 and f['price_cad'] and f['price_cad'] <= 0.65 * b['median']:
             alerts.append(dict(f, median=b['median'], ratio=round(f['price_cad'] / b['median'], 2)))
     save('tp_history.json', hist)
-    save('tp_latest.json', {'updated': NOW.isoformat(), 'note': 'Prix en cache Aviasales (2 à 7 jours), à confirmer chez le vendeur', 'items': sorted(found, key=lambda x: x['price_cad'] or 1e9)[:1500]})
+    # les 8 moins chers de chaque route et de chaque mois : toutes les destinations gardent des dates (avant : 1 500 au total, surtout des vols courts)
+    by = {}
+    for f in found:
+        by.setdefault((f['route'], f['month']), []).append(f)
+    keep = [x for v in by.values() for x in sorted(v, key=lambda x: x['price_cad'] or 1e9)[:8]]
+    save('tp_latest.json', {'updated': NOW.isoformat(), 'note': 'Prix en cache Aviasales (2 à 7 jours), à confirmer chez le vendeur', 'items': sorted(keep, key=lambda x: x['price_cad'] or 1e9)})
     save('tp_baselines.json', {'updated': NOW.isoformat(), 'routes': base})
     save('tp_alerts.json', {'updated': NOW.isoformat(), 'items': sorted(alerts, key=lambda x: x['ratio'])[:50]})
     return f'{len(found)} prix, {len(alerts)} anomalies'

@@ -137,9 +137,14 @@ def main():
             pct = round((1 - it['price_cad'] / med) * 100) if med else None
             al = A.get(it.get('airline') or '', it.get('airline') or '')
             link = it.get('link') if (it.get('link') or '').startswith('https://') else 'https://www.aviasales.com/'
-            fm = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', link)
+            fm = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', it.get('raw_link') or link)
             found = None
-            if fm:
+            if it.get('found'):
+                try:
+                    found = datetime.date.fromisoformat(it['found'])
+                except ValueError:
+                    found = None
+            elif fm:
                 try:
                     found = datetime.date(int(fm.group(3)), int(fm.group(2)), int(fm.group(1)))
                 except ValueError:

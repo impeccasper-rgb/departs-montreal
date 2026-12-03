@@ -180,7 +180,7 @@ input[type=range]{width:100%;accent-color:var(--coral)}
 <body>
 <header class="sea band">
   <div class="wrap">
-    <p class="kick">Départs · Montréal · veille quotidienne</p>
+    <p class="kick">Départs · Montréal · mis à jour toutes les 2 heures</p>
     <h1 id="headline">Les occasions se chargent…</h1>
     <p class="sub" id="sub">Connexion à la base de données de la veille.</p>
     <div class="kpis" id="kpis"></div>
@@ -189,7 +189,7 @@ input[type=range]{width:100%;accent-color:var(--coral)}
       <div class="sf">
         <label><span>De</span><select id="sorig"><option value="all">Montréal + aéroports joignables sans voiture</option><option value="yul">Montréal seulement</option></select></label>
         <label><span>Vers</span><select id="sreg"><option value="">N'importe où</option></select></label>
-        <label><span>Quand</span><select id="swhen"><option value="any">N'importe quand</option><option value="wins">Dans mes disponibilités</option><option value="fetes">Fêtes (16 déc.–4 janv.)</option><option value="1m">D'ici un mois</option><option value="3m">D'ici trois mois</option></select></label>
+        <label><span>Quand</span><select id="swhen"><option value="any">N'importe quand</option><option value="wins">Dans mes disponibilités</option><option value="fetes">Temps des Fêtes (20 déc.–3 janv.)</option><option value="1m">D'ici un mois</option><option value="3m">D'ici trois mois</option></select></label>
         <label><span>Durée</span><select id="snights"><option value="">Peu importe</option><option value="1-4">Week-end (1 à 4 nuits)</option><option value="5-9">Une semaine (5 à 9)</option><option value="10-21">Long (10 à 21)</option></select></label>
         <label><span>Budget max.</span><input id="sbud" type="number" min="0" step="50" inputmode="numeric" placeholder="$ porte-à-porte"></label>
         <button class="btn pri sgo" type="submit">Chercher</button>
@@ -235,7 +235,7 @@ const W0={eco:30,val:20,qual:15,rare:10,fit:25};
 const WL={eco:'Économie démontrée',val:'Coût réel',qual:'Qualité',rare:'Rareté prouvée',fit:'Adéquation à vos dispos'};
 const TIER={vendeur:[1,'Vu chez le vendeur','t1'],'metamoteur-live':[.8,'Google Flights','t2'],cache:[.8,'Page de route (cache)','t2'],metamoteur:[.5,'Métamoteur','t3'],marche:[.55,'Prix du marché (cache 2 à 7 j)','t3'],publicateur:[.45,'Publicateur de deals','t3'],ia:[.4,'Suggestion d\'IA','t3']};
 const BK={démontré:1,croisé:.9,panel:.9,historique:.9,estimé:.6,marketing:0,modèle:.4};
-const DEFW=[{id:'fetes',label:'Fêtes',start:'2026-12-16',end:'2027-01-04',min_nights:4,max_nights:19,flex_days:0,active:true},{id:'an',label:'Jour de l\'An',start:'2027-01-01',end:'2027-01-03',flex_days:1,active:true,kind:'long-weekend'},{id:'relache',label:'Relâche d\'hiver (à confirmer)',start:'2027-03-01',end:'2027-03-07',flex_days:2,active:false},{id:'paques',label:'Pâques',start:'2027-03-26',end:'2027-03-29',flex_days:1,active:true,kind:'long-weekend'},{id:'patriotes',label:'Patriotes',start:'2027-05-22',end:'2027-05-24',flex_days:1,active:true,kind:'long-weekend'},{id:'stjean',label:'Fête nationale',start:'2027-06-24',end:'2027-06-27',flex_days:1,active:true,kind:'long-weekend'},{id:'canada',label:'Fête du Canada',start:'2027-07-01',end:'2027-07-04',flex_days:1,active:true,kind:'long-weekend'},{id:'travail',label:'Fête du Travail',start:'2027-09-04',end:'2027-09-06',flex_days:1,active:true,kind:'long-weekend'},{id:'grace',label:'Action de grâce',start:'2027-10-09',end:'2027-10-11',flex_days:1,active:true,kind:'long-weekend'}];
+const DEFW=[{id:'fetes',label:'Temps des Fêtes',start:'2026-12-20',end:'2027-01-03',min_nights:4,max_nights:14,flex_days:0,active:true},{id:'an',label:'Jour de l\'An',start:'2027-01-01',end:'2027-01-03',flex_days:1,active:true,kind:'long-weekend'},{id:'relache',label:'Relâche d\'hiver (à confirmer)',start:'2027-03-01',end:'2027-03-07',flex_days:2,active:false},{id:'paques',label:'Pâques',start:'2027-03-26',end:'2027-03-29',flex_days:1,active:true,kind:'long-weekend'},{id:'patriotes',label:'Patriotes',start:'2027-05-22',end:'2027-05-24',flex_days:1,active:true,kind:'long-weekend'},{id:'stjean',label:'Fête nationale',start:'2027-06-24',end:'2027-06-27',flex_days:1,active:true,kind:'long-weekend'},{id:'canada',label:'Fête du Canada',start:'2027-07-01',end:'2027-07-04',flex_days:1,active:true,kind:'long-weekend'},{id:'travail',label:'Fête du Travail',start:'2027-09-04',end:'2027-09-06',flex_days:1,active:true,kind:'long-weekend'},{id:'grace',label:'Action de grâce',start:'2027-10-09',end:'2027-10-11',flex_days:1,active:true,kind:'long-weekend'}];
 const DEFFLEX={anytime:true,notice_days:7,max_nights:21};
 const DEFTRAV={age:null,student:false,travelers:1};
 let STATIC=false;const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
@@ -246,7 +246,7 @@ let db=null;
 const span=d=>{const a=pd(d.date_start),b=pd(d.date_end)||a;return[a,b]};
 const dk=d=>{if(d.dates_kind)return d.dates_kind;const[a,b]=span(d);if(!a)return'inconnu';return(b-a)/864e5<=24?'itinéraire':'validité'};
 const life=d=>{const[,b]=span(d);const ex=pt(d.expires_at);if(d.life==='disparu')return'disparu';if((b&&b<today)||(ex&&ex<now))return'expiré';return d.life||'actif'};
-const live=d=>{if(['disparu','expiré'].includes(life(d)))return false;if(d.confidence_tier==='metamoteur-live'){const v=pt(d.verified_at);if(v&&(now-v)>168*36e5)return false}if(d.confidence_tier==='marche'){const v=pt(d.verified_at);if(v&&(now-v)>72*36e5)return false}return true};
+const live=d=>{if(['disparu','expiré'].includes(life(d)))return false;if(d.confidence_tier==='metamoteur-live'){const v=pt(d.verified_at);if(v&&(now-v)>168*36e5)return false}if(d.confidence_tier==='marche'){const v=pt(d.verified_at);if(v&&(now-v)>7*864e5)return false}return true};
 const wins=()=>{const w=S.cfg.windows;return(Array.isArray(w)&&w.length&&!Array.isArray(w[0])?w:DEFW)};
 const flex=()=>Object.assign({},DEFFLEX,S.cfg.flex||{});
 const trav=()=>Object.assign({},DEFTRAV,S.cfg.traveler||{});
@@ -407,8 +407,8 @@ function head(){const f2=$('#foot2');if(f2)f2.textContent=(S.autoAt&&pt(S.autoAt
   const fe=R.filter(d=>d._s.fw.some(x=>x[1]===2&&x[0].id==='fetes')).sort((a,b)=>a._s.tot-b._s.tot)[0];
   const lt=lr&&pt(lr.finished_at||lr.started_at);
   $('#sub').textContent=S.err||(L.length?`${lr&&lr.verdict?lr.verdict+' · ':''}${L.length} occasions suivies · ${comp} compatibles avec vos disponibilités · dernière veille ${lt?fmtDT.format(lt):'—'} · prix porte-à-porte en dollars canadiens, sans voiture`:S.ready?'La base est vide : la première veille va la remplir.':'Connexion à la base de données de la veille.');
-  const kk=$('.kick');if(kk)kk.textContent='Départs · Montréal'+(S.runs.length?' · veille quotidienne':'');
-  $('#kpis').innerHTML=L.length?[[ver,'prix vérifiés chez le vendeur ou sur Google Flights'],[comp,'compatibles avec vos disponibilités'],[fe?$$(fe._s.tot):'—','meilleur prix fiable des Fêtes, retour avant le 4 janv.'],...(exc?[[exc,'exceptionnelles et fiables']]:[])].map(([a,b])=>`<div class="kpi"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join(''):'';}
+  const kk=$('.kick');if(kk)kk.textContent='Départs · Montréal · mis à jour toutes les 2 heures';
+  $('#kpis').innerHTML=L.length?[[ver,'prix vérifiés chez le vendeur ou sur Google Flights'],[comp,'compatibles avec vos disponibilités'],[fe?$$(fe._s.tot):'—','meilleur prix fiable pour le temps des Fêtes'],...(exc?[[exc,'exceptionnelles et fiables']]:[])].map(([a,b])=>`<div class="kpi"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join(''):'';}
 /* ---------- carte ---------- */
 let LAND=null;fetch('land.json').then(r=>r.json()).then(j=>{LAND=j;drawMap()}).catch(()=>{});
 const svg=$('#map');let mapSet=[];
@@ -502,13 +502,14 @@ const PRESET=[['Thaïlande, arrêt en Europe si c\'est moins cher',{steps:[{p:'r
   ['Maroc + Portugal',{steps:[{p:'c:MA',mn:5,mx:9},{p:'c:PT',mn:3,mx:6}],free:true,open:true}],
   ['Mexique, Colombie, Pérou',{steps:[{p:'c:MX',mn:4,mx:8},{p:'c:CO',mn:4,mx:8},{p:'c:PE',mn:4,mx:8}],free:true,open:true}]];
 const addD=(s,n)=>{const d=pd(s)||new Date(today);d.setDate(d.getDate()+n);return iso(d)};
-const P0=()=>({steps:PRESET[0][1].steps.map(x=>Object.assign({},x)),free:false,open:true,from:addD(iso(today),21),to:addD(iso(today),170),dmin:'',dmax:'',bud:''});
-let PL=Object.assign(P0(),LS('tdi-p')||{});if(!Array.isArray(PL.steps)||!PL.steps.length)PL=P0();if(PL.to<iso(today))Object.assign(PL,{from:P0().from,to:P0().to});
+const P0=()=>({steps:PRESET[0][1].steps.map(x=>Object.assign({},x)),free:false,open:true,maxh:24,apchg:false,from:addD(iso(today),21),to:addD(iso(today),170),dmin:'',dmax:'',bud:''});
+let PL=Object.assign(P0(),LS('tdi-p')||{});if(PL.maxh===undefined)PL.maxh=24;if(!Array.isArray(PL.steps)||!PL.steps.length)PL=P0();if(PL.to<iso(today))Object.assign(PL,{from:P0().from,to:P0().to});
 const PS={legs:null,rt:null,loading:false,err:'',res:null,busy:false};
 const savePL=()=>LS('tdi-p',PL);
 const fmtW=new Intl.DateTimeFormat('fr-CA',{weekday:'short',day:'numeric',month:'short'});
 const hm=m=>m==null?'':`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`;
 const pname=c=>PN[c]||c;
+const seenTxt=fd=>{if(!PS.legs)return'';const t0=Math.round((today-PS.legs.base)/864e5);const a=t0-fd;return a<=0?'aujourd\'hui':a===1?'hier':`il y a ${a} jours`};
 async function loadLegs(){if(PS.legs||PS.loading)return;PS.loading=true;PS.err='';
   try{const r=await fetch('data/legs.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();const idx={};let n=0;
     for(const k in j.p){const v=j.p[k];const m=new Map();for(const e of v.d){m.set(e[0],e);n++}idx[k]={h:v.h,ap:v.ap,m}}
@@ -525,9 +526,10 @@ function plan(cfg){const LG=PS.legs;const day=s=>Math.round((pd(s)-LG.base)/864e
   if(!steps.length)return{err:'Ajoutez au moins une étape.'};
   const mand=steps.filter(s=>!s.opt);let orders=[steps];
   if(cfg.free&&mand.length>1&&mand.length<=4)orders=perms(mand).map(pm=>{let k=0;return steps.map(s=>s.opt?s:pm[k++])});
+  const maxm=(+cfg.maxh||0)*60,okE=e=>!((maxm&&e[4]>maxm)||(!cfg.apchg&&(e[10]&1)));
   const K=3,out=[];let ops=0;const memo=new Map();
   const intern=(a,b,t,d)=>{const k=a+b+t+'|'+d;if(memo.has(k))return memo.get(k);const L=LG.idx[a+'-'+b];let best=null;
-    if(L)for(let u=t+1;u<=d-1;u++){const e=L.m.get(u);if(e&&u+aoff(e)<=d-1&&(!best||e[1]<best.p))best={p:e[1],leg:{o:a,d:b,day:u,e,L,int:true}}}memo.set(k,best);return best};
+    if(L)for(let u=t+1;u<=d-1;u++){const e=L.m.get(u);if(e&&okE(e)&&u+aoff(e)<=d-1&&(!best||e[1]<best.p))best={p:e[1],leg:{o:a,d:b,day:u,e,L,int:true}}}memo.set(k,best);return best};
   for(const seq of orders){const nodes=[{codes:['YUL']},...seq,{codes:['YUL'],end:true}];const N=nodes.length;const st=nodes.map(()=>new Map());
     st[0].set('YUL|x',[{cost:0,prev:null,leg:null,code:'YUL',t:D0-1,start:null}]);
     const push=(i,nd)=>{const k=nd.code+'|'+nd.t;let a=st[i].get(k);if(!a){st[i].set(k,[nd]);return}if(a.length<K){a.push(nd);a.sort((x,y)=>x.cost-y.cost)}else if(nd.cost<a[K-1].cost){a[K-1]=nd;a.sort((x,y)=>x.cost-y.cost)}};
@@ -535,7 +537,7 @@ function plan(cfg){const LG=PS.legs;const day=s=>Math.round((pd(s)-LG.base)/864e
       for(const arr of st[i].values())for(const nd of arr){const lo=i===0?D0:nd.t+s.mn,hi=i===0?D1:Math.min(D1,nd.t+s.mx);
         const outs=[nd.code];if(i>0&&cfg.open&&s.cc)for(const b of s.codes)if(b!==nd.code)outs.push(b);
         for(let d=lo;d<=hi;d++)for(const o of outs){let ic=0,iq=null;if(o!==nd.code){iq=intern(nd.code,o,nd.t,d);if(!iq)continue;ic=iq.p}
-          for(const j of J){const dn=nodes[j];for(const c of dn.codes){if(c===o)continue;const L=LG.idx[o+'-'+c];if(!L)continue;const e=L.m.get(d);if(!e)continue;ops++;
+          for(const j of J){const dn=nodes[j];for(const c of dn.codes){if(c===o)continue;const L=LG.idx[o+'-'+c];if(!L)continue;const e=L.m.get(d);if(!e||!okE(e))continue;ops++;
             const a=d+aoff(e),start=i===0?d:nd.start;if(a>D1||(dmax&&a-start>dmax))continue;if(dn.end&&dmin&&a-start<dmin)continue;
             const cost=nd.cost+ic+e[1];if(bud&&cost>bud)continue;push(j,{cost,prev:nd,leg:{o,d:c,day:d,e,L},int:iq&&iq.leg,code:c,t:a,start})}}}}}
     for(const arr of st[N-1].values())for(const nd of arr)out.push(nd)}
@@ -556,12 +558,12 @@ function itinCard(it,i,cmp){const LG=PS.legs;const U=it.legs.map(legUrls);const 
   // chaîne des étapes avec nuits
   const ch=[`Montréal`];for(let k=0;k<it.legs.length-1;k++){const l=it.legs[k],n=it.legs[k+1];const nights=n.day-(l.day+aoff(l.e));ch.push(`${esc(pname(l.d))} <span class="n">${nights} nuit${nights>1?'s':''}</span>`)}ch.push('Montréal');
   const warn=[];for(let k=0;k<it.legs.length-1;k++){const a=U[k].da,b=U[k+1].oa;if(a!==b&&it.legs[k].d===it.legs[k+1].o)warn.push(`Changement d'aéroport à ${esc(pname(it.legs[k].d))} : arrivée ${esc(a)}, départ ${esc(b)}.`)}
-  const oldest=Math.max(...it.legs.map(l=>l.L.h||0));const kay=`https://www.kayak.ca/flights/${U.map(u=>`${u.oa}-${u.da}/${u.ds}`).join('/')}?sort=price_a`;
+  const fds=it.legs.map(l=>l.e[12]).filter(x=>x!=null);const oldest=Math.max(...it.legs.map(l=>l.L.h||0));const kay=`https://www.kayak.ca/flights/${U.map(u=>`${u.oa}-${u.da}/${u.ds}`).join('/')}?sort=price_a`;
   const txt=[`Itinéraire ${$$(it.cost)} (billets séparés, prix en cache à vérifier)`,...it.legs.map((l,k)=>`${U[k].ds} ${U[k].oa} → ${U[k].da} · ${LG.al[l.e[2]]||l.e[2]} · ${$$(l.e[1])}`)].join('\n');
   return`<details class="itin"${i===0?' open':''}><summary><span class="price">${$$(it.cost)}<small>par personne · ${it.legs.length} vols · billets séparés</small></span><span class="ichain">${ch.join(' → ')}<br><span class="note">${esc(fmtW.format(first))} → ${esc(fmtW.format(last))} · ${days} jours · ${Math.round(fly/60)} h de vol${cmp&&cmp.p?` · aller-retour direct le moins cher relevé vers ${esc(pname(cmp.d))} : ${esc($$(cmp.p))}`:''}</span></span><span class="tag ${i===0?'ok':''}">${i===0?'Le moins cher':'Option '+(i+1)}</span></summary>
-  <div class="scroll" style="margin-top:10px"><table class="lt"><thead><tr><th>Date</th><th>Vol</th><th>Horaires (heure locale)</th><th>Compagnie</th><th>Trajet</th><th class="num">Prix</th><th>Vérifier</th></tr></thead><tbody>${it.legs.map((l,k)=>{const e=l.e,u=U[k];const ao=aoff(e);return`<tr class="lr"><td>${esc(fmtW.format(u.dt))}${l.int?'<br><span class="tag">vol interne</span>':''}</td><td><b>${esc(u.oa)} → ${esc(u.da)}</b><br><span class="note">${esc(pname(l.o))} → ${esc(pname(l.d))}</span></td><td>${esc(hm(e[5]))}${e[7]!=null?` → ${esc(hm(e[7]))}${ao>0?` <b>+${ao}</b>`:''}`:''}</td><td>${esc(LG.al[e[2]]||e[2]||'—')}</td><td>${+e[3]===0?'direct':esc(e[3])+' escale'+(e[3]>1?'s':'')}${e[4]?`<br><span class="note">${esc(hm(e[4]))}</span>`:''}</td><td class="num"><b>${esc($$(e[1]))}</b></td><td><a href="${esc(u.av)}" target="_blank" rel="noopener">Aviasales ↗</a><br><a href="${esc(u.gf)}" target="_blank" rel="noopener">Google Flights ↗</a></td></tr><tr class="ls"><td colspan="7" style="border-top:0;padding-top:0">${strip(l)}<span class="note">Prix de ce tronçon 10 jours avant et après (orange = date choisie, gris = aucun prix relevé)</span></td></tr>`}).join('')}</tbody></table></div>
+  <div class="scroll" style="margin-top:10px"><table class="lt"><thead><tr><th>Date</th><th>Vol</th><th>Horaires (heure locale)</th><th>Compagnie</th><th>Trajet</th><th class="num">Prix</th><th>Vérifier</th></tr></thead><tbody>${it.legs.map((l,k)=>{const e=l.e,u=U[k];const ao=aoff(e);return`<tr class="lr"><td>${esc(fmtW.format(u.dt))}${l.int?'<br><span class="tag">vol interne</span>':''}</td><td><b>${esc(u.oa)} → ${esc(u.da)}</b><br><span class="note">${esc(pname(l.o))} → ${esc(pname(l.d))}</span></td><td>${esc(hm(e[5]))}${e[7]!=null?` → ${esc(hm(e[7]))}${ao>0?` <b>+${ao}</b>`:''}`:''}</td><td>${esc(LG.al[e[2]]||e[2]||'—')}</td><td>${+e[3]===0?'direct':esc(e[3])+' escale'+(e[3]>1?'s':'')}${e[4]?`<br><span class="note">${esc(hm(e[4]))}${e[11]!=null&&+e[3]>0?` · attente max. ${esc(hm(e[11]))}`:''}</span>`:''}${e[10]&1?'<br><span class="tag up">changement d\'aéroport</span>':''}</td><td class="num"><b>${esc($$(e[1]))}</b>${e[12]!=null?`<br><span class="note">vu ${seenTxt(e[12])}</span>`:''}</td><td><a href="${esc(u.av)}" target="_blank" rel="noopener">Aviasales ↗</a><br><a href="${esc(u.gf)}" target="_blank" rel="noopener">Google Flights ↗</a></td></tr><tr class="ls"><td colspan="7" style="border-top:0;padding-top:0">${strip(l)}<span class="note">Prix de ce tronçon 10 jours avant et après (orange = date choisie, gris = aucun prix relevé)</span></td></tr>`}).join('')}</tbody></table></div>
   ${warn.length?`<div class="warn" style="margin:10px 0">${warn.join('<br>')}</div>`:''}
-  <p class="note">Prix relevés il y a ${oldest<1?'moins d\'une heure':'au plus '+oldest+' h'} (cache Aviasales, 2 à 7 jours) : ils peuvent avoir changé. Bagages en soute rarement compris.</p>
+  <p class="note">${fds.length?`Prix vus par des voyageurs ${fds.length>1&&Math.min(...fds)!==Math.max(...fds)?`entre ${seenTxt(Math.max(...fds))} et ${seenTxt(Math.min(...fds))}`:seenTxt(fds[0])}`:`Prix relevés il y a ${oldest<1?'moins d\'une heure':'au plus '+oldest+' h'}`} (cache Aviasales) : ils peuvent avoir changé. Bagages en soute rarement compris.</p>
   <div class="act"><a class="btn pri" href="${esc(kay)}" target="_blank" rel="noopener">Comparer en billet unique (Kayak multi-destination) ↗</a><button class="btn" data-pcopy="${esc(txt)}">Copier l'itinéraire</button></div></details>`}
 function presults(){if(PS.busy)return`<div class="empty">Calcul en cours : l'algorithme essaie toutes les dates, tous les hubs et toutes les portes d'entrée et de sortie…</div>`;
   if(PS.err)return`<div class="empty">${esc(PS.err)}</div>`;if(!PS.legs)return`<div class="empty">Chargement des calendriers de prix…</div>`;
@@ -571,7 +573,7 @@ function presults(){if(PS.busy)return`<div class="empty">Calcul en cours : l'alg
   if(main&&PS.rt){const cs=PLACE[main.p].c;for(const x of PS.rt){const d=(x.route||'').split('-')[1];if(!cs.includes(d)||!x.depart||!x.retour||x.depart<PL.from||x.retour>PL.to)continue;if(!cmp||x.price_cad<cmp.p)cmp={p:x.price_cad,d,ds:x.depart,de:x.retour}}}
   const head=`<p class="note">${R.res.length} itinéraire${R.res.length>1?'s':''} retenu${R.res.length>1?'s':''} sur ${R.ops.toLocaleString('fr-CA')} vols combinés${R.orders>1?` et ${R.orders} ordres d'étapes`:''}, en ${R.ms} ms. Prix par personne, en dollars canadiens, additionnés vol par vol.</p>`;
   const miss=R.miss.length?`<div class="warn" style="margin:10px 0"><b>Aucun prix relevé pour l'instant sur ces tronçons, dans votre fenêtre :</b> ${R.miss.map(esc).join(' · ')}. Le relevé couvre plus de 1 100 tronçons et se complète toutes les 2 heures; élargissez les dates ou choisissez une région plutôt qu'une ville.</div>`:'';
-  if(!R.res.length)return head+miss+`<div class="empty">Aucune combinaison complète avec des prix relevés${PL.bud?' sous votre budget':''}. Essayez une fenêtre plus large, plus de nuits possibles par étape, une région plutôt qu'une ville, ou cochez « Ordre libre ».</div>`;
+  if(!R.res.length)return head+miss+`<div class="empty">Aucune combinaison complète avec des prix relevés${PL.bud?' sous votre budget':''}. Essayez une fenêtre plus large, plus de nuits possibles par étape, une région plutôt qu'une ville, une durée de vol plus longue, ou cochez « Ordre libre ».</div>`;
   return head+miss+R.res.map((it,i)=>itinCard(it,i,cmp)).join('')+`<div class="warn"><b>À savoir avant de réserver</b><ul style="margin:6px 0 0;padding-left:20px"><li><b>Billets séparés</b> : si un vol est retardé ou annulé, le suivant ne vous attendra pas et n'est pas remboursé. C'est pourquoi le planificateur impose au moins une nuit à chaque étape.</li><li>Ce sont des <b>prix en cache</b> (vus par d'autres voyageurs ces derniers jours), pas une disponibilité garantie : vérifiez chaque vol avec les liens, ou le billet unique avec Kayak, qui est parfois moins cher.</li><li>Vérifiez les visas, les bagages et les règles d'entrée (billet de sortie exigé par certains pays).</li></ul></div>`}
 function circuitView(){if(!PS.legs&&!PS.loading&&!PS.err)loadLegs();
   const opts=sel=>PG.map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(([id,n])=>`<option value="${id}"${id===sel?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('');
@@ -580,8 +582,8 @@ function circuitView(){if(!PS.legs&&!PS.loading&&!PS.err)loadLegs();
   <div class="chips" style="margin:0 0 12px" role="group" aria-label="Exemples"><span class="note" style="align-self:center">Exemples :</span>${PRESET.map(([l],i)=>`<button type="button" class="chip" data-preset="${i}">${esc(l)}</button>`).join('')}</div>
   <div class="plan"><div class="pend"><span class="pn" aria-hidden="true">✈</span>Départ : Montréal (YUL)</div>${rows}
   <div class="pend"><button type="button" class="btn" id="padd"${PL.steps.length>=5?' disabled':''}>+ Ajouter une étape</button><span>Retour : Montréal (YUL)</span></div>
-  <div class="pop"><label><span>Partir à partir du</span><input type="date" id="pfrom" value="${esc(PL.from)}"></label><label><span>Rentrer au plus tard le</span><input type="date" id="pto" value="${esc(PL.to)}"></label><label><span>Durée min. (jours)</span><input type="number" id="pdmin" min="1" inputmode="numeric" value="${esc(PL.dmin)}" placeholder="libre" style="width:110px"></label><label><span>Durée max. (jours)</span><input type="number" id="pdmax" min="1" inputmode="numeric" value="${esc(PL.dmax)}" placeholder="libre" style="width:110px"></label><label><span>Budget max. ($)</span><input type="number" id="pbud" min="0" step="50" inputmode="numeric" value="${esc(PL.bud)}" placeholder="aucun" style="width:120px"></label></div>
-  <div class="xg"><label class="tg"><input type="checkbox" id="pfree"${PL.free?' checked':''}> Ordre libre (tester tous les ordres d'étapes)</label><label class="tg"><input type="checkbox" id="popen"${PL.open?' checked':''}> Entrer et sortir d'un pays par des villes différentes (vol interne compris)</label></div>
+  <div class="pop"><label><span>Partir à partir du</span><input type="date" id="pfrom" value="${esc(PL.from)}"></label><label><span>Rentrer au plus tard le</span><input type="date" id="pto" value="${esc(PL.to)}"></label><label><span>Durée min. (jours)</span><input type="number" id="pdmin" min="1" inputmode="numeric" value="${esc(PL.dmin)}" placeholder="libre" style="width:110px"></label><label><span>Durée max. (jours)</span><input type="number" id="pdmax" min="1" inputmode="numeric" value="${esc(PL.dmax)}" placeholder="libre" style="width:110px"></label><label><span>Budget max. ($)</span><input type="number" id="pbud" min="0" step="50" inputmode="numeric" value="${esc(PL.bud)}" placeholder="aucun" style="width:120px"></label><label><span>Durée max. d'un vol</span><select id="pmaxh">${[[16,'16 h'],[20,'20 h'],[24,'24 h'],[30,'30 h'],[0,'aucune limite']].map(([v,l])=>`<option value="${v}"${+PL.maxh===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
+  <div class="xg"><label class="tg"><input type="checkbox" id="pfree"${PL.free?' checked':''}> Ordre libre (tester tous les ordres d'étapes)</label><label class="tg"><input type="checkbox" id="popen"${PL.open?' checked':''}> Entrer et sortir d'un pays par des villes différentes (vol interne compris)</label><label class="tg"><input type="checkbox" id="papchg"${PL.apchg?' checked':''}> Accepter un changement d'aéroport pendant une correspondance (ex. : Istanbul IST → SAW)</label></div>
   <div><button type="button" class="btn pri sgo" id="pgo">Trouver les meilleures combinaisons</button></div></div></section>
   <section class="sec" id="pres" aria-live="polite">${presults()}</section>`}
 function prender(){const el=$('#pres');if(el)el.innerHTML=presults()}
@@ -593,8 +595,8 @@ document.addEventListener('click',e=>{const pr=e.target.closest('[data-preset]')
   if(e.target.id==='pgo'){if(PS.legs)prun();return}
   const cp=e.target.closest('[data-pcopy]');if(cp){(navigator.clipboard?navigator.clipboard.writeText(cp.dataset.pcopy):Promise.reject()).then(()=>{cp.textContent='Itinéraire copié'},()=>{cp.textContent='Copie impossible'});return}});
 document.addEventListener('change',e=>{const r=e.target.closest&&e.target.closest('.pst');if(r&&e.target.dataset.pf){const st=PL.steps[+r.dataset.pi];const f=e.target.dataset.pf;st[f]=f==='opt'?e.target.checked:(f==='p'?e.target.value:Math.max(1,+e.target.value||1));savePL();return}
-  const M={pfrom:'from',pto:'to',pdmin:'dmin',pdmax:'dmax',pbud:'bud'};if(M[e.target.id]){PL[M[e.target.id]]=e.target.value;savePL();return}
-  if(e.target.id==='pfree'||e.target.id==='popen'){PL[e.target.id==='pfree'?'free':'open']=e.target.checked;savePL()}});
+  const M={pfrom:'from',pto:'to',pdmin:'dmin',pdmax:'dmax',pbud:'bud',pmaxh:'maxh'};if(M[e.target.id]){PL[M[e.target.id]]=e.target.value;savePL();return}
+  if(['pfree','popen','papchg'].includes(e.target.id)){PL[{pfree:'free',popen:'open',papchg:'apchg'}[e.target.id]]=e.target.checked;savePL()}});
 /* ---------- tiroir ---------- */
 const IC={love:'<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 5.2 3 1.8-1.9 3.2-3 5.2-3 3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>',like:'<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="currentColor"/></svg>',no:'<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>',eye:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="currentColor"/></svg>'};
 let openId=null,lastFocus=null;
@@ -647,7 +649,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-id]');if(t
   if(e.target.id==='wsave'){const w={};document.querySelectorAll('[data-w]').forEach(x=>w[x.dataset.w]=+x.value);saveCfg({weights:w});return}
   if(e.target.id==='wreset'){saveCfg({weights:Object.assign({},W0)});return}});
 $('#search').addEventListener('submit',e=>{e.preventDefault();const w=$('#swhen').value,n=$('#snights').value;const p={orig:$('#sorig').value==='yul'?['YUL','YHU']:X0.orig.slice(),reg:$('#sreg').value?[$('#sreg').value]:[],q:$('#sq').value.trim(),budget:$('#sbud').value,wins:w==='wins',from:'',to:'',nmin:'',nmax:''};
-  if(w==='fetes'){p.from='2026-12-16';p.to='2027-01-04'}else if(w==='1m'||w==='3m'){p.from=iso(today);p.to=iso(new Date(today.getTime()+(w==='1m'?31:92)*864e5))}
+  if(w==='fetes'){p.from='2026-12-20';p.to='2027-01-03'}else if(w==='1m'||w==='3m'){p.from=iso(today);p.to=iso(new Date(today.getTime()+(w==='1m'?31:92)*864e5))}
   if(n){const[a,b]=n.split('-');p.nmin=a;p.nmax=b}goExplore(p)});
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.w){$('#wv-'+e.target.dataset.w).textContent=e.target.value}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#drawer').hidden)closeD();const m=e.target.closest&&e.target.closest('.mrow');if(m&&(e.key==='Enter'||e.key===' ')){e.preventDefault();m.click()}});

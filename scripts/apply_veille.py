@@ -3,20 +3,22 @@
 Usage : python3 scripts/apply_veille.py chemin/patch.json
 patch = {"upserts": [offre complète avec "id"], "life": [{"id","life"}], "deletes": ["id"],
          "levers": [levier avec "id"], "alerts": [...] (remplace), "run": {...}, "observations": {"YUL-LIS": [{d,r,p,s,t}]}}
-Toute donnée de profil (âge, études, domaine, établissement, congrès personnels) est retirée.
+Toute donnée de profil est retirée (filtre générique + termes privés fournis par PRIVATE_TERMS).
 """
 import json, re, sys, datetime, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUB = os.path.join(ROOT, 'data', 'public.json')
-PRIV1 = re.compile(r'PRIVE', re.I)
-PRIV2 = re.compile(r'\b(PRIVE)\b')
+# Filtre générique (courriels, téléphones). Les termes propres au voyageur ne sont JAMAIS écrits ici :
+# la veille privée les passe par la variable d'environnement PRIVATE_TERMS (expression régulière).
+PRIV1 = re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+|\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b|matricule|num[ée]ro de dossier', re.I)
+PRIV2 = re.compile(os.environ['PRIVATE_TERMS'], re.I) if os.environ.get('PRIVATE_TERMS') else None
 PRIVATE_RUN_FIELDS = {'learned', 'critique', 'feedback', 'traveler'}
 
 
 def private(obj):
     s = json.dumps(obj, ensure_ascii=False)
-    return bool(PRIV1.search(s) or PRIV2.search(s))
+    return bool(PRIV1.search(s) or (PRIV2 and PRIV2.search(s)))
 
 
 def main(patch_path):

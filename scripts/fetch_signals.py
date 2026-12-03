@@ -98,7 +98,9 @@ def travelpayouts():
             return f'erreur {str(ex)[:80]}'
         for r in j.get('data', []):
             key = f"YUL-{r.get('destination')}|{m}"
-            hist.setdefault(key, []).append([NOW.strftime('%Y-%m-%d'), r.get('price'), (r.get('departure_at') or '')[:10]])
+            pt = [NOW.strftime('%Y-%m-%d'), r.get('price'), (r.get('departure_at') or '')[:10]]
+            if pt not in hist.setdefault(key, []):      # plusieurs passages le même jour = un seul relevé
+                hist[key].append(pt)
             found.append({'route': f"YUL-{r.get('destination')}", 'month': m, 'price_cad': r.get('price'), 'depart': (r.get('departure_at') or '')[:10],
                           'retour': (r.get('return_at') or '')[:10], 'airline': r.get('airline'), 'stops': r.get('transfers'),
                           'link': 'https://www.aviasales.com' + r.get('link', '') if r.get('link') else None})
@@ -107,11 +109,11 @@ def travelpayouts():
     cut = (NOW - datetime.timedelta(days=60)).strftime('%Y-%m-%d')
     for k in list(hist):
         hist[k] = [p for p in hist[k] if p[0] >= cut and p[1]][-600:]
-    base = {k: {'median': statistics.median([p[1] for p in v]), 'n': len(v), 'min': min(p[1] for p in v)} for k, v in hist.items() if v}
+    base = {k: {'median': statistics.median([p[1] for p in v]), 'n': len(v), 'days': len({p[0] for p in v}), 'min': min(p[1] for p in v)} for k, v in hist.items() if v}
     alerts = []
     for f in found:
         b = base.get(f"{f['route']}|{f['month']}")
-        if b and b['n'] >= 8 and f['price_cad'] and f['price_cad'] <= 0.65 * b['median']:
+        if b and b['n'] >= 8 and b.get('days', 0) >= 3 and f['price_cad'] and f['price_cad'] <= 0.65 * b['median']:
             alerts.append(dict(f, median=b['median'], ratio=round(f['price_cad'] / b['median'], 2)))
     save('tp_history.json', hist)
     save('tp_latest.json', {'updated': NOW.isoformat(), 'note': 'Prix en cache Aviasales (2 à 7 jours), à confirmer chez le vendeur', 'items': sorted(found, key=lambda x: x['price_cad'] or 1e9)[:1500]})

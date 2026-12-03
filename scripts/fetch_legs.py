@@ -13,7 +13,7 @@ Rotation : à chaque passage (toutes les 2 h), on rafraîchit d'abord ce qui n'a
 relevé, puis ce qui est le plus ancien, dans la limite d'un budget d'appels et à un rythme
 bien inférieur aux limites publiées de l'API (600 requêtes par minute pour ces méthodes).
 """
-import json, os, time, datetime, urllib.request, urllib.parse, urllib.error
+import json, os, re, time, datetime, urllib.request, urllib.parse, urllib.error
 from zoneinfo import ZoneInfo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -166,8 +166,27 @@ def tzref():
     return ref or {'tz': {}, 'city': {}}
 
 
+SEG = re.compile(r'(\d{10})(\d{10})(\d{6})([A-Z]{3})([A-Z]{3})')
+
+
+def decode(link):
+    """Le lien Aviasales contient les segments (horaires Unix, aéroports) et la date où le prix a été vu."""
+    out = {'segs': [], 'found': None}
+    try:
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(link or '').query)
+        t = (q.get('t') or [''])[0].split('_')[0]
+        out['segs'] = [(int(a), int(b), o, d) for a, b, _, o, d in SEG.findall(t)]
+        sd = (q.get('search_date') or [''])[0]
+        if len(sd) == 8:
+            out['found'] = datetime.date(int(sd[4:]), int(sd[2:4]), int(sd[:2])).isoformat()
+    except Exception:
+        pass
+    return out
+
+
 def entry(r, ref):
-    """[prix, compagnie, escales, durée min, départ min, +jours à l'arrivée, arrivée min, aéroport départ, aéroport arrivée]."""
+    """[prix, compagnie, escales, durée min, départ min, +jours à l'arrivée, arrivée min, aéroport départ, aéroport arrivée,
+        drapeaux (1 = changement d'aéroport pendant une correspondance, 2 = trajet décodé), plus longue attente (min), date où le prix a été vu]."""
     try:
         price = int(round(float(r.get('price') or r.get('value'))))
         dep = datetime.datetime.fromisoformat((r.get('departure_at') or '').replace('Z', '+00:00'))
@@ -178,6 +197,24 @@ def entry(r, ref):
     dur = int(r.get('duration_to') or r.get('duration') or 0)
     oa = r.get('origin_airport') or r.get('origin') or ''
     da = r.get('destination_airport') or r.get('destination') or ''
+    info = decode(r.get('link'))
+    segs, flags, lay = info['segs'], 0, None
+    if segs:
+        # garde les segments de l'aller : de l'aéroport de départ jusqu'à la première arrivée à destination
+        out = []
+        for sg in segs:
+            out.append(sg)
+            if sg[3] == da:
+                break
+        if out and out[0][2] == oa and out[-1][3] == da:
+            flags |= 2
+            for a, b in zip(out, out[1:]):
+                if a[3] != b[2]:
+                    flags |= 1
+                w = (b[0] - a[1]) // 60
+                lay = w if lay is None or w > lay else lay
+            if not dur:
+                dur = (out[-1][1] - out[0][0]) // 60
     off, arrm = None, None
     z = ref.get('tz', {}).get(da) or ref.get('tz', {}).get(r.get('destination') or '')
     if dur and z:
@@ -188,34 +225,43 @@ def entry(r, ref):
         except Exception:
             pass
     return dep.date().isoformat(), [price, r.get('airline') or '', int(r.get('transfers') or 0), dur,
-                                    dep.hour * 60 + dep.minute, off, arrm, oa, da]
+                                    dep.hour * 60 + dep.minute, off, arrm, oa, da, flags, lay, info['found']]
 
 
 def probe(api):
-    """Teste une fois par passage quelle méthode donne des calendriers aller simple complets."""
+    """Une fois par passage : quel marché (ca, us, fr ou défaut) et quelle méthode donnent les calendriers les plus complets."""
     m = months()[4]
-    out = {}
-    for name, path, params in (
-        ('grouped_prices', '/aviasales/v3/grouped_prices', {'origin': 'PAR', 'destination': 'BKK', 'group_by': 'departure_at', 'departure_at': m}),
-        ('prices_for_dates', '/aviasales/v3/prices_for_dates', {'origin': 'PAR', 'destination': 'BKK', 'departure_at': m, 'one_way': 'true',
-                                                                 'sorting': 'price', 'limit': 1000, 'unique': 'false'}),
-    ):
-        rs = rows(api.get(path, params))
-        days = {(x.get('departure_at') or '')[:10] for x in rs}
-        rt = sum(1 for x in rs if x.get('return_at'))
-        out[name] = {'rows': len(rs), 'days': len(days), 'avec_retour': rt}
-    g, p = out['grouped_prices'], out['prices_for_dates']
-    best = 'grouped_prices' if g['days'] >= p['days'] and g['days'] > 0 and g['avec_retour'] == 0 else 'prices_for_dates'
-    return best, out
+    out, best_mk, best_n = {}, 'ca', -1
+    for mk in ('ca', 'us', 'fr', ''):
+        n = 0
+        for o, d in (('PAR', 'HKT'), ('YUL', 'PAR')):
+            p = {'origin': o, 'destination': d, 'group_by': 'departure_at', 'departure_at': m}
+            if mk:
+                p['market'] = mk
+            rs = rows(api.get('/aviasales/v3/grouped_prices', p))
+            n += len({(x.get('departure_at') or '')[:10] for x in rs if not (x.get('return_at') or '').strip()})
+        out['grouped_' + (mk or 'defaut')] = n
+        if n > best_n:
+            best_mk, best_n = mk, n
+    p = {'origin': 'PAR', 'destination': 'HKT', 'departure_at': m, 'one_way': 'true', 'sorting': 'price', 'limit': 1000, 'unique': 'false'}
+    if best_mk:
+        p['market'] = best_mk
+    rs = rows(api.get('/aviasales/v3/prices_for_dates', p))
+    pfd = len({(x.get('departure_at') or '')[:10] for x in rs})
+    out['prices_for_dates_PAR-HKT'] = pfd
+    method = 'grouped_prices' if best_n > 0 and best_n >= pfd else 'prices_for_dates'
+    return method, best_mk, out
 
 
-def fetch(api, method, o, d, m):
+def fetch(api, method, market, o, d, m):
     """None si l'appel a échoué (on réessaiera au prochain passage), sinon la liste des billets."""
     if method == 'grouped_prices':
-        j = api.get('/aviasales/v3/grouped_prices', {'origin': o, 'destination': d, 'group_by': 'departure_at', 'departure_at': m})
+        p = {'origin': o, 'destination': d, 'group_by': 'departure_at', 'departure_at': m}
     else:
-        j = api.get('/aviasales/v3/prices_for_dates', {'origin': o, 'destination': d, 'departure_at': m, 'one_way': 'true',
-                                                       'sorting': 'price', 'limit': 1000, 'unique': 'false'})
+        p = {'origin': o, 'destination': d, 'departure_at': m, 'one_way': 'true', 'sorting': 'price', 'limit': 1000, 'unique': 'false'}
+    if market:
+        p['market'] = market
+    j = api.get('/aviasales/v3/' + method, p)
     if j is None or j.get('success') is False:
         return None
     return rows(j)
@@ -231,8 +277,8 @@ def main():
     else:
         api = Api(tok)
         ref = tzref()
-        method, report['sonde'] = probe(api)
-        report['methode'] = method
+        method, market, report['sonde'] = probe(api)
+        report['methode'], report['marche'] = method, market or 'défaut'
         G = graph()
         ms = months()
         tasks = []
@@ -253,7 +299,7 @@ def main():
         for _, tier, i, o, d, m in tasks[:budget]:
             if api.r429 >= 3 or time.time() - t0 > 22 * 60:
                 break
-            rs = fetch(api, method, o, d, m)
+            rs = fetch(api, method, market, o, d, m)
             if rs is None:
                 continue
             days = {}
@@ -304,11 +350,20 @@ def publish(store):
                     continue
                 if off < 2:
                     continue
+                fd = None
+                if len(e) > 11 and e[11]:
+                    try:
+                        fd = (datetime.date.fromisoformat(e[11]) - base).days
+                    except Exception:
+                        fd = None
+                    if fd is not None and fd < -8:
+                        continue                          # prix vu il y a plus de 8 jours : on ne le montre plus
                 for ap in (e[7], e[8]):
                     if ap not in aps:
                         aps.append(ap)
                 used.add(e[1])
-                ent.append([off, e[0], e[1], e[2], e[3], e[4], e[5], e[6], aps.index(e[7]), aps.index(e[8])])
+                ent.append([off, e[0], e[1], e[2], e[3], e[4], e[5], e[6], aps.index(e[7]), aps.index(e[8]),
+                            e[9] if len(e) > 9 else 0, e[10] if len(e) > 10 else None, fd])
         if ent:
             oldest = min(a for a in ages if a) if any(ages) else NOW.isoformat()
             out[k] = {'h': round((NOW - datetime.datetime.fromisoformat(oldest)).total_seconds() / 3600), 'ap': aps,

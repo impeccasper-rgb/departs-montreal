@@ -5,6 +5,10 @@ Chaque passage de l'agent d'amélioration prend le **premier élément non coch�
 ## À faire (ordre de priorité)
 - [x] 2026-12-03 Planificateur multi-destination (#circuit) : calendriers aller simple relevés toutes les 2 h sur ~1 170 tronçons (`scripts/fetch_legs.py`), optimisation par programmation dynamique (dates, hubs, étapes facultatives, entrée et sortie par des villes différentes, ordre libre), liens de vérification par vol et en billet unique.
 - [ ] Planificateur : vérifier après 24 h de relevés la couverture réelle (`data/legs_log.json`) ; si des corridors restent vides, ajuster le graphe ou la méthode d'appel.
+- [x] 2026-12-03 Revue du co-superviseur : vols décodés (changement d'aéroport, attente, date où le prix a été vu), filtre de durée par vol, sonde de marché (ca/us/fr), historique dédoublonné, anomalies après 3 jours de relevés, état protégé, filtre de confidentialité sans mot-clé personnel.
+- [ ] Planificateur : « le prix de chaque contrainte » (ex. : partir 2 jours plus tôt = −120 $, une nuit de plus à Lisbonne = −80 $), calculé à partir des mêmes calendriers.
+- [ ] Planificateur : structures imbriquées (aller-retour Montréal–hub autour d'un aller-retour hub–Asie) à partir des prix aller-retour en cache.
+- [ ] Taux de tenue public : chaque semaine, la veille revérifie un échantillon de prix en cache chez le vendeur et publie le pourcentage qui tient.
 - [ ] Planificateur : lien de partage (étapes et fenêtre encodées dans l'adresse) et bouton « Suivre cet itinéraire ».
 - [ ] Planificateur : départ depuis Ottawa, Québec, Burlington ou Plattsburgh (coût du trajet au sol ajouté) et positionnement par autocar vers New York ou Boston.
 - [ ] Planificateur : alléger legs.json (index des compagnies, découpage par région chargé à la demande) si le fichier dépasse 3 Mo.

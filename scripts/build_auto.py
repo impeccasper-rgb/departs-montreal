@@ -4,7 +4,7 @@ Chaque offre automatique est un « prix du marché » : un prix en cache (2 à 7
 Aviasales, à confirmer chez le vendeur. Sa référence est la médiane des prix que NOUS avons
 relevés pour la même route et le même mois (historique maison), jamais un prix barré.
 """
-import json, os, datetime, statistics, urllib.request
+import json, os, re, datetime, statistics, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.environ.get('DATA_DIR') or os.path.join(ROOT, 'data')
@@ -126,15 +126,26 @@ def main():
                         except Exception:
                             continue
                         if abs((dd - d0).days) <= 7:
-                            near.append(e[1])
+                            near.append((e[0], e[2], e[1]))
                             if dd == d0 and (e[0] not in h or e[1] < h[e[0]]):
                                 h[e[0]] = e[1]
-            med = statistics.median(near) if len(near) >= 6 else None
+            near = sorted(set(near))                       # un relevé = (jour, départ, prix), sans doublons de passages
+            ndays = len({x[0] for x in near})
+            med = statistics.median([x[2] for x in near]) if len(near) >= 6 and ndays >= 3 else None
             b = {'n': len(near)}
             history = [{'t': f"{d}T12:00:00Z", 'p': p} for d, p in sorted(h.items())][-14:]
             pct = round((1 - it['price_cad'] / med) * 100) if med else None
             al = A.get(it.get('airline') or '', it.get('airline') or '')
             link = it.get('link') if (it.get('link') or '').startswith('https://') else 'https://www.aviasales.com/'
+            fm = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', link)
+            found = None
+            if fm:
+                try:
+                    found = datetime.date(int(fm.group(3)), int(fm.group(2)), int(fm.group(1)))
+                except ValueError:
+                    found = None
+            if found and (TODAY - found).days > 7:
+                continue                                   # prix trouvé il y a plus de 7 jours : trop vieux pour être montré
             d = {
                 'id': f"tp-yul-{dest.lower()}-{it['depart'][:10]}-{it['retour'][:10]}",
                 'category': 'vol', 'title': f"{name} en {mname} : {round(it['price_cad'])} $ aller-retour",
@@ -144,8 +155,8 @@ def main():
                 'price_cad': round(it['price_cad']), 'price_basis': 'par personne, aller-retour, prix en cache (taxes selon le transporteur)',
                 'stops': it.get('stops'), 'airline': al, 'cabin': 'économique',
                 'source_name': 'Aviasales via Travelpayouts (prix en cache, 2 à 7 jours)', 'source_url': link, 'booking_url': link,
-                'booking_channel': 'métamoteur', 'status': 'piste', 'confidence_tier': 'marche', 'verified_at': latest.get('updated'),
-                'verification_notes': 'Relevé automatique ; à confirmer chez la compagnie avant de réserver.',
+                'booking_channel': 'métamoteur', 'status': 'piste', 'confidence_tier': 'marche', 'verified_at': (found.isoformat() + 'T12:00:00Z') if found else latest.get('updated'),
+                'verification_notes': (f"Prix vu par un voyageur le {found.day} {MOIS[found.month - 1]} (cache Aviasales), relevé automatiquement ; à confirmer chez la compagnie avant de réserver." if found else 'Relevé automatique ; à confirmer chez la compagnie avant de réserver.'),
                 'tags': ['marche'] + (['anomalie'] if pct is not None and pct >= 35 else []),
                 'history': history,
                 'why': (f"{pct} % sous la médiane de nos relevés pour {name} à ±7 jours de cette date." if pct and pct > 0 else f"Prix le plus bas relevé pour {name} en {mname}."),

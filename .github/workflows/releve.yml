@@ -24,7 +24,10 @@ jobs:
       - name: Récupérer l'état (historique des prix, signaux)
         run: |
           mkdir -p etat
-          if git fetch -q --depth=1 origin etat; then git archive FETCH_HEAD | tar -x -C etat; fi
+          if git ls-remote --exit-code --heads origin etat >/dev/null; then
+            git fetch -q --depth=1 origin etat && git archive FETCH_HEAD | tar -x -C etat || { echo "État existant illisible : on s'arrête plutôt que de l'écraser."; exit 1; }
+            ls etat/*.json >/dev/null 2>&1 || { echo "État vide : on s'arrête plutôt que de l'écraser."; exit 1; }
+          fi
           ls -la etat
       - uses: actions/setup-python@v5
         with:

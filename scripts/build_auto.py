@@ -173,7 +173,7 @@ def main():
                 d.update({'baseline_cad': round(med), 'baseline_kind': 'historique', 'baseline_n': b['n'],
                           'baseline_source': f"Médiane de {b['n']} prix relevés pour Montréal–{name}, départs à ±7 jours (60 derniers jours)"})
             g = INS.get(d['id'])
-            bd = g.get('src') == 'brightdata' if g else False
+            bd = g.get('src') in ('brightdata', 'google-direct') if g else False   # « aucun vol » de ces sources : jamais appliqué
             if g and g.get('n') and g.get('gf_min') and not (0.5 * g.get('cache_price', g['gf_min']) <= g['gf_min'] <= 3 * g.get('cache_price', g['gf_min'])):
                 g = None                                       # prix lu invraisemblable : on n'applique rien
             if g and g.get('checked', '') >= (NOW - datetime.timedelta(hours=96)).isoformat() and not g.get('error') and g.get('apply', True) and (g.get('n') or g.get('none')):

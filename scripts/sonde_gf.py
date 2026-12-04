@@ -14,9 +14,9 @@ UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
 
 # étalonnage : mêmes recherches que trois vérifications SerpApi (CAD certifié) de la nuit du 3 au 4 décembre
 CASES = [
-    ('YUL-SGN 05/02-05/03 (SerpApi 1966 Qatar 1 esc.)', [('2027-02-05', 'YUL', 'SGN'), ('2027-03-05', 'SGN', 'YUL')]),
-    ('YUL-CPT 14/05-21/05 (SerpApi 1772 Qatar 1 esc.)', [('2027-05-14', 'YUL', 'CPT'), ('2027-05-21', 'CPT', 'YUL')]),
-    ('YUL-OSA 21/04-08/05 (SerpApi 1830 Air Canada 2 esc.)', [('2027-04-21', 'YUL', 'KIX'), ('2027-05-08', 'KIX', 'YUL')]),
+    ('YUL-PAR 03/03-10/03 (vide au relevé)', [('2027-03-03', 'YUL', 'PAR'), ('2027-03-10', 'PAR', 'YUL')]),
+    ('YUL-TAS 15/12-06/01 (vide au relevé)', [('2026-12-15', 'YUL', 'TAS'), ('2027-01-06', 'TAS', 'YUL')]),
+    ('YUL-NOS 02/01-16/01 (vide au relevé)', [('2027-01-02', 'YUL', 'NOS'), ('2027-01-16', 'NOS', 'YUL')]),
 ]
 
 
@@ -71,6 +71,17 @@ def main():
         r['taille'] = len(html)
         low = html.lower()
         vols, statut = parse(html)
+        r['blocs_ds'] = re.findall(r'<script class="(ds:\d+)"', html)
+        mm = re.search(r'<script class="ds:1"[^>]*>(.*?)</script>', html, re.S)
+        if mm:
+            try:
+                dd = mm.group(1).split('data:', 1)[1].rsplit(',', 1)[0]
+                r['erreur_google'] = dd.endswith('errorHasStatus: true')
+                pp = json.loads(dd) if not r['erreur_google'] else []
+                r['forme'] = [None if x is None else (type(x).__name__, len(x) if isinstance(x, list) else '') for x in pp[:8]]
+                r['p2_p3'] = [str(pp[2])[:150], str(pp[3])[:150]] if len(pp) > 3 else None
+            except Exception as e:
+                r['forme'] = 'illisible ' + e.__class__.__name__
         r['verification'] = not vols and ('/sorry/' in r.get('url_finale', '') or 'unusual traffic' in low
                                           or 'trafic inhabituel' in low or 'consent.google' in r.get('url_finale', ''))
         m = re.search(r'<script class="ds:1"[^>]*>(.*?)</script>', html, re.S)

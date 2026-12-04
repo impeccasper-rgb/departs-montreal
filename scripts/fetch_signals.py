@@ -212,7 +212,7 @@ def annotate_rt():
                 x['gf_al'] = g['airline']                  # compagnie et escales du vol Google le moins cher (pas forcément le billet du cache)
             if g.get('stops') is not None:
                 x['gf_st'] = g['stops']
-        elif g.get('none') and g.get('src') != 'brightdata':
+        elif g.get('none') and g.get('src') not in ('brightdata', 'google-direct'):
             x['gf_t'], x['gf_none'] = g['checked'], 1
         else:
             continue
@@ -268,6 +268,8 @@ def direct():
     if budget <= 0:
         return 'plafond du jour atteint'
     items = ins['items']
+    for k in [k for k, v in items.items() if v.get('src') == 'google-direct' and v.get('none')]:
+        del items[k]                                       # fiches « aucun vol » écrites par la première version : non fiables
     queue = build_queue(ins, budget)
     done = nrt = errs = 0
     for i, d in enumerate(queue):
@@ -290,7 +292,10 @@ def direct():
         done += 1
         nrt += d.get('kind') == 'rt'
         if not fl:
-            items[d['id']] = {'checked': NOW.isoformat(), 'src': 'google-direct', 'cache_price': d['price_cad'], 'n': 0, 'none': True}
+            # Page sans vols lisibles : ce n'est PAS la preuve qu'aucun vol n'existe (Google renvoie parfois la page avant
+            # d'avoir calculé les résultats ; constat du 4 déc. sur Montréal–Paris). On n'écrit rien : SerpApi ou un
+            # passage suivant tranchera.
+            st['vides'] = st.get('vides', 0) + 1
             continue
         b = fl[0]
         items[d['id']] = {'checked': NOW.isoformat(), 'src': 'google-direct', 'cache_price': d['price_cad'], 'gf_min': b['prix'], 'n': len(fl),

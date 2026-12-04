@@ -225,7 +225,7 @@ def main():
                 # trip_type « Round trip » | « One way » | « Multi-city », cabin « Economy »…, country = code pays, currency libre
                 inp = [{'origin': 'YUL', 'destination': d['destination'], 'departure': d['date_start'] + 'T00:00:00.000Z',
                         'return': d['date_end'] + 'T00:00:00.000Z', 'trip_type': 'Round trip', 'adults': 1, 'cabin': 'Economy',
-                        'currency': 'CAD', 'language': 'en', 'country': 'CA'} for d in pick]
+                        'currency': 'CAD', 'language': '', 'country': ''} for d in pick]   # langue et pays vides comme l'exemple : le robot attend l'interface anglaise
                 for d in pick:
                     keys[f"{d['destination']}|{d['date_start']}|{d['date_end']}"] = d['id']
                 path = f'/trigger?dataset_id={DATASET}&type=discover_new&discover_by=input_filters&format=json&include_errors=true'

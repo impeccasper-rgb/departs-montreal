@@ -332,11 +332,17 @@ def direct():
         ins['items'] = {}
     st = ins.setdefault('gfd', {})
     day = NOW.strftime('%Y-%m-%d')
+    # Montée graduelle (décision de l'utilisateur, 4 déc. 16 h 11) : on part de 15 recherches par passage et on ajoute 5
+    # après chaque journée complète sans refus ; au premier refus, pause 24 h et retour à 70 % du palier atteint.
+    st.setdefault('level', 15)
     if st.get('day') != day:
-        st['day'], st['used_day'], st['vides'] = day, 0, 0
+        if st.get('day') and not st.get('refused_day'):
+            st['level'] = min(st['level'] + 5, 80)
+        st['day'], st['used_day'], st['vides'], st['refused_day'] = day, 0, 0, False
     if st.get('pause_until', '') > NOW.isoformat():
         return f"en pause jusqu'à {st['pause_until'][:16]} ({st.get('last_error', '')})"
-    budget = min(int(os.environ.get('GF_PER_RUN', '7')), 72 - st['used_day'])
+    cap = st['level'] * 12
+    budget = min(int(os.environ.get('GF_PER_RUN', st['level'])), cap - st['used_day'])
     if budget <= 0:
         return 'plafond du jour atteint'
     items = ins['items']
@@ -350,7 +356,7 @@ def direct():
         return gfdirect.search(legs)
 
     for i, d in enumerate(queue):
-        if st['used_day'] >= 72:
+        if st['used_day'] >= cap:
             break
         if i:
             time.sleep(8)
@@ -358,11 +364,14 @@ def direct():
         try:
             legs = [(d['date_start'], 'YUL', dest), (d['date_end'], dest, 'YUL')]
             fl = ask(legs)
-            if fl is None and st['used_day'] < 72:         # page arrivée sans résultats calculés : un seul nouvel essai
+            if fl is None and st['used_day'] < cap:         # page arrivée sans résultats calculés : un seul nouvel essai
                 time.sleep(10)
                 fl = ask(legs)
         except gfdirect.Refused as ex:
             st['pause_until'] = (NOW + datetime.timedelta(hours=24)).isoformat()
+            st['refused_day'] = True
+            st['refus'] = st.get('refus', []) + [{'t': NOW.isoformat(), 'palier': st['level'], 'lus_du_jour': st['used_day'], 'motif': str(ex)[:60]}]
+            st['level'] = max(5, int(st['level'] * 0.7))
             st['last_error'] = str(ex)[:80]
             break
         except Exception as ex:
@@ -388,7 +397,7 @@ def direct():
     ins['items'] = {k: v for k, v in items.items() if v.get('checked', '') >= cut}
     ins['updated'] = NOW.isoformat()
     save('insights.json', ins)
-    msg = f"{done} fiche(s) écrite(s) par lecture directe de Google Flights sur {len(queue)} recherche(s), dont {nrt} billet(s) du planificateur"
+    msg = f"palier {st['level']} : {done} fiche(s) écrite(s) par lecture directe de Google Flights sur {len(queue)} recherche(s), dont {nrt} billet(s) du planificateur"
     if st.get('pause_until', '') > NOW.isoformat():
         msg += f" ; arrêt : {st['last_error']} (pause jusqu'à {st['pause_until'][11:16]} UTC)"
     return msg
@@ -476,7 +485,7 @@ if __name__ == '__main__':
             report['google_direct'] = 'échec : ' + str(ex)[:80]
         gd = report['google_direct']
         # SerpApi ne sert plus que de relais quand la lecture directe est en pause, en échec ou n'a rien pu vérifier
-        report['serpapi'] = serpapi() if (gd.startswith(('en pause', 'échec', '0 ')) or 'arrêt' in gd) else 'inutile ce passage (lecture directe)'
+        report['serpapi'] = serpapi() if (gd.startswith(('en pause', 'échec')) or ': 0 fiche' in gd or 'arrêt' in gd) else 'inutile ce passage (lecture directe)'
     try:
         report['billets_verifies'] = annotate_rt()          # fichiers locaux seulement, aucun appel
     except Exception as ex:

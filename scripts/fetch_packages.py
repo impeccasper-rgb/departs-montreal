@@ -64,12 +64,21 @@ def save(name, obj):
         json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
 
 
+class Refused(Exception):
+    """Le voyagiste refuse ou affiche un défi anti-robot : on s'arrête net pour ce voyagiste et on se met en pause 24 h."""
+
+
 def get_json(url):
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'application/json', 'Accept-Language': 'fr-CA,fr;q=0.9'})
-    with urllib.request.urlopen(req, timeout=40) as r:
-        raw = r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=40) as r:
+            raw = r.read()
+    except urllib.error.HTTPError as ex:
+        if ex.code in (401, 403, 429, 503):
+            raise Refused(f'HTTP {ex.code}')
+        raise
     if raw[:1] not in (b'{', b'['):
-        raise ValueError('réponse non JSON (page de défi anti-robot ?)')
+        raise Refused('réponse non JSON (page de défi anti-robot ?)')
     return json.loads(raw)
 
 
@@ -96,12 +105,9 @@ def sunwing(log):
         url = f'{SW}/page-data/fr/promotion/packages/{slug}/page-data.json'
         try:
             j = get_json(url)
-        except urllib.error.HTTPError as ex:
-            log.append(f'Sunwing {slug} : HTTP {ex.code}')
-            if ex.code in (403, 429):
-                log.append('Sunwing refuse les requêtes : arrêt pour ce passage (aucun contournement)')
-                return found, False
-            continue
+        except Refused as ex:
+            log.append(f'Sunwing refuse ({ex}) : arrêt et pause de 24 h, aucun contournement')
+            return found, False
         except Exception as ex:
             log.append(f'Sunwing {slug} : {str(ex)[:80]}')
             continue
@@ -152,16 +158,11 @@ def transat(log):
     for camp in TR_CAMPAIGNS:
         try:
             od = call('CampaignOriDest', campaignCode=camp)
-        except urllib.error.HTTPError as ex:
-            log.append(f'Transat {camp} : HTTP {ex.code}')
-            if ex.code in (403, 429):
-                log.append('Transat refuse les requêtes : arrêt pour ce passage (aucun contournement)')
-                return found
-            continue
+        except Refused as ex:
+            log.append(f'Transat refuse ({ex}) : arrêt et pause de 24 h, aucun contournement')
+            return found, False
         except Exception as ex:
             log.append(f'Transat {camp} : {str(ex)[:80]}')
-            if 'anti-robot' in str(ex):
-                return found
             continue
         c = od.get('campaign') or {}
         ids = []
@@ -175,6 +176,9 @@ def transat(log):
                 q['destinationId'] = did
             try:
                 r = call('CampaignPackages', **q)
+            except Refused as ex:
+                log.append(f'Transat refuse ({ex}) : arrêt et pause de 24 h, aucun contournement')
+                return found, False
             except Exception as ex:
                 log.append(f'Transat {camp}/{did} : {str(ex)[:60]}')
                 continue
@@ -200,7 +204,7 @@ def transat(log):
                 n += 1
         log.append(f'Transat {camp} : {n} forfaits')
     log.append(f'Transat : {calls} requêtes')
-    return found
+    return found, True
 
 
 def normalize(sw, tr, ref):
@@ -233,23 +237,39 @@ def main():
         return
     prev = load('packages.json', {})
     last = prev.get('fetched_at')
-    if last and os.environ.get('EVENT') != 'workflow_dispatch':
+    if last:                                     # cadence fixe, quel que soit l'événement (passage manuel compris)
         age = (NOW - datetime.datetime.fromisoformat(last)).total_seconds() / 3600
         if age < EVERY_H:
             print(f'Forfaits : relevé il y a {age:.1f} h, prochain relevé après {EVERY_H} h')
             return
+    state = load('packages_state.json', {})
+    pause = {k: v for k, v in (state.get('pause') or {}).items() if v > NOW.isoformat()}
     log = []
-    sw, _ = sunwing(log)
-    tr = transat(log)
+    sw, tr = {}, {}
+    if 'Sunwing' in pause:
+        log.append(f"Sunwing en pause jusqu'au {pause['Sunwing'][:16]} (refus précédent)")
+    else:
+        sw, ok = sunwing(log)
+        if not ok:
+            pause['Sunwing'] = (NOW + datetime.timedelta(hours=24)).isoformat()
+    if 'Transat' in pause:
+        log.append(f"Transat en pause jusqu'au {pause['Transat'][:16]} (refus précédent)")
+    else:
+        tr, ok = transat(log)
+        if not ok:
+            pause['Transat'] = (NOW + datetime.timedelta(hours=24)).isoformat()
+    save('packages_state.json', {'pause': pause, 'updated': NOW.isoformat()})
     found = normalize(sw, tr, load('ref.json', {}))
     keep_prev = {}
-    for d in prev.get('deals', []):              # un voyagiste muet ce passage : on garde ses forfaits précédents (encore valables)
-        srcs_now = {f['src'] for f in found.values()}
-        if d.get('_src') and d['_src'] not in srcs_now and d.get('date_start', '') > TODAY.isoformat():
+    srcs_now = {f['src'] for f in found.values()}
+    fresh = (NOW - datetime.timedelta(hours=24)).isoformat()
+    for d in prev.get('deals', []):              # voyagiste muet ce passage : ses forfaits précédents restent 24 h, pas plus
+        if d.get('_src') and d['_src'] not in srcs_now and d.get('date_start', '') > TODAY.isoformat() and d.get('verified_at', '') >= fresh:
             keep_prev[d['id']] = d
     st = load('packages_log.json', [])
-    if not found and not keep_prev:
-        print('Forfaits : aucune offre relevée, données précédentes conservées ·', ' · '.join(log))
+    if not found and not keep_prev:              # rien de frais : on ne republie pas de vieux prix
+        print('Forfaits : aucune offre relevée ce passage ·', ' · '.join(log))
+        save('packages.json', {'generated_at': prev.get('generated_at'), 'fetched_at': NOW.isoformat(), 'sources': [], 'count': 0, 'deals': []})
         save('packages_log.json', (st + [[NOW.isoformat()] + log])[-40:])
         return
 
@@ -283,7 +303,7 @@ def main():
             'price_basis': 'par adulte, occupation double, taxes et frais inclus (vol + hôtel + transferts)',
             'hotel': f['hotel'], 'hotel_rating': f['stars'], 'inclusions': ' · '.join(x for x in (meal, f['room'], 'vol + hôtel + transferts') if x),
             'airline': f['airline'], 'dep_times': f['times'], 'source_name': f['source_name'], 'source_url': f['source_url'],
-            'booking_url': f['book'] or f['source_url'], 'booking_channel': 'voyagiste', 'status': 'vérifié', 'confidence_tier': 'vendeur',
+            'booking_url': f['book'] or f['source_url'], 'booking_channel': 'voyagiste', 'status': 'vérifié', 'confidence_tier': 'voyagiste-auto',
             'verified_at': stamp,
             'verification_notes': f"Prix affiché par {f['src']} sur son site, relevé automatiquement le {fmt_day(TODAY)}. Le prix final se confirme chez {f['src']} (il peut changer).",
             'tags': [f['src'].lower(), 'auto-forfait'] + ([] if ti else ['sans-tout-inclus']),

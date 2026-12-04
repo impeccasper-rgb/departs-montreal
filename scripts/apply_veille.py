@@ -49,6 +49,11 @@ def main(patch_path):
         run = {k: v for k, v in patch['run'].items() if k not in PRIVATE_RUN_FIELDS}
         if not private(run):
             pub['runs'] = ([r for r in pub.get('runs', []) if r.get('id') != run.get('id')] + [run])[-30:]
+    for d in pub.get('deals', []):                 # décision du 3 déc. : le trajet jusqu'à l'aéroport n'est jamais traité
+        d.pop('ground_access', None)
+    for w in (pub.get('config') or {}).get('windows') or []:   # aucune fenêtre de congé personnelle publiée
+        if w.get('id') == 'fetes':
+            w.update({'label': 'Temps des Fêtes', 'start': '2026-12-20', 'end': '2027-01-03'})
     pub['generated_at'] = datetime.datetime.now().astimezone().isoformat(timespec='minutes')
     json.dump(pub, open(PUB, 'w'), ensure_ascii=False, separators=(',', ':'))
     print(f"{len(pub['deals'])} offres, {len(pub['levers'])} leviers, {len(pub.get('runs', []))} veilles")

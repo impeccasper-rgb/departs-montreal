@@ -186,8 +186,14 @@ def main():
             m[0] += 1
             m[1] += bool(allp)
             m[2] += any(c == 'CAD' for _, c in allp)
+            st['empty_streak'] = 0 if good else st.get('empty_streak', 0) + 1
+            if st['empty_streak'] >= 3:                  # disjoncteur : 3 collectes vides de suite -> pause de 72 h
+                st['paused_until'] = (NOW + datetime.timedelta(hours=72)).isoformat()
+                log.append('3 collectes vides de suite : Bright Data en pause 72 h')
             for did, cache in pend['ids'].items():
                 got = by.get(did, [])
+                if not got:
+                    continue                             # rien reçu pour cette offre : on n'écrit rien (elle reste candidate pour SerpApi)
                 cad = [p for p, c in got if c == 'CAD' and 0.5 * cache <= p <= 3 * cache]   # devise sûre ET prix vraisemblable
                 prev = items.get(did, {})
                 if prev.get('apply', True) and prev.get('n') and prev.get('checked', '') > pend['t'] and not cad:
@@ -201,8 +207,18 @@ def main():
         elif status in ('failed',) or str(status).startswith('erreur') or (NOW - datetime.datetime.fromisoformat(pend['t'])).total_seconds() > 12 * 3600:
             st['pending'] = None
 
-    # 2) lancer une nouvelle collecte si le budget gratuit le permet
-    if not st.get('pending'):
+    ms0 = st.get('modes') or {}
+    if 'empty_streak' not in st and sum(v[0] for v in ms0.values()) >= 5 and not any(v[1] for v in ms0.values()):
+        st['empty_streak'] = 3                           # déjà 5 collectes sans aucun résultat avant le disjoncteur : pause immédiate
+        st['paused_until'] = (NOW + datetime.timedelta(hours=72)).isoformat()
+        log.append('aucune collecte réussie jusqu\'ici : Bright Data en pause 72 h')
+    # purge : anciens échecs Bright Data (aucun résultat) qui bloquaient SerpApi pendant 72 h
+    for k in [k for k, v in items.items() if v.get('src') == 'brightdata' and not v.get('n')]:
+        del items[k]
+    # 2) lancer une nouvelle collecte si le budget gratuit le permet (et si le disjoncteur n'est pas déclenché)
+    if st.get('paused_until', '') > NOW.isoformat():
+        log.append(f"en pause jusqu'au {st['paused_until'][:16]} (collectes vides)")
+    elif not st.get('pending'):
         left = min(DAY_CAP - st['records_day'], MONTH_CAP - st['records_month'])
         n = min(PER_RUN, max(0, left // PER_SEARCH))
         old = (NOW - datetime.timedelta(hours=72)).isoformat()

@@ -69,8 +69,12 @@ def main():
             continue
         r['taille'] = len(html)
         low = html.lower()
-        r['verification'] = any(x in low for x in ('unusual traffic', 'trafic inhabituel', '/sorry/', 'recaptcha', 'consent.google'))
         vols, statut = parse(html)
+        r['verification'] = not vols and ('/sorry/' in r.get('url_finale', '') or 'unusual traffic' in low
+                                          or 'trafic inhabituel' in low or 'consent.google' in r.get('url_finale', ''))
+        m = re.search(r'<script class="ds:1"[^>]*>(.*?)</script>', html, re.S)
+        js = m.group(1) if m else ''
+        r['devise'] = {c: js.count('"%s"' % c) for c in ('CAD', 'USD')}
         r['statut'] = statut
         if vols:
             vols.sort(key=lambda v: v['prix'] or 1e9)

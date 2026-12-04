@@ -333,7 +333,7 @@ def direct():
     st = ins.setdefault('gfd', {})
     day = NOW.strftime('%Y-%m-%d')
     # Montée graduelle (décision de l'utilisateur, 4 déc. 16 h 11) : on part de 15 recherches par passage et on ajoute 5
-    # après chaque journée complète sans refus ; au premier refus, pause 24 h et retour à 70 % du palier atteint.
+    # après chaque journée complète sans refus ; au premier refus, pause 12 h et retour à 70 % du palier atteint.
     st.setdefault('level', 15)
     if st.get('day') != day:
         if st.get('day') and not st.get('refused_day'):
@@ -368,7 +368,7 @@ def direct():
                 time.sleep(10)
                 fl = ask(legs)
         except gfdirect.Refused as ex:
-            st['pause_until'] = (NOW + datetime.timedelta(hours=24)).isoformat()
+            st['pause_until'] = (NOW + datetime.timedelta(hours=12)).isoformat()   # 12 h (décision de l'utilisateur)
             st['refused_day'] = True
             st['refus'] = st.get('refus', []) + [{'t': NOW.isoformat(), 'palier': st['level'], 'lus_du_jour': st['used_day'], 'motif': str(ex)[:60]}]
             st['level'] = max(5, int(st['level'] * 0.7))

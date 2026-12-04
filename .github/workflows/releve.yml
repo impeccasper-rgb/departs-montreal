@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 40
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Récupérer l'état (historique des prix, signaux)
@@ -81,4 +81,11 @@ jobs:
         with:
           path: _site
       - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Seconde tentative de publication si la première a échoué
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4

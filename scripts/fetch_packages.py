@@ -100,7 +100,7 @@ def fmt_day(d):
 
 
 def sunwing(log):
-    found = {}
+    found, errs = {}, 0
     for slug in SLUGS:
         url = f'{SW}/page-data/fr/promotion/packages/{slug}/page-data.json'
         try:
@@ -110,7 +110,12 @@ def sunwing(log):
             return found, False
         except Exception as ex:
             log.append(f'Sunwing {slug} : {str(ex)[:80]}')
+            errs = errs + 1
+            if errs >= 3:
+                log.append('Sunwing : 3 erreurs de suite, arrêt pour ce passage')
+                return found, True
             continue
+        errs = 0
         offs = []
         offers_in(j, offs)
         n = 0
@@ -147,7 +152,7 @@ MEALS = {'AI': 'Tout inclus', 'EP': 'Plan européen (sans repas)', 'BB': 'Petit-
 
 def transat(log):
     """API publique des pages « dernière minute » de transat.com : destinations par campagne, puis 18 forfaits au plus par destination."""
-    found, calls = {}, 0
+    found, calls, errs = {}, 0, 0
 
     def call(path, **q):
         nonlocal calls
@@ -163,7 +168,12 @@ def transat(log):
             return found, False
         except Exception as ex:
             log.append(f'Transat {camp} : {str(ex)[:80]}')
+            errs += 1
+            if errs >= 3:
+                log.append('Transat : 3 erreurs de suite, arrêt pour ce passage')
+                return found, True
             continue
+        errs = 0
         c = od.get('campaign') or {}
         ids = []
         for o in c.get('origins') or []:
@@ -181,7 +191,12 @@ def transat(log):
                 return found, False
             except Exception as ex:
                 log.append(f'Transat {camp}/{did} : {str(ex)[:60]}')
+                errs += 1
+                if errs >= 3:
+                    log.append('Transat : 3 erreurs de suite, arrêt pour ce passage')
+                    return found, True
                 continue
+            errs = 0
             for p in ((r.get('campaign') or {}).get('packages') or []):
                 try:
                     h = p.get('hotel') or {}
@@ -236,14 +251,16 @@ def main():
         print('Forfaits : passage déclenché par une mise à jour du code, aucune requête')
         return
     prev = load('packages.json', {})
-    last = prev.get('fetched_at')
-    if last:                                     # cadence fixe, quel que soit l'événement (passage manuel compris)
+    state = load('packages_state.json', {})
+    last = max(state.get('attempt') or '', prev.get('fetched_at') or '') or None
+    if last:                                     # cadence fixe, quel que soit l'événement (passage manuel compris), même après un plantage
         age = (NOW - datetime.datetime.fromisoformat(last)).total_seconds() / 3600
         if age < EVERY_H:
             print(f'Forfaits : relevé il y a {age:.1f} h, prochain relevé après {EVERY_H} h')
             return
-    state = load('packages_state.json', {})
     pause = {k: v for k, v in (state.get('pause') or {}).items() if v > NOW.isoformat()}
+    state['attempt'] = NOW.isoformat()
+    save('packages_state.json', dict(state, pause=pause))
     log = []
     sw, tr = {}, {}
     if 'Sunwing' in pause:
@@ -252,13 +269,14 @@ def main():
         sw, ok = sunwing(log)
         if not ok:
             pause['Sunwing'] = (NOW + datetime.timedelta(hours=24)).isoformat()
+            save('packages_state.json', dict(state, pause=pause))      # mémorisée tout de suite
     if 'Transat' in pause:
         log.append(f"Transat en pause jusqu'au {pause['Transat'][:16]} (refus précédent)")
     else:
         tr, ok = transat(log)
         if not ok:
             pause['Transat'] = (NOW + datetime.timedelta(hours=24)).isoformat()
-    save('packages_state.json', {'pause': pause, 'updated': NOW.isoformat()})
+    save('packages_state.json', dict(state, pause=pause, updated=NOW.isoformat()))
     found = normalize(sw, tr, load('ref.json', {}))
     keep_prev = {}
     srcs_now = {f['src'] for f in found.values()}
@@ -289,6 +307,7 @@ def main():
     stamp = NOW.isoformat()
     deals = list(keep_prev.values())
     for k in keep:
+      try:
         f = found[k]
         end = f['start'] + datetime.timedelta(days=f['trip'])
         price = round(f['price'])
@@ -315,11 +334,13 @@ def main():
             d.update({'baseline_cad': round(med), 'baseline_kind': 'historique', 'baseline_n': len(days),
                       'baseline_source': f"Médiane des prix relevés chez {f['src']} pour ce forfait ({len(days)} jours)"})
             d['history'] = [{'t': p[0], 'p': p[1]} for p in h]
-        elif f.get('reg') and float(f['reg']) > price:
+        elif f.get('reg') and str(f['reg']).replace('.', '', 1).isdigit() and float(f['reg']) > price:
             d.update({'baseline_cad': round(float(f['reg'])), 'baseline_kind': 'marketing', 'baseline_source': f"Prix barré affiché par {f['src']} (« était »), non vérifié"})
         stars = f['stars']
         d['why'] = f"{meal or 'Forfait'}{f', {stars} étoiles' if stars else ''}, {f['nights']} nuits, vol + hôtel + transferts au départ de Montréal ({f['src']})."
         deals.append({kk: v for kk, v in d.items() if v not in (None, '', [])})
+      except Exception as ex:                    # offre mal formée : on la saute
+        log.append(f'offre {k} ignorée : {str(ex)[:60]}')
     deals = sorted(deals, key=lambda d: d['price_cad'] / max(1, d.get('nights') or 1))[:MAX_DEALS]
     deals.sort(key=lambda d: (d['date_start'], d['price_cad']))
     srcs = sorted({d.get('_src', '?') for d in deals})

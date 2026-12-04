@@ -187,9 +187,10 @@ def main():
             m[1] += bool(allp)
             m[2] += any(c == 'CAD' for _, c in allp)
             st['empty_streak'] = 0 if good else st.get('empty_streak', 0) + 1
-            if st['empty_streak'] >= 3:                  # disjoncteur : 3 collectes vides de suite -> pause de 72 h
-                st['paused_until'] = (NOW + datetime.timedelta(hours=72)).isoformat()
-                log.append('3 collectes vides de suite : Bright Data en pause 72 h')
+            if not good:                                  # offres d'une collecte vide : pas reprises par Bright Data avant 72 h
+                skip = st.setdefault('bd_skip', {})
+                for did in pend['ids']:
+                    skip[did] = (NOW + datetime.timedelta(hours=72)).isoformat()
             for did, cache in pend['ids'].items():
                 got = by.get(did, [])
                 if not got:
@@ -206,12 +207,15 @@ def main():
             st['pending'] = None
         elif status in ('failed',) or str(status).startswith('erreur') or (NOW - datetime.datetime.fromisoformat(pend['t'])).total_seconds() > 12 * 3600:
             st['pending'] = None
+            st['empty_streak'] = st.get('empty_streak', 0) + 1     # une collecte en échec compte comme vide
 
     ms0 = st.get('modes') or {}
-    if 'empty_streak' not in st and sum(v[0] for v in ms0.values()) >= 5 and not any(v[1] for v in ms0.values()):
-        st['empty_streak'] = 3                           # déjà 5 collectes sans aucun résultat avant le disjoncteur : pause immédiate
-        st['paused_until'] = (NOW + datetime.timedelta(hours=72)).isoformat()
-        log.append('aucune collecte réussie jusqu\'ici : Bright Data en pause 72 h')
+    never = sum(v[0] for v in ms0.values()) >= 5 and not any(v[1] for v in ms0.values())
+    if st.get('paused_until', '') <= NOW.isoformat() and (st.get('empty_streak', 0) >= 3 or (never and not st.get('last_pause'))):
+        st['paused_until'] = (NOW + datetime.timedelta(hours=72)).isoformat()   # disjoncteur : 3 collectes vides ou refusées de suite
+        st['last_pause'], st['empty_streak'] = NOW.isoformat(), 0
+        log.append('collectes vides à répétition : Bright Data en pause 72 h')
+    st['bd_skip'] = {k: v for k, v in (st.get('bd_skip') or {}).items() if v > NOW.isoformat()}
     # purge : anciens échecs Bright Data (aucun résultat) qui bloquaient SerpApi pendant 72 h
     for k in [k for k, v in items.items() if v.get('src') == 'brightdata' and not v.get('n')]:
         del items[k]
@@ -225,7 +229,7 @@ def main():
         soon = (NOW + datetime.timedelta(days=3)).strftime('%Y-%m-%d')
         auto = load('auto.json', {}).get('deals', [])
         cands = [d for d in auto if d.get('destination') and len(gflink.airports(d['destination'])) == 1 and (d.get('date_start') or '') >= soon and d.get('date_end')
-                 and items.get(d['id'], {}).get('checked', '') < old]
+                 and items.get(d['id'], {}).get('checked', '') < old and d['id'] not in st['bd_skip']]
 
         def prio(d):
             s = (1 - d['price_cad'] / d['baseline_cad']) if d.get('baseline_cad') else 0
@@ -272,6 +276,7 @@ def main():
                 log.append(f"lancement refusé ({mode}) : HTTP {ex.code} {body}")
                 if ex.code in (400, 422):                 # demande refusée : compte comme un essai raté pour ce mode (la rotation passe à l'autre)
                     st.setdefault('modes', {}).setdefault(mode, [0, 0, 0])[0] += 1
+                    st['empty_streak'] = st.get('empty_streak', 0) + 1
             except Exception as ex:
                 log.append(f"lancement impossible : {str(ex)[:120]}")
         else:

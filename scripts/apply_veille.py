@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUB = os.path.join(ROOT, 'data', 'public.json')
 # Filtre générique (courriels, téléphones). Les termes propres au voyageur ne sont JAMAIS écrits ici :
 # la veille privée les passe par la variable d'environnement PRIVATE_TERMS (expression régulière).
-PRIV1 = re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+|\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b|matricule|num[ée]ro de dossier', re.I)
+PRIV1 = re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+|\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b|matricule|num[ée]ro de dossier|jour de libert[ée]|plage [^.]{0,20}demand[ée]e|fen[êe]tre libre|mes cong[ée]s|mon cong[ée]', re.I)
 PRIV2 = re.compile(os.environ['PRIVATE_TERMS'], re.I) if os.environ.get('PRIVATE_TERMS') else None
 PRIVATE_RUN_FIELDS = {'learned', 'critique', 'feedback', 'traveler'}
 
@@ -51,6 +51,11 @@ def main(patch_path):
             pub['runs'] = ([r for r in pub.get('runs', []) if r.get('id') != run.get('id')] + [run])[-30:]
     for d in pub.get('deals', []):                 # décision du 3 déc. : le trajet jusqu'à l'aéroport n'est jamais traité
         d.pop('ground_access', None)
+        for k in ('why', 'verification_notes'):
+            if isinstance(d.get(k), str) and re.search(r'sans voiture|navette 747|bus 747', d[k], re.I):
+                kept = [x for x in re.split(r'(?<=[.!?])\s+', d[k]) if not re.search(r'sans voiture|navette 747|bus 747', x, re.I)]
+                d[k] = ' '.join(kept)
+    pub['levers'] = [l for l in pub.get('levers', []) if not re.search(r'(aller|se rendre) à YUL|navette 747|bus 747', str(l.get('title', '')) + str(l.get('summary', '')), re.I)]
     for w in (pub.get('config') or {}).get('windows') or []:   # aucune fenêtre de congé personnelle publiée
         if w.get('id') == 'fetes':
             w.update({'label': 'Temps des Fêtes', 'start': '2026-12-20', 'end': '2027-01-03'})

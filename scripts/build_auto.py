@@ -199,13 +199,26 @@ def main():
                         d['tags'].append('anomalie')
                 if gp > 1.25 * (g.get('cache_price') or gp):
                     d['tags'].append('prix-remonte')
+            dt, db = it.get('dur_to'), it.get('dur_back')        # durée de chaque sens (minutes, escales comprises), lue dans le lien
+            if dt or db:
+                hm = lambda m: f"{m // 60} h {m % 60:02d}" if m % 60 else f"{m // 60} h"
+                d['duration_text'] = ' · '.join(x for x in (f"aller {hm(dt)}" if dt else '', f"retour {hm(db)}" if db else '') if x)
+                d['dur_to'], d['dur_back'], d['stops_back'] = dt, db, it.get('stops_back')
+                if max(dt or 0, db or 0) > 24 * 60:
+                    d['tags'].append('trajet-long')
+                    d.setdefault('risks', []).append(f"Trajet très long : {d['duration_text']} (correspondances comprises).")
+                if it.get('arr_back') and it['arr_back'] > it['retour'][:10]:
+                    d.setdefault('risks', []).append(f"Retour à Montréal le {it['arr_back'][8:10].lstrip('0')} {MOIS[int(it['arr_back'][5:7]) - 1]}, après la date de retour affichée.")
             deals.append({k: v for k, v in d.items() if v not in (None, '', [])})
 
     def key(d):
         s = (1 - d['price_cad'] / d['baseline_cad']) if d.get('baseline_cad') else 0
         return -s, d['price_cad']
     deals = sorted(deals, key=key)[:300]
-    save('auto.json', {'generated_at': NOW.isoformat(), 'source': 'Travelpayouts (Aviasales)', 'count': len(deals), 'deals': deals})
+    gen = NOW.isoformat()
+    if os.environ.get('EVENT') == 'push':                 # passage sans appel aux API : la date du dernier vrai relevé ne bouge pas
+        gen = load('auto.json', {}).get('generated_at') or gen
+    save('auto.json', {'generated_at': gen, 'source': 'Travelpayouts (Aviasales)', 'count': len(deals), 'deals': deals})
     print(f"auto.json : {len(deals)} offres ({sum(1 for d in deals if 'anomalie' in d.get('tags', []))} anomalies)")
 
 

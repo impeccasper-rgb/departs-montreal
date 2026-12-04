@@ -309,9 +309,9 @@ def dest_page(x, gen, src_name, dests, repo_scripts):
     title = f'Vol Montréal {name} pas cher : prix relevés' + (f' dès {prix(low["price_cad"])}' if low else '') + f' | {SITE}'
     if low:
         desc = (f'Vols Montréal–{name} : {len(offs)} prix relevés, le plus bas {prix(low["price_cad"])} {low.get("trip_type") or ""} '
-                f'(départ {depart_txt(low)}). Mis à jour toutes les 2 h, source citée, à confirmer chez le vendeur.')
+                f'(départ {depart_txt(low)}). Mis à jour automatiquement, source citée, à confirmer chez le vendeur.')
     else:
-        desc = f'Historique des prix relevés pour les vols Montréal–{name}, mis à jour toutes les 2 h. Aucune offre en cours : revenez ou abonnez-vous au flux.'
+        desc = f'Historique des prix relevés pour les vols Montréal–{name}, mis à jour automatiquement. Aucune offre en cours : revenez ou abonnez-vous au flux.'
     srcs = src_name + (' ; veille quotidienne Départs Montréal (source indiquée sur chaque ligne)' if any(o.get('_src') == 'public' for o in offs) else '')
     b = [f'<p class="warn">Prix relevés le <b>{E(gen_txt)}</b>, sources : {E(srcs)}. Ce sont des prix vus récemment, '
          f'pas des prix garantis : <b>à confirmer</b> chez la compagnie ou sur Google Flights avant de réserver.</p>']
@@ -351,7 +351,7 @@ def dest_page(x, gen, src_name, dests, repo_scripts):
                     f'{prix(low["price_cad"])} par personne ({low.get("trip_type") or "vol"}), pour un départ {depart_txt(low)}, prix vu le {jour(low.get("verified_at"))} (relevé du {gen_txt}). Prix à confirmer chez le vendeur.'))
     if best:
         faq.append((f'Quel est le mois le moins cher pour aller à {name} depuis Montréal ?',
-                    f'Parmi les prix relevés jusqu\'ici : {mois_txt(best[0])} ({prix(best[1][0])}). L\'échantillon est encore petit et grandit toutes les 2 heures.'))
+                    f'Parmi les prix relevés jusqu\'ici : {mois_txt(best[0])} ({prix(best[1][0])}). L\'échantillon est encore petit et grandit plusieurs fois par jour.'))
     faq.append(('Ces prix sont-ils garantis ?',
                 'Non. Ce sont des prix vus récemment par des voyageurs, repris avec leur source. Ils changent vite : vérifiez toujours chez la compagnie ou sur Google Flights avant de réserver.'))
     b.append('<h2>Questions fréquentes</h2>' + ''.join(f'<h3>{E(q)}</h3><p>{E(a)}</p>' for q, a in faq))
@@ -416,7 +416,7 @@ def build(args):
         offs = sorted((y['offers'][0] for y in xs if y['offers']), key=lambda o: (not o.get('date_start'), float(o['price_cad'])))
         rel = f'vols/region/{slug(reg)}/'
         r = list_page(rel, f'Vols pas chers Montréal → {reg} : prix relevés | {SITE}',
-                      f'Le vol le moins cher relevé pour chaque destination ({reg}) au départ de Montréal, mis à jour toutes les 2 h. Prix à confirmer.',
+                      f'Le vol le moins cher relevé pour chaque destination ({reg}) au départ de Montréal, mis à jour automatiquement. Prix à confirmer.',
                       f'Vols pas chers au départ de Montréal : {reg}',
                       f'Le prix le plus bas relevé pour chacune des {len(offs)} destinations de cette région.', offs, gen, src_name, dests, repo_scripts,
                       [('Accueil', ''), ('Vols au départ de Montréal', 'vols/'), (reg, None)])
@@ -433,7 +433,7 @@ def build(args):
         offs = sorted((y['offers'][0] for y in xs), key=lambda o: (not o.get('date_start'), float(o['price_cad'])))
         rel = f'vols/pays/{slug(pays)}/'
         r = list_page(rel, f'Vol Montréal {pays} pas cher : prix relevés par ville | {SITE}',
-                      f'Vols au départ de Montréal vers {len(xs)} villes ({pays}) : le prix le plus bas relevé pour chacune, mis à jour toutes les 2 h. À confirmer.',
+                      f'Vols au départ de Montréal vers {len(xs)} villes ({pays}) : le prix le plus bas relevé pour chacune, mis à jour automatiquement. À confirmer.',
                       f'Vols Montréal → {pays} : prix relevés par ville',
                       f'Le prix le plus bas relevé vers chacune des {len(xs)} villes de ce pays.', offs, gen, src_name, dests, repo_scripts,
                       [('Accueil', ''), ('Vols au départ de Montréal', 'vols/'), (pays, None)])
@@ -453,7 +453,7 @@ def build(args):
         rel = f'vols/mois/{ym}/'
         mt = mois_txt(ym)
         r = list_page(rel, f'Vols pas chers en {mt} au départ de Montréal | {SITE}',
-                      f'{len(offs)} destinations avec un vol relevé au départ de Montréal en {mt}, du moins cher au plus cher. Mis à jour toutes les 2 h, prix à confirmer.',
+                      f'{len(offs)} destinations avec un vol relevé au départ de Montréal en {mt}, du moins cher au plus cher. Mis à jour automatiquement, prix à confirmer.',
                       f'Vols pas chers en {mt} au départ de Montréal',
                       f'Le vol le moins cher relevé vers chaque destination pour un départ en {E(mt)}.', offs, gen, src_name, dests, repo_scripts,
                       [('Accueil', ''), ('Vols au départ de Montréal', 'vols/'), (mt, None)])
@@ -487,7 +487,7 @@ def build(args):
     body = (f'<p class="warn">Prix relevés le <b>{E(heure(gen))}</b> ({E(src_name)}), à confirmer chez le vendeur.</p>'
             f'<p>Par mois de départ : {mlinks}</p>' + (f'<p>Par pays : {plinks}</p>' if plinks else '') + ''.join(li))
     pages.append(('vols/', page('vols/', f'Vols pas chers au départ de Montréal : toutes les destinations | {SITE}',
-                                f'{sum(1 for y in dests.values() if y["index"])} destinations au départ de Montréal avec prix relevés toutes les 2 h, meilleur mois et historique. Gratuit, sans pub.',
+                                f'{sum(1 for y in dests.values() if y["index"])} destinations au départ de Montréal avec prix relevés plusieurs fois par jour, meilleur mois et historique. Gratuit, sans pub.',
                                 'Vols pas chers au départ de Montréal', body, [('Accueil', ''), ('Vols au départ de Montréal', None)], gen,
                                 jsonld=[{'@context': 'https://schema.org', '@type': 'CollectionPage', 'inLanguage': 'fr-CA', 'url': BASE + 'vols/',
                                          'dateModified': gen.isoformat()}]), True))

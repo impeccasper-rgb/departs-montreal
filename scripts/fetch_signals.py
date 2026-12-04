@@ -187,16 +187,17 @@ def rt_candidates():
 
 
 def annotate_rt():
-    """Reporte sur chaque billet de tp_latest.json sa vérification Google Flights de moins de 96 h : gf_t (heure),
-    gf_p (prix Google le plus bas) ou gf_none (aucun vol à ces dates). La page affiche ces étiquettes et s'en sert."""
+    """Reporte sur chaque billet de tp_latest.json sa vérification Google Flights de moins de 48 h : gf_t (heure),
+    gf_p, gf_al, gf_st (prix, compagnie et escales du vol Google le moins cher) ou gf_none (aucun vol à ces dates).
+    La page garde le prix du cache sur le billet et affiche le prix Google À CÔTÉ, sans les confondre."""
     lat = load('tp_latest.json', {})
     if not lat.get('items'):
         return 'aucun billet'
     ins = load('insights.json', {}).get('items') or {}
-    lim = (NOW - datetime.timedelta(hours=96)).isoformat()
+    lim = (NOW - datetime.timedelta(hours=48)).isoformat()      # au-delà de 48 h, une vérification ne dit plus rien
     n = 0
     for x in lat['items']:
-        for k in ('gf_t', 'gf_p', 'gf_none'):
+        for k in ('gf_t', 'gf_p', 'gf_none', 'gf_al', 'gf_st'):
             x.pop(k, None)
         g = ins.get(rt_id(x)) if x.get('depart') and x.get('retour') else None
         if not g or g.get('checked', '') < lim or g.get('error') or not g.get('apply', True):
@@ -206,6 +207,10 @@ def annotate_rt():
             if not (0.5 * c <= g['gf_min'] <= 3 * c):
                 continue                                   # prix lu invraisemblable : on n'affiche rien
             x['gf_t'], x['gf_p'] = g['checked'], round(g['gf_min'])
+            if g.get('airline'):
+                x['gf_al'] = g['airline']                  # compagnie et escales du vol Google le moins cher (pas forcément le billet du cache)
+            if g.get('stops') is not None:
+                x['gf_st'] = g['stops']
         elif g.get('none') and g.get('src') != 'brightdata':
             x['gf_t'], x['gf_none'] = g['checked'], 1
         else:

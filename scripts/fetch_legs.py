@@ -282,8 +282,8 @@ def main():
     report = {'run': NOW.isoformat()}
     if os.environ.get('EVENT') == 'push':
         report['statut'] = 'mise à jour du code : aucun appel'
-    elif os.environ.get('EVENT') == 'schedule' and (NOW.hour // 2) % 2 == 1:
-        report['statut'] = 'relevé des calendriers un passage sur deux (toutes les 4 h) pour économiser les minutes'
+    elif store.get('last_fetch', '') > (NOW - datetime.timedelta(hours=3.5)).isoformat():
+        report['statut'] = f"calendriers relevés il y a moins de 3 h 30 ({store['last_fetch'][11:16]} UTC) : pas de nouveau relevé, quel que soit le déclencheur"
     elif not tok:
         report['statut'] = 'jeton absent'
     else:
@@ -338,6 +338,7 @@ def main():
                     del pairs[k][m]
         report.update({'taches_dues': len(tasks), 'budget': budget, 'releves': done, 'avec_prix': filled, 'appels': api.calls,
                        'erreurs': api.errors, 'r429': api.r429, 'couverture_avant': f'{covered}/{total}', 'duree_s': round(time.time() - t0)})
+        store['last_fetch'] = NOW.isoformat()       # cadence par temps écoulé (3 h 30), indépendante de l'heure et du déclencheur
         save('legs_store.json', store)
     publish(store)
     log = load('legs_log.json', [])

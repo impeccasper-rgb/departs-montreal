@@ -163,7 +163,7 @@ def main():
                 'price_cad': round(it['price_cad']), 'price_basis': 'par personne, aller-retour, prix en cache (taxes selon le transporteur)',
                 'stops': it.get('stops'), 'airline': al, 'cabin': 'économique',
                 'source_name': 'Aviasales via Travelpayouts (prix en cache, 2 à 7 jours)', 'source_url': link, 'booking_url': link,
-                'booking_channel': 'métamoteur', 'status': 'piste', 'confidence_tier': 'marche', 'verified_at': (found.isoformat() + 'T12:00:00Z') if found else latest.get('updated'),
+                'booking_channel': 'métamoteur', 'status': 'piste', 'confidence_tier': 'marche', 'verified_at': found.isoformat() if found else latest.get('updated'),
                 'verification_notes': (f"Prix vu par un voyageur le {found.day} {MOIS[found.month - 1]} (cache Aviasales), relevé automatiquement ; à confirmer chez la compagnie avant de réserver." if found else 'Relevé automatique ; à confirmer chez la compagnie avant de réserver.'),
                 'tags': ['marche'] + (['anomalie'] if pct is not None and pct >= 35 else []),
                 'history': history,

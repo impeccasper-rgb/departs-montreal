@@ -47,6 +47,7 @@ jobs:
         run: |
           python scripts/fetch_signals.py
           python scripts/fetch_live.py || echo "Bright Data indisponible : on continue"
+          python scripts/fetch_packages.py || echo "Forfaits des voyagistes indisponibles : on continue"
           python scripts/build_auto.py
           cp data/public.json etat/public.json
           python scripts/alerts.py

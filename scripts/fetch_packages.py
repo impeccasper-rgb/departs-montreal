@@ -13,7 +13,10 @@ Le moteur de réservation (book.sunwing.ca) est protégé par un service anti-ro
 Sortie : DATA_DIR/packages.json (publié) et packages_hist.json (historique des prix par forfait, publié aussi :
 ce ne sont que des prix).
 """
-import datetime, json, os, statistics, sys, time, urllib.request, urllib.error
+import datetime, json, os, statistics, sys, time, urllib.parse, urllib.request, urllib.error
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_auto import REG          # pays (code ISO) -> région
 
 DATA = os.environ.get('DATA_DIR') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
 NOW = datetime.datetime.now(datetime.timezone.utc)
@@ -24,10 +27,10 @@ SLUGS = ['last-minute-vacations', 'all-inclusive-vacation-packages', 'christmas-
          'adult-vacations', 'family-vacations', 'luxury-vacations', 'smile-resorts', 'solo-travel', 'family-of-five-vacations']
 GATEWAYS = {'YUL'}                 # Montréal (Québec et Ottawa possibles plus tard : YQB, YOW)
 PER_SLOT = 4                       # au plus 4 hôtels par (destination, date de départ), les moins chers
-MAX_DEALS = 600
+MAX_DEALS = 900
 EVERY_H = 5.5
 
-C, AN, AC = 'Caraïbes', 'Amérique du Nord', 'Amérique centrale'
+C, AN, AC = 'Caraïbes', 'Amérique centrale', 'Amérique centrale'   # le Mexique est classé avec l'Amérique centrale, comme pour les vols (build_auto.REG)
 # destination Sunwing -> (aéroport, latitude, longitude, région) ; coordonnées de la zone hôtelière, approximatives
 PLACES = {
     'Cancun': ('CUN', 21.13, -86.75, AN), 'Playa Mujeres': ('CUN', 21.24, -86.80, AN), 'Riviera Maya': ('CUN', 20.63, -87.07, AN),
@@ -131,6 +134,99 @@ def sunwing(log):
     return found, True
 
 
+TR = 'https://api.transat.com/cbapi/fr-CA'
+TR_CAMPAIGNS = ['lm_detente', 'lm_nature', 'lm_culture', 'lm_romance']   # dernière minute : plage, nature, culture, romance
+MEALS = {'AI': 'Tout inclus', 'EP': 'Plan européen (sans repas)', 'BB': 'Petit-déjeuner', 'CP': 'Petit-déjeuner', 'MAP': 'Demi-pension', 'HB': 'Demi-pension', 'FB': 'Pension complète'}
+
+
+def transat(log):
+    """API publique des pages « dernière minute » de transat.com : destinations par campagne, puis 18 forfaits au plus par destination."""
+    found, calls = {}, 0
+
+    def call(path, **q):
+        nonlocal calls
+        calls += 1
+        time.sleep(2)
+        return get_json(f"{TR}/{path}?{urllib.parse.urlencode(q)}")
+
+    for camp in TR_CAMPAIGNS:
+        try:
+            od = call('CampaignOriDest', campaignCode=camp)
+        except urllib.error.HTTPError as ex:
+            log.append(f'Transat {camp} : HTTP {ex.code}')
+            if ex.code in (403, 429):
+                log.append('Transat refuse les requêtes : arrêt pour ce passage (aucun contournement)')
+                return found
+            continue
+        except Exception as ex:
+            log.append(f'Transat {camp} : {str(ex)[:80]}')
+            if 'anti-robot' in str(ex):
+                return found
+            continue
+        c = od.get('campaign') or {}
+        ids = []
+        for o in c.get('origins') or []:
+            if o.get('code') in GATEWAYS:
+                ids += [x for x in o.get('destinations') or [] if isinstance(x, int)]
+        n = 0
+        for did in (sorted(set(ids)) or [None])[:20]:
+            q = dict(campaignCode=camp, nbDeals=18, originCode='YUL', includeHotelDescription='false')
+            if did is not None:
+                q['destinationId'] = did
+            try:
+                r = call('CampaignPackages', **q)
+            except Exception as ex:
+                log.append(f'Transat {camp}/{did} : {str(ex)[:60]}')
+                continue
+            for p in ((r.get('campaign') or {}).get('packages') or []):
+                try:
+                    h = p.get('hotel') or {}
+                    start = datetime.date.fromisoformat(p['departureDate'][:10])
+                    trip = int(p.get('tripDuration') or p['hotelDuration'])
+                    nights = int(p.get('hotelDuration') or trip)
+                    price = float(p['totalPrice'] if p.get('includeTaxes', True) else float(p['price']) + float(p.get('taxes') or 0))
+                except Exception:
+                    continue
+                if start <= TODAY or price <= 0 or p.get('originAirport') not in GATEWAYS:
+                    continue
+                key = f"tr-{p['originAirport'].lower()}-{str(h.get('code') or h.get('name', '')).lower()}-{start.isoformat()}-{nights}"
+                if key in found and found[key]['price'] <= price:
+                    continue
+                found[key] = {'src': 'transat', 'gw': p['originAirport'], 'hotel': h.get('name') or '', 'stars': h.get('starRating'), 'city': h.get('city') or '',
+                              'country': h.get('country') or '', 'cc': h.get('countryCode') or '', 'iata': p.get('destinationAirport'),
+                              'start': start, 'trip': trip, 'nights': nights, 'price': price, 'meal': MEALS.get(p.get('mealPlanCode'), p.get('mealPlanCode') or ''),
+                              'room': p.get('roomName') or '', 'book': p.get('bookUrl') or '', 'camp': camp,
+                              'times': f"aller {str(p.get('outboundDepartureTime', ''))[:5]}, retour {str(p.get('returnDepartureTime', ''))[:5]}" if p.get('outboundDepartureTime') else ''}
+                n += 1
+        log.append(f'Transat {camp} : {n} forfaits')
+    log.append(f'Transat : {calls} requêtes')
+    return found
+
+
+def normalize(sw, tr, ref):
+    """Un format commun pour les forfaits des deux voyagistes."""
+    cities = (ref or {}).get('cities') or {}
+    out = {}
+    for k, f in sw.items():
+        name, country = f['dest'].get('Name') or '', f['dest'].get('CountryName') or ''
+        iata, lat, lon, region = PLACES.get(name, (None, None, None, COUNTRY.get(country, '')))
+        out[k] = {'src': 'Sunwing', 'gw': f['gw'], 'hotel': (f['acc'].get('AccommodationName') or '').strip(), 'stars': f['acc'].get('StarRating'),
+                  'city': name, 'country': country, 'iata': iata, 'lat': lat, 'lon': lon, 'region': region, 'start': f['start'],
+                  'trip': f['dur'], 'nights': f['dur'], 'price': f['price'], 'reg': f.get('reg'), 'meal': f['meal'],
+                  'book': f['deep'] if f['deep'].startswith('https://') else '', 'source_url': f"{SW}/fr/promotion/packages/{f['slug']}",
+                  'source_name': 'Sunwing (page promotions, relevé automatique)', 'airline': 'Sunwing / WestJet', 'times': '', 'room': ''}
+    for k, f in tr.items():
+        c = cities.get(f['iata']) or []
+        pl = PLACES.get(f['city'])
+        lat, lon = (pl[1], pl[2]) if pl else ((c[2], c[3]) if len(c) >= 4 else (None, None))
+        out[k] = {'src': 'Transat', 'gw': f['gw'], 'hotel': f['hotel'].strip(), 'stars': f['stars'], 'city': f['city'], 'country': f['country'],
+                  'iata': f['iata'], 'lat': lat, 'lon': lon, 'region': REG.get(f['cc'], COUNTRY.get(f['country'], '')), 'start': f['start'],
+                  'trip': f['trip'], 'nights': f['nights'], 'price': f['price'], 'reg': None, 'meal': f['meal'],
+                  'book': f['book'] if f['book'].startswith('https://') else '', 'source_url': 'https://www.transat.com/fr-CA/voyage-derniere-minute/sud?depart=YUL',
+                  'source_name': 'Transat (dernière minute, relevé automatique)', 'airline': 'Air Transat', 'times': f['times'], 'room': f['room']}
+    return out
+
+
 def main():
     if os.environ.get('EVENT') == 'push':
         print('Forfaits : passage déclenché par une mise à jour du code, aucune requête')
@@ -143,10 +239,17 @@ def main():
             print(f'Forfaits : relevé il y a {age:.1f} h, prochain relevé après {EVERY_H} h')
             return
     log = []
-    found, ok = sunwing(log)
-    if not found:
+    sw, _ = sunwing(log)
+    tr = transat(log)
+    found = normalize(sw, tr, load('ref.json', {}))
+    keep_prev = {}
+    for d in prev.get('deals', []):              # un voyagiste muet ce passage : on garde ses forfaits précédents (encore valables)
+        srcs_now = {f['src'] for f in found.values()}
+        if d.get('_src') and d['_src'] not in srcs_now and d.get('date_start', '') > TODAY.isoformat():
+            keep_prev[d['id']] = d
+    st = load('packages_log.json', [])
+    if not found and not keep_prev:
         print('Forfaits : aucune offre relevée, données précédentes conservées ·', ' · '.join(log))
-        st = load('packages_log.json', [])
         save('packages_log.json', (st + [[NOW.isoformat()] + log])[-40:])
         return
 
@@ -157,59 +260,53 @@ def main():
         hist[k] = h[-30:]
     hist = {k: v for k, v in hist.items() if v and v[-1][0] >= (TODAY - datetime.timedelta(days=60)).isoformat()}
 
-    # au plus PER_SLOT hôtels par (destination, date), les moins chers ; puis plafond global
-    slots = {}
+    slots = {}                                     # au plus PER_SLOT hôtels par (voyagiste, destination, date, durée), les moins chers
     for k, f in found.items():
-        slots.setdefault((f['gw'], f['dest'].get('Name'), f['start'], f['dur']), []).append((f['price'], k))
+        slots.setdefault((f['src'], f['gw'], f['city'], f['start'], f['nights']), []).append((f['price'], k))
     keep = set()
     for lst in slots.values():
         keep.update(k for _, k in sorted(lst)[:PER_SLOT])
     stamp = NOW.isoformat()
-    deals = []
+    deals = list(keep_prev.values())
     for k in keep:
         f = found[k]
-        name = f['dest'].get('Name') or ''
-        country = f['dest'].get('CountryName') or ''
-        iata, lat, lon, region = PLACES.get(name, (None, None, None, COUNTRY.get(country, '')))
-        hotel = (f['acc'].get('AccommodationName') or '').strip()
-        end = f['start'] + datetime.timedelta(days=f['dur'])
+        end = f['start'] + datetime.timedelta(days=f['trip'])
         price = round(f['price'])
         meal = f['meal']
         ti = meal.lower().startswith('tout')
         d = {
-            'id': k, 'category': 'tout-inclus' if ti else 'forfait',
-            'title': f"{hotel} ({name}) : {price} $ par adulte, {f['dur']} nuits",
-            'origin': f['gw'], 'destination': iata, 'destination_city': name, 'country': country, 'region': region, 'lat': lat, 'lon': lon,
-            'trip_type': 'aller-retour', 'date_start': f['start'].isoformat(), 'date_end': end.isoformat(), 'dates_kind': 'itinéraire',
-            'nights': f['dur'], 'price_cad': price,
+            'id': k, '_src': f['src'], 'category': 'tout-inclus' if ti else 'forfait',
+            'title': f"{f['hotel']} ({f['city']}) : {price} $ par adulte, {f['nights']} nuits",
+            'origin': f['gw'], 'destination': f['iata'], 'destination_city': f['city'], 'country': f['country'], 'region': f['region'],
+            'lat': f['lat'], 'lon': f['lon'], 'trip_type': 'aller-retour', 'date_start': f['start'].isoformat(), 'date_end': end.isoformat(),
+            'dates_kind': 'itinéraire', 'nights': f['nights'], 'price_cad': price,
             'price_basis': 'par adulte, occupation double, taxes et frais inclus (vol + hôtel + transferts)',
-            'hotel': hotel, 'hotel_rating': f['acc'].get('StarRating'), 'inclusions': f"{meal} · vol + hôtel + transferts" if meal else 'vol + hôtel + transferts',
-            'airline': 'Sunwing / WestJet', 'source_name': 'Sunwing (page promotions, relevé automatique)',
-            'source_url': f"{SW}/fr/promotion/packages/{f['slug']}", 'booking_url': f['deep'] if f['deep'].startswith('https://') else f"{SW}/fr/promotion/packages/{f['slug']}",
-            'booking_channel': 'voyagiste', 'status': 'vérifié', 'confidence_tier': 'vendeur', 'verified_at': stamp,
-            'verification_notes': f"Prix affiché par Sunwing sur sa page de promotions, relevé automatiquement le {fmt_day(TODAY)}. Le prix final se confirme sur sunwing.ca (il peut changer).",
-            'tags': ['sunwing', 'auto-forfait'] + ([] if ti else ['sans-tout-inclus']),
+            'hotel': f['hotel'], 'hotel_rating': f['stars'], 'inclusions': ' · '.join(x for x in (meal, f['room'], 'vol + hôtel + transferts') if x),
+            'airline': f['airline'], 'dep_times': f['times'], 'source_name': f['source_name'], 'source_url': f['source_url'],
+            'booking_url': f['book'] or f['source_url'], 'booking_channel': 'voyagiste', 'status': 'vérifié', 'confidence_tier': 'vendeur',
+            'verified_at': stamp,
+            'verification_notes': f"Prix affiché par {f['src']} sur son site, relevé automatiquement le {fmt_day(TODAY)}. Le prix final se confirme chez {f['src']} (il peut changer).",
+            'tags': [f['src'].lower(), 'auto-forfait'] + ([] if ti else ['sans-tout-inclus']),
         }
         h = hist.get(k, [])
         days = {p[0] for p in h}
         if len(days) >= 3:
             med = statistics.median(p[1] for p in h)
             d.update({'baseline_cad': round(med), 'baseline_kind': 'historique', 'baseline_n': len(days),
-                      'baseline_source': f"Médiane des prix relevés chez Sunwing pour ce forfait ({len(days)} jours)"})
+                      'baseline_source': f"Médiane des prix relevés chez {f['src']} pour ce forfait ({len(days)} jours)"})
             d['history'] = [{'t': p[0], 'p': p[1]} for p in h]
         elif f.get('reg') and float(f['reg']) > price:
-            d.update({'baseline_cad': round(float(f['reg'])), 'baseline_kind': 'marketing', 'baseline_source': 'Prix barré affiché par Sunwing (« était »), non vérifié'})
-        stars = f['acc'].get('StarRating')
-        d['why'] = f"{meal or 'Forfait'}{f', {stars} étoiles' if stars else ''}, {f['dur']} nuits, vol + hôtel + transferts au départ de Montréal."
+            d.update({'baseline_cad': round(float(f['reg'])), 'baseline_kind': 'marketing', 'baseline_source': f"Prix barré affiché par {f['src']} (« était »), non vérifié"})
+        stars = f['stars']
+        d['why'] = f"{meal or 'Forfait'}{f', {stars} étoiles' if stars else ''}, {f['nights']} nuits, vol + hôtel + transferts au départ de Montréal ({f['src']})."
         deals.append({kk: v for kk, v in d.items() if v not in (None, '', [])})
+    deals = sorted(deals, key=lambda d: d['price_cad'] / max(1, d.get('nights') or 1))[:MAX_DEALS]
     deals.sort(key=lambda d: (d['date_start'], d['price_cad']))
-    deals = sorted(deals, key=lambda d: d['price_cad'] / max(1, d['nights']))[:MAX_DEALS]
-    deals.sort(key=lambda d: (d['date_start'], d['price_cad']))
-    save('packages.json', {'generated_at': stamp, 'fetched_at': stamp, 'sources': ['Sunwing'], 'count': len(deals), 'deals': deals})
+    srcs = sorted({d.get('_src', '?') for d in deals})
+    save('packages.json', {'generated_at': stamp, 'fetched_at': stamp, 'sources': srcs, 'count': len(deals), 'deals': deals})
     save('packages_hist.json', hist)
-    st = load('packages_log.json', [])
     save('packages_log.json', (st + [[stamp] + log + [f'{len(deals)} forfaits publiés sur {len(found)} relevés']])[-40:])
-    print(f"Forfaits : {len(deals)} publiés sur {len(found)} relevés ·", ' · '.join(log))
+    print(f"Forfaits : {len(deals)} publiés sur {len(found)} relevés ({', '.join(srcs)}) ·", ' · '.join(log))
 
 
 if __name__ == '__main__':

@@ -12,10 +12,11 @@ import gflink
 UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
 
+# étalonnage : mêmes recherches que trois vérifications SerpApi (CAD certifié) de la nuit du 3 au 4 décembre
 CASES = [
-    ('aller simple YUL-CUN', [('2027-01-20', 'YUL', 'CUN')]),
-    ('aller-retour YUL-BKK', [('2027-02-10', 'YUL', 'BKK'), ('2027-02-24', 'BKK', 'YUL')]),
-    ('multi YUL-LIS-MAD-YUL', [('2027-03-05', 'YUL', 'LIS'), ('2027-03-10', 'LIS', 'MAD'), ('2027-03-15', 'MAD', 'YUL')]),
+    ('YUL-SGN 05/02-05/03 (SerpApi 1966 Qatar 1 esc.)', [('2027-02-05', 'YUL', 'SGN'), ('2027-03-05', 'SGN', 'YUL')]),
+    ('YUL-CPT 14/05-21/05 (SerpApi 1772 Qatar 1 esc.)', [('2027-05-14', 'YUL', 'CPT'), ('2027-05-21', 'CPT', 'YUL')]),
+    ('YUL-OSA 21/04-08/05 (SerpApi 1830 Air Canada 2 esc.)', [('2027-04-21', 'YUL', 'KIX'), ('2027-05-08', 'KIX', 'YUL')]),
 ]
 
 
@@ -74,7 +75,7 @@ def main():
                                           or 'trafic inhabituel' in low or 'consent.google' in r.get('url_finale', ''))
         m = re.search(r'<script class="ds:1"[^>]*>(.*?)</script>', html, re.S)
         js = m.group(1) if m else ''
-        r['devise'] = {c: js.count('"%s"' % c) for c in ('CAD', 'USD')}
+        r['devise'] = {c: html.count(c) for c in ('CAD', 'USD', 'CA$', 'US$', '$ CA', '$ US', '\u00a0$')}
         r['statut'] = statut
         if vols:
             vols.sort(key=lambda v: v['prix'] or 1e9)

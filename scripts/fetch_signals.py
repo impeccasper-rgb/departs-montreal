@@ -106,10 +106,25 @@ def travelpayouts():
                 hist[key].append(pt)
             lk = r.get('link') or ''
             sd = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', lk)
-            found.append({'route': f"YUL-{r.get('destination')}", 'month': m, 'price_cad': r.get('price'), 'depart': (r.get('departure_at') or '')[:10],
-                          'retour': (r.get('return_at') or '')[:10], 'airline': r.get('airline'), 'stops': r.get('transfers'),
-                          'found': f'{sd.group(3)}-{sd.group(2)}-{sd.group(1)}' if sd else None,
-                          'link': 'https://www.aviasales.com' + lk.split('?')[0] if lk else None})
+            it = {'route': f"YUL-{r.get('destination')}", 'month': m, 'price_cad': r.get('price'), 'depart': (r.get('departure_at') or '')[:10],
+                  'retour': (r.get('return_at') or '')[:10], 'airline': r.get('airline'), 'stops': r.get('transfers'),
+                  'found': f'{sd.group(3)}-{sd.group(2)}-{sd.group(1)}' if sd else None,
+                  'link': 'https://www.aviasales.com' + lk.split('?')[0] if lk else None}
+            # durées et escales de CHAQUE sens, lues dans le paramètre t= du lien (départ, arrivée, durée en minutes, aéroports)
+            tq = re.search(r'[?&]t=([^&]+)', lk)
+            dirs = re.findall(r'(\d{10})(\d{10})(\d{6})((?:[A-Z]{3})+)', tq.group(1)) if tq else []
+            if len(dirs) >= 2:
+                it['dur_to'], it['dur_back'] = int(dirs[0][2]), int(dirs[1][2])
+                it['stops_back'] = max(0, len(dirs[1][3]) // 3 - 2)
+                it['arr_back'] = datetime.datetime.fromtimestamp(int(dirs[1][1]), datetime.timezone.utc).strftime('%Y-%m-%d')
+            else:
+                if r.get('duration_to'):
+                    it['dur_to'] = r.get('duration_to')
+                if r.get('duration_back'):
+                    it['dur_back'] = r.get('duration_back')
+                if r.get('return_transfers') is not None:
+                    it['stops_back'] = r.get('return_transfers')
+            found.append(it)
         time.sleep(1)
     # garde 60 jours d'historique par route|mois et calcule médiane et anomalies
     cut = (NOW - datetime.timedelta(days=60)).strftime('%Y-%m-%d')

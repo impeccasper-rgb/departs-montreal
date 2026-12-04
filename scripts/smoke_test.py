@@ -53,5 +53,21 @@ try:
     print('gflink / fetch_live :', 'OK' if good else 'ÉCHEC'); ok &= bool(good)
 except Exception as ex:
     print('gflink / fetch_live : ÉCHEC', ex); ok = False
+# Données personnelles : le dépôt est PUBLIC. Motifs génériques ici (courriels, numéros de téléphone) ; les termes
+# privés propres au voyageur ne sont JAMAIS écrits dans le dépôt : ils arrivent par la variable PRIVATE_TERMS.
+try:
+    import re as _re
+    pats = [_re.compile(r"[\w.+-]+@[\w-]+\.[a-z]{2,}", _re.I), _re.compile(r"\b\d{3}[-. ]\d{3}[-. ]\d{4}\b")]
+    if os.environ.get('PRIVATE_TERMS'):
+        pats.append(_re.compile(os.environ['PRIVATE_TERMS'], _re.I))
+    hits = []
+    for f in ('data/public.json', 'index.html', 'README.md', 'BACKLOG.md', 'CHANGELOG.md'):
+        fp = os.path.join(ROOT, f)
+        if os.path.exists(fp):
+            txt = open(fp, encoding='utf-8').read()
+            hits += [f for pt in pats if pt.search(txt)]
+    print('données personnelles :', 'OK' if not hits else 'ÉCHEC dans ' + ', '.join(sorted(set(hits)))); ok &= not hits
+except Exception as ex:
+    print('données personnelles : ÉCHEC', ex); ok = False
 print('RÉSULTAT :', 'TOUT VA BIEN' if ok else 'NE PAS PUBLIER')
 sys.exit(0 if ok else 1)

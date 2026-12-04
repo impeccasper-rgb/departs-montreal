@@ -79,6 +79,22 @@ def reference():
     return ref
 
 
+FRESH_H = 48            # au-delà de 48 h, une vérification en direct ne s'applique plus (même valeur partout)
+
+
+def _norm(x):
+    return re.sub(r'[^a-z]', '', str(x or '').lower())
+
+
+def same_flight(d, g):
+    """Le moins cher relevé sur Google est-il le même vol que le billet du cache (même compagnie, mêmes escales) ?
+    Dans le doute (compagnie ou escales inconnues), on répond non : le prix Google n'est alors pas collé sur ce billet."""
+    if g.get('stops') is None or d.get('stops') is None or int(g['stops']) != int(d['stops']):
+        return False
+    a, b = _norm(d.get('airline')), _norm(g.get('airline'))
+    return bool(a and b and (a in b or b in a))
+
+
 def main():
     global INS
     INS = load('insights.json', {}).get('items', {}) or {}
@@ -176,7 +192,7 @@ def main():
             bd = g.get('src') in ('brightdata', 'google-direct') if g else False   # « aucun vol » de ces sources : jamais appliqué
             if g and g.get('n') and g.get('gf_min') and not (0.5 * g.get('cache_price', g['gf_min']) <= g['gf_min'] <= 3 * g.get('cache_price', g['gf_min'])):
                 g = None                                       # prix lu invraisemblable : on n'applique rien
-            if g and g.get('checked', '') >= (NOW - datetime.timedelta(hours=96)).isoformat() and not g.get('error') and g.get('apply', True) and (g.get('n') or g.get('none')):
+            if g and g.get('checked', '') >= (NOW - datetime.timedelta(hours=FRESH_H)).isoformat() and not g.get('error') and g.get('apply', True) and (g.get('n') or g.get('none')):
                 quand = g['checked'][:10]
                 if not g.get('n'):
                     if g.get('none') and not bd:
@@ -184,7 +200,21 @@ def main():
                     deals.append({k: v for k, v in d.items() if v not in (None, '', [])})
                     continue
                 gp = round(g['gf_min'])
-                note = f"Vérifié en direct sur Google Flights le {int(quand[8:10])} {MOIS[int(quand[5:7]) - 1]} (valable 4 jours) : {gp} $ (le cache indiquait {d['price_cad']} $)."
+                jour = f"{int(quand[8:10])} {MOIS[int(quand[5:7]) - 1]}"
+                if not same_flight(d, g):
+                    # Le moins cher de Google est un AUTRE vol (compagnie ou escales différentes) : on garde le prix du billet du
+                    # cache, ses durées et son lien, et on signale le prix Google à côté (correctif de supervision du 4 déc.).
+                    st_g = g.get('stops')
+                    esc = '' if st_g is None else (', direct' if st_g == 0 else f", {st_g} escale{'s' if st_g > 1 else ''}")
+                    d['verification_notes'] = (f"Sur Google Flights le {jour} : dès {gp} $ pour ces dates ({g.get('airline') or 'compagnie inconnue'}{esc}), "
+                                               f"un autre vol que ce billet du cache ({d.get('airline') or 'compagnie inconnue'}). "
+                                               + ("Le prix du cache n'y apparaît pas : à confirmer." if gp > d['price_cad'] else "Il existe donc moins cher ailleurs."))
+                    d['gf_alt'] = {'p': gp, 'al': g.get('airline'), 'st': st_g, 't': g['checked']}
+                    if gp > 1.25 * d['price_cad']:
+                        d['tags'] = d.get('tags', []) + ['prix-remonte']
+                    deals.append({k: v for k, v in d.items() if v not in (None, '', [])})
+                    continue
+                note = f"Vérifié en direct sur Google Flights le {jour} (valable 48 h) : {gp} $, même compagnie et mêmes escales (le cache indiquait {d['price_cad']} $)."
                 d.update({'price_cad': gp, 'gf_cache_price': g.get('cache_price'), 'verified_at': g['checked'], 'verification_notes': note,
                           'source_name': {'brightdata': 'Google Flights (vérifié en direct par Bright Data)', 'serpapi': 'Google Flights (vérifié en direct par SerpApi)'}.get(g.get('src'), 'Google Flights (vérifié en direct)'), 'confidence_tier': 'metamoteur-live'})
                 d['tags'] = [t for t in d.get('tags', []) if t != 'anomalie'] + ['google-flights']

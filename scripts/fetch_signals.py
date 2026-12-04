@@ -297,7 +297,7 @@ def build_queue(ins, budget):
     """File des vérifications Google Flights : une sur deux pour les billets aller-retour du planificateur
     (rt_candidates), une sur deux pour les offres automatiques les plus prometteuses ; rien de revérifié avant 72 h."""
     items = ins['items']
-    old = (NOW - datetime.timedelta(hours=72)).isoformat()
+    old = (NOW - datetime.timedelta(hours=48)).isoformat()      # même fraîcheur que build_auto (FRESH_H) et annotate_rt
     soon = (NOW + datetime.timedelta(days=3)).strftime('%Y-%m-%d')
     auto = load('auto.json', {}).get('deals', [])
     pend = set(((load('live_state.json', {}) or {}).get('pending') or {}).get('ids', {}) or {})   # déjà en cours chez Bright Data
@@ -333,7 +333,7 @@ def direct():
     st = ins.setdefault('gfd', {})
     day = NOW.strftime('%Y-%m-%d')
     if st.get('day') != day:
-        st['day'], st['used_day'] = day, 0
+        st['day'], st['used_day'], st['vides'] = day, 0, 0
     if st.get('pause_until', '') > NOW.isoformat():
         return f"en pause jusqu'à {st['pause_until'][:16]} ({st.get('last_error', '')})"
     budget = min(int(os.environ.get('GF_PER_RUN', '7')), 72 - st['used_day'])
@@ -343,36 +343,43 @@ def direct():
     for k in [k for k, v in items.items() if v.get('src') == 'google-direct' and v.get('none')]:
         del items[k]                                       # fiches « aucun vol » écrites par la première version : non fiables
     queue = build_queue(ins, budget)
-    done = nrt = errs = 0
+    done = nrt = 0
+
+    def ask(legs):
+        st['used_day'] += 1                                # chaque requête HTTP compte, nouvel essai compris
+        return gfdirect.search(legs)
+
     for i, d in enumerate(queue):
+        if st['used_day'] >= 72:
+            break
         if i:
             time.sleep(8)
         dest = d['destination']
         try:
             legs = [(d['date_start'], 'YUL', dest), (d['date_end'], dest, 'YUL')]
-            fl = gfdirect.search(legs)
-            if fl is None:                                 # page arrivée sans résultats calculés : un seul nouvel essai
+            fl = ask(legs)
+            if fl is None and st['used_day'] < 72:         # page arrivée sans résultats calculés : un seul nouvel essai
                 time.sleep(10)
-                fl = gfdirect.search(legs)
+                fl = ask(legs)
         except gfdirect.Refused as ex:
             st['pause_until'] = (NOW + datetime.timedelta(hours=24)).isoformat()
             st['last_error'] = str(ex)[:80]
             break
         except Exception as ex:
-            errs += 1
+            st['err_streak'] = st.get('err_streak', 0) + 1   # série d'erreurs, d'un passage à l'autre
             st['last_error'] = str(ex)[:80]
-            if errs >= 2:
+            if st['err_streak'] >= 3:
+                st['pause_until'] = (NOW + datetime.timedelta(hours=6)).isoformat()
                 break
             continue
-        st['used_day'] += 1
-        done += 1
-        nrt += d.get('kind') == 'rt'
+        st['err_streak'] = 0
         if not fl:
-            # Page sans vols lisibles (None) ou « aucun résultat » de Google ([]) : ce n'est PAS la preuve qu'aucun vol n'existe (Google renvoie parfois la page avant
-            # d'avoir calculé les résultats ; constat du 4 déc. sur Montréal–Paris). On n'écrit rien : SerpApi ou un
-            # passage suivant tranchera.
+            # Page sans vols lisibles (None) ou « aucun résultat » de Google ([]) : ce n'est PAS la preuve qu'aucun vol
+            # n'existe. On n'écrit rien : SerpApi ou un passage suivant tranchera.
             st['vides'] = st.get('vides', 0) + 1
             continue
+        done += 1
+        nrt += d.get('kind') == 'rt'
         b = fl[0]
         items[d['id']] = {'checked': NOW.isoformat(), 'src': 'google-direct', 'cache_price': d['price_cad'], 'gf_min': b['prix'], 'n': len(fl),
                           'airline': (b['cies'] or [None])[0], 'stops': b['escales'], 'via': b['via'][:4], 'dur': b['duree_min'],
@@ -381,9 +388,9 @@ def direct():
     ins['items'] = {k: v for k, v in items.items() if v.get('checked', '') >= cut}
     ins['updated'] = NOW.isoformat()
     save('insights.json', ins)
-    msg = f"{done} vérification(s) Google Flights directes, dont {nrt} billet(s) du planificateur"
+    msg = f"{done} fiche(s) écrite(s) par lecture directe de Google Flights sur {len(queue)} recherche(s), dont {nrt} billet(s) du planificateur"
     if st.get('pause_until', '') > NOW.isoformat():
-        msg += f" ; arrêt : {st['last_error']} (pause 24 h)"
+        msg += f" ; arrêt : {st['last_error']} (pause jusqu'à {st['pause_until'][11:16]} UTC)"
     return msg
 
 

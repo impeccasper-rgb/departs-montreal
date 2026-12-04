@@ -37,8 +37,10 @@ def search(legs, timeout=40):
         if '/sorry/' in final or 'consent.google' in final or re.search(r'unusual traffic|trafic inhabituel', html, re.I):
             raise Refused('page de vérification')
         raise ValueError('bloc de données absent')
-    if html.count('USD') > html.count('CAD'):
-        raise ValueError('devise inattendue')
+    cad = html.count('CAD')
+    autres = max(html.count('USD'), html.count('EUR'), html.count('GBP'), html.count('\u20ac'), html.count('\u00a3'))
+    if cad < 3 or autres * 2 >= cad:                       # page qui n'est pas clairement en dollars canadiens : on ne lit rien
+        raise ValueError(f'devise inattendue (CAD {cad}, autres {autres})')
     data = m.group(1).split('data:', 1)[1].rsplit(',', 1)[0]
     if data.endswith('errorHasStatus: true'):
         return []

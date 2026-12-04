@@ -22,7 +22,8 @@ class Refused(Exception):
 
 def search(legs, timeout=40):
     """legs = [(date, origine, destination), ...]. Renvoie la liste des vols triés par prix :
-    {prix, cies, escales, via, duree_min}. Liste vide = Google n'a aucun vol à ces dates."""
+    {prix, cies, escales, via, duree_min} ; [] si Google répond explicitement « aucun résultat » ;
+    None si la page est arrivée sans résultats calculés (fréquent : à redemander, jamais à lire comme « aucun vol »)."""
     req = urllib.request.Request(gflink.url(legs), headers={'User-Agent': UA, 'Accept-Language': 'fr-CA,fr;q=0.9,en;q=0.8'})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as h:
@@ -42,6 +43,8 @@ def search(legs, timeout=40):
     if data.endswith('errorHasStatus: true'):
         return []
     p = json.loads(data)
+    if len(p) < 4 or (not p[2] and not p[3]):
+        return None
     out = []
     for blk in (p[2], p[3]):
         if not blk or not blk[0]:

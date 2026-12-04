@@ -277,7 +277,11 @@ def direct():
             time.sleep(8)
         dest = d['destination']
         try:
-            fl = gfdirect.search([(d['date_start'], 'YUL', dest), (d['date_end'], dest, 'YUL')])
+            legs = [(d['date_start'], 'YUL', dest), (d['date_end'], dest, 'YUL')]
+            fl = gfdirect.search(legs)
+            if fl is None:                                 # page arrivée sans résultats calculés : un seul nouvel essai
+                time.sleep(10)
+                fl = gfdirect.search(legs)
         except gfdirect.Refused as ex:
             st['pause_until'] = (NOW + datetime.timedelta(hours=24)).isoformat()
             st['last_error'] = str(ex)[:80]
@@ -292,7 +296,7 @@ def direct():
         done += 1
         nrt += d.get('kind') == 'rt'
         if not fl:
-            # Page sans vols lisibles : ce n'est PAS la preuve qu'aucun vol n'existe (Google renvoie parfois la page avant
+            # Page sans vols lisibles (None) ou « aucun résultat » de Google ([]) : ce n'est PAS la preuve qu'aucun vol n'existe (Google renvoie parfois la page avant
             # d'avoir calculé les résultats ; constat du 4 déc. sur Montréal–Paris). On n'écrit rien : SerpApi ou un
             # passage suivant tranchera.
             st['vides'] = st.get('vides', 0) + 1

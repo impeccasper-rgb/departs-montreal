@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Départs Montréal</title> === -->
 <title>Départs Montréal : aubaines de vols, tout-inclus et croisières au départ de Montréal</title>
 <meta name="description" content="Outil gratuit et sans pub : les meilleures aubaines de voyage au départ de Montréal, mises à jour toutes les 2 h, chaque prix avec sa source. À confirmer avant de réserver.">
 <link rel="canonical" href="https://impeccasper-rgb.github.io/departs-montreal/">
@@ -58,9 +57,11 @@ a{color:inherit}
 .wrap{max-width:1240px;margin:0 auto}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
 .sea{background:var(--sea);color:var(--onsea)}
-.kick{margin:0 0 6px;color:var(--onsea2);font-weight:600}
+.kick{margin:0 0 10px;color:var(--onsea);font-weight:600;font-size:14px;display:inline-block;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:3px 12px;background:rgba(255,255,255,.07)}
 h1{font-size:clamp(32px,4.6vw,52px);text-wrap:balance;max-width:22ch}
 .sub{color:var(--onsea2);margin:10px 0 0;max-width:70ch}
+.hmeta{color:var(--onsea2);margin:6px 0 0;font-size:14px;max-width:80ch}
+.kpi.kpil{align-self:center;color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px;max-width:30ch}.kpi.kpil:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
 .kpis{display:flex;flex-wrap:wrap;gap:10px 28px;margin:18px 0 0}
 .kpi b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif;color:#fff}
 .kpi span{font-size:14px;color:var(--onsea2)}
@@ -219,9 +220,10 @@ input[type=range]{width:100%;accent-color:var(--coral)}
 <noscript><p style="padding:16px">Départs Montréal affiche ses offres avec JavaScript. Version sans JavaScript : <a href="vols/">toutes les destinations au départ de Montréal</a> · <a href="tout-inclus/">tout-inclus</a> · <a href="data/feed.xml">flux RSS</a>.</p></noscript>
 <header class="sea band">
   <div class="wrap">
-    <p class="kick">Départs · Montréal · mis à jour toutes les 2 heures</p>
+    <p class="kick">Gratuit · sans compte · sans pub · mis à jour toutes les 2 h</p>
     <h1 id="headline">Aubaines de voyage au départ de Montréal, mises à jour toutes les 2 heures</h1>
-    <p class="sub" id="sub">Vols, tout-inclus et croisières au vrai prix, avec la fiabilité de chaque prix. Gratuit, sans publicité, chaque prix avec sa source.</p>
+    <p class="sub" id="sub">Où partir de Montréal pour ton budget ? Le vrai prix, avec la fiabilité de chaque prix.</p>
+    <p class="hmeta" id="meta" aria-live="polite"></p>
     <div class="kpis" id="kpis"></div>
     <form class="search" id="search" role="search" aria-label="Rechercher un voyage" autocomplete="off">
       <div class="seg" role="group" aria-label="Type de voyage"><button type="button" data-mode="vols" aria-pressed="true">Vols</button><button type="button" data-mode="forfaits" aria-pressed="false">Tout-inclus et forfaits</button><button type="button" data-mode="croisieres" aria-pressed="false">Croisières</button></div>
@@ -426,7 +428,7 @@ function tray(){const t=$('#tray');if(!t)return;const n=CMP.filter(id=>S.deals.s
 const grid=(arr,emp)=>arr.length?`<div class="grid">${arr.map(card).join('')}</div>`:`<div class="empty">${emp||'Aucune offre ne correspond à ces filtres.'}</div>`;
 const BUD=[[0,'Tous'],[300,'< 300 $'],[500,'< 500 $'],[750,'< 750 $'],[1000,'< 1 000 $'],[1500,'< 1 500 $'],[2500,'< 2 500 $']];
 const TABS=['accueil','circuit','explorer','tout-inclus','dispos','watchlist','plus'];
-const VIEWS=[['accueil','À la une'],['explorer','Vols'],['circuit','Planifier'],['tout-inclus','Tout-inclus et croisières'],['dispos','Mes disponibilités'],['plus','Plus'],['aventures','Multidestinations repérées'],['surprises','Surprises'],['mois','Prochains mois'],['watchlist','Ma liste'],['historique','Historique des prix'],['leviers','Leviers et codes'],['systeme','Système']];
+const VIEWS=[['accueil','Aubaines'],['explorer','Vols'],['circuit','Planifier'],['tout-inclus','Tout-inclus et croisières'],['dispos','Mes congés'],['plus','Outils'],['aventures','Multidestinations repérées'],['surprises','Surprises'],['mois','Prochains mois'],['watchlist','Ma liste'],['historique','Historique des prix'],['leviers','Leviers et codes'],['systeme','Système']];
 $('#tabs').innerHTML=VIEWS.filter(v=>TABS.includes(v[0])).sort((a,b)=>TABS.indexOf(a[0])-TABS.indexOf(b[0])).map(([k,l])=>`<a href="#${k}">${esc(l)}</a>`).join('');
 $('#budget').innerHTML=BUD.map(([v,l])=>`<button class="chip" data-b="${v}" aria-pressed="false">${l}</button>`).join('');
 const cur=()=>{const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)?h:'accueil'};
@@ -444,9 +446,9 @@ function head(){const f2=$('#foot2');if(f2)f2.textContent=(S.autoAt&&pt(S.autoAt
   const exc=L.filter(d=>d._s.t>=70&&d._s.C>=.6).length,ver=L.filter(d=>d._s.C>=.8).length,comp=L.filter(d=>d._s.best===2).length;
   const fe=R.filter(d=>d._s.fw.some(x=>x[1]===2&&x[0].id==='fetes')).sort((a,b)=>a._s.tot-b._s.tot)[0];
   const lt=lr&&pt(lr.finished_at||lr.started_at);
-  $('#sub').textContent=S.err||(L.length?`${lr&&lr.verdict?lr.verdict+' · ':''}${L.length} occasions suivies · ${comp} compatibles avec vos disponibilités · dernière veille ${lt?fmtDT.format(lt):'—'} · prix en dollars canadiens`:S.ready?'La base est vide : la première veille va la remplir.':'Connexion à la base de données de la veille.');
-  const kk=$('.kick');if(kk)kk.textContent='Départs · Montréal · mis à jour toutes les 2 heures';
-  $('#kpis').innerHTML=L.length?[[ver,'prix vérifiés chez le vendeur ou sur Google Flights'],[comp,'compatibles avec vos disponibilités'],[fe?$$(fe._s.tot):'—','meilleur prix fiable pour le temps des Fêtes'],...(exc?[[exc,'exceptionnelles et fiables']]:[])].map(([a,b])=>`<div class="kpi"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join(''):'';}
+  const cw=STATIC?(LS('tdi-cfg')||{}).windows:S.cfg.windows,hasW=Array.isArray(cw)&&cw.length>0&&!Array.isArray(cw[0]),addW='<a class="kpi kpil" href="#dispos">Ajoute tes congés : on te montre ce qui tient dedans →</a>';
+  $('#meta').textContent=S.err||(L.length?`${lr&&lr.verdict?lr.verdict+' · ':''}${L.length} occasions suivies${hasW?` · ${comp} compatibles avec tes congés`:''} · dernière veille ${lt?fmtDT.format(lt):'—'} · prix en dollars canadiens`:S.ready?'La base est vide : la première veille va la remplir.':'Connexion à la base de données de la veille.');
+  $('#kpis').innerHTML=L.length?[[ver,'prix vérifiés chez le vendeur ou sur Google Flights'],hasW?[comp,'compatibles avec tes congés']:null,[fe?$$(fe._s.tot):'—','meilleur prix fiable pour le temps des Fêtes'],...(exc?[[exc,'exceptionnelles et fiables']]:[])].map(k=>k?`<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`:addW).join(''):'';}
 /* ---------- carte ---------- */
 let LAND=null;fetch('land.json').then(r=>r.json()).then(j=>{LAND=j;drawMap()}).catch(()=>{});
 const svg=$('#map');let mapSet=[];
@@ -471,7 +473,7 @@ function gantt(arr,s,e){const a=pd(s),b=pd(e);const n=Math.round((b-a)/864e5)+1;
   const rows=arr.slice(0,20).map(d=>{const[x,y]=span(d);const l=Math.max(0,Math.round((Math.max(x,a)-a)/864e5)),r=Math.min(n-1,Math.round((Math.min(y||x,b)-a)/864e5));return`<div class="gr"><button data-id="${esc(d.id)}">${esc(d.destination_city||d.title)} · ${$$(d._s.tot)}</button><div class="track" style="--n:${n}"><div class="bar" style="left:${l/n*100}%;width:${Math.max(r-l+1,1)/n*100}%;background:${col(d._s.t)}">${d._s.t}</div></div></div>`}).join('');
   return rows?`<div class="gantt"><div class="gin"><div class="gh"><span class="note">Destination · prix pour vous</span><div class="days" style="grid-template-columns:repeat(${n},1fr)">${days.map((x,i)=>`<span class="${[0,6].includes(x.getDay())?'we':''}">${x.getDate()===1||i===0?fmtD.format(x):x.getDate()}</span>`).join('')}</div></div>${rows}</div></div>`:''}
 function winEditor(){const W=S.draft||wins();const fl=Object.assign({},flex(),S.draftFlex||{});const tv=Object.assign({},trav(),S.draftTrav||{});
-  return`<section class="sec"><h2>Vos disponibilités</h2><p class="lead">Donnez vos plages libres, aussi floues que vous voulez : la veille cherche ce qui <b>tient dedans</b> (départ et retour), et vous montre aussi ce qui devient possible en décalant de quelques jours. Ajoutez une plage même si vous n'êtes pas sûr : c'est le principal levier de prix.</p>
+  return`<section class="sec"><h2>Mes congés</h2><p class="lead">Donnez vos plages libres, aussi floues que vous voulez : la veille cherche ce qui <b>tient dedans</b> (départ et retour), et vous montre aussi ce qui devient possible en décalant de quelques jours. Ajoutez une plage même si vous n'êtes pas sûr : c'est le principal levier de prix.</p>
   <div class="wed whd"><span>Nom</span><span>Du</span><span>Au</span><span>Nuits min.</span><span>Nuits max.</span><span>± jours</span><span>Active</span><span></span></div>
   ${W.map((w,i)=>`<div class="wed" data-i="${i}"><input class="lab" data-f="label" value="${esc(w.label||'')}" aria-label="Nom"><label class="wl"><span>Du</span><input type="date" data-f="start" value="${esc(w.start||'')}" aria-label="Début"></label><label class="wl"><span>Au</span><input type="date" data-f="end" value="${esc(w.end||'')}" aria-label="Fin"></label><label class="wl"><span>Nuits min.</span><input type="number" min="0" data-f="min_nights" value="${esc(w.min_nights??'')}" aria-label="Nuits minimum" placeholder="min"></label><label class="wl"><span>Nuits max.</span><input type="number" min="0" data-f="max_nights" value="${esc(w.max_nights??'')}" aria-label="Nuits maximum" placeholder="max"></label><label class="wl"><span>± jours</span><input type="number" min="0" max="14" data-f="flex_days" value="${esc(w.flex_days??0)}" aria-label="Souplesse en jours"></label><label class="wl"><span>Active</span><input type="checkbox" data-f="active" ${w.active!==false?'checked':''} aria-label="Active"></label><button class="x" data-del="${i}" aria-label="Supprimer">×</button></div>`).join('')}
   <div class="pp"><button class="btn" id="wadd">Ajouter une disponibilité</button></div>
@@ -491,7 +493,7 @@ function render0(){syncDyn();AFF=affinity();for(const d of S.deals)d._s=score(d)
   const codeStrip=codes.length?`<h2 style="font-size:28px;margin:0 0 10px">Codes du jour</h2><div class="codes">${codes.map(x=>{const e=pt(x.expires_at);const hl=e?Math.max(0,Math.round((e-now)/36e5)):null;return`<div class="code"><div class="k">${esc(x.value_text||'')}</div><p style="margin:4px 0;font-weight:600">${esc(x.title)}</p><p class="note" style="margin:4px 0">${esc(x.conditions||x.summary||'')}</p><p class="note" style="margin:0">${hl!=null?`Expire dans ${hl} h · `:''}${url(x.source_url)?`<a href="${esc(url(x.source_url))}" target="_blank" rel="noopener">Conditions ↗</a>`:''}</p></div>`}).join('')}</div>`:'';
   if(v==='explorer'||v==='tout-inclus'){if(v==='explorer'&&X.mode!=='vols')X.mode='vols';if(v==='tout-inclus'&&X.mode==='vols')X.mode='forfaits';set=explore();h=explorerView()}
   else if(v==='circuit'){set=[];h=circuitView()}
-  else if(v==='plus'){set=[];const P=[['circuit','Planifier un voyage','Simple, avec un arrêt, multi-destination ou au plus bas prix : vous choisissez'],['aventures','Multidestinations repérées','Open-jaw, stopovers, deux pays pour le prix d\'un'],['surprises','Surprises','Des destinations auxquelles vous n\'auriez pas pensé'],['mois','Prochains mois','Les meilleures occasions mois par mois'],['historique','Historique des prix','La courbe de chaque offre suivie'],['leviers','Leviers et codes','Codes promo, points, tarifs étudiants'],['systeme','Système et méthode','Comment le score est calculé, santé de la veille']];h=`<section class="sec"><h2>Plus</h2><div class="lv">${P.map(([k,l,d])=>`<a class="lvc" href="#${k}" style="text-decoration:none"><h3>${l}</h3><p class="note">${d}</p></a>`).join('')}</div></section>`}
+  else if(v==='plus'){set=[];const P=[['circuit','Planifier un voyage','Simple, avec un arrêt, multi-destination ou au plus bas prix : vous choisissez'],['aventures','Multidestinations repérées','Open-jaw, stopovers, deux pays pour le prix d\'un'],['surprises','Surprises','Des destinations auxquelles vous n\'auriez pas pensé'],['mois','Prochains mois','Les meilleures occasions mois par mois'],['historique','Historique des prix','La courbe de chaque offre suivie'],['leviers','Leviers et codes','Codes promo, points, tarifs étudiants'],['systeme','Système et méthode','Comment le score est calculé, santé de la veille']];h=`<section class="sec"><h2>Outils</h2><div class="lv">${P.map(([k,l,d])=>`<a class="lvc" href="#${k}" style="text-decoration:none"><h3>${l}</h3><p class="note">${d}</p></a>`).join('')}</div></section>`}
   else if(v==='accueil'){const pool=S.deals.filter(d=>!d.dyn&&live(d)&&isTrip(d)&&(S.fb[d.id]||{}).r!=='no');const byT=(a)=>[...a].sort((x,y)=>y._s.t-x._s.t);
     const vite=byT(pool.filter(d=>d._s.C<.6&&(d.tags||[]).some(t=>['error-fare','flash'].includes(t)||(d._s.sav>=.35&&BK[d._s.kind]>=.6)))).slice(0,4);
     const rowx=(title,arr,go,n)=>arr.length?`<div class="rowh"><h3>${esc(title)}</h3>${go?`<button class="go" ${go}>Voir ${n>arr.length?'les '+n:'tout'} →</button>`:''}</div><div class="rowx">${arr.map(card).join('')}</div>`:'';

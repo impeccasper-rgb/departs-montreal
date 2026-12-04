@@ -21,6 +21,10 @@ Google Flights oblige à fixer chaque date d'un voyage multi-destination et ne d
 
 Deux sources gratuites, chacune dans son forfait sans frais, vérifient chaque jour les offres automatiques les plus prometteuses sur Google Flights : SerpApi (secret `SERPAPI_KEY`, 8 recherches par jour au plus) et Bright Data (secret `BRIGHTDATA_TOKEN`, 3 000 résultats par mois au plus, budget réservé avant chaque collecte, aucun appel sur une simple mise à jour du code). Un prix confirmé passe en « vérifié sur Google Flights » pour 4 jours, avec le bas de la fourchette habituelle de Google comme référence ; un vol que SerpApi déclare introuvable est retiré.
 
+## Forfaits des voyagistes
+
+Environ toutes les 6 heures, `scripts/fetch_packages.py` relève les forfaits vol + hôtel + transferts au départ de Montréal publiés par **Sunwing** (fichiers de données de ses pages de promotions) et **Transat** (données de ses pages « dernière minute ») : quelques centaines de forfaits, tout-inclus ou non, avec hôtel, étoiles, dates, formule repas, prix par adulte (occupation double, taxes incluses) et lien de réservation. Résultat dans `data/packages.json`, historique des prix dans `data/packages_hist.json`. Rythme modéré (une requête toutes les 2 secondes, une vingtaine par voyagiste), aucun contournement : si un voyagiste refuse ou affiche un défi anti-robot, on garde les données précédentes et on n'insiste pas. Les moteurs de réservation protégés par un service anti-robot (book.sunwing.ca, par exemple) ne sont pas interrogés. Le prix affiché est celui du voyagiste : le trajet jusqu'à l'aéroport n'y est jamais ajouté.
+
 ## Comment ça marche
 
 1. **Toutes les 2 heures**, une tâche GitHub Actions (`.github/workflows/releve.yml`) relève les flux publics des publicateurs d'aubaines et, si les clés sont fournies, des prix en cache (Travelpayouts) et des fourchettes de prix habituels (SerpApi). Résultats dans `data/signals.json` et `data/tp_*.json`. Ce sont des **signaux non vérifiés**.

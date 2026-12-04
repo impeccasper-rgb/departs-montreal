@@ -45,7 +45,7 @@ PLACES = {
     'Aruba': ('AUA', 12.52, -70.03, C), 'Curaçao': ('CUR', 12.17, -68.98, C), 'Varadero': ('VRA', 23.15, -81.25, C),
     'Cayo Coco': ('CCC', 22.54, -78.36, C), 'Cayo Santa Maria': ('SNU', 22.66, -79.00, C), 'Holguin': ('HOG', 21.07, -75.70, C),
     'Roatan': ('RTB', 16.32, -86.52, AC), 'Liberia': ('LIR', 10.59, -85.54, AC), 'Nicaragua': ('MGA', 11.82, -86.51, AC),
-    'Panama': ('PTY', 8.98, -79.52, AC), 'Playa Blanca-Playa Bonita': ('RIH', 8.37, -80.13, AC), 'Belize': ('BZE', 17.50, -88.20, AC),
+    'Panama': ('PTY', 8.98, -79.52, AC), 'Ville de Panama': ('PTY', 8.98, -79.52, AC), 'Playa Blanca': ('RIH', 8.37, -80.13, AC), 'Playa Bonita': ('PTY', 8.93, -79.60, AC), 'Playa Blanca-Playa Bonita': ('RIH', 8.37, -80.13, AC), 'Belize': ('BZE', 17.50, -88.20, AC),
 }
 COUNTRY = {'Mexique': AN, 'République dominicaine': C, 'Jamaïque': C, 'Bahamas': C, 'St Maarten': C, 'Cuba': C, 'Aruba': C,
            'Curaçao': C, 'Honduras': AC, 'Costa Rica': AC, 'Nicaragua': AC, 'Panama': AC, 'Belize': AC, 'Guatemala': AC, 'Salvador': AC}

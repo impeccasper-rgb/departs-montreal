@@ -149,6 +149,78 @@ def travelpayouts():
     save('tp_alerts.json', {'updated': NOW.isoformat(), 'items': sorted(alerts, key=lambda x: x['ratio'])[:50]})
     return f'{len(found)} prix, {len(alerts)} anomalies'
 
+# Aubaines AU DÉPART DE L'EUROPE (demande de l'utilisateur, 4 déc. : « va au-delà de Montréal ») : allers simples les moins
+# chers depuis les grands hubs européens vers toutes les destinations (briques des voyages multi-destination). Données
+# du partenariat Travelpayouts (déjà autorisé), en CAD. Aucune compagnie n'est aspirée directement : Ryanair, entre
+# autres, poursuit les sites qui republient ses tarifs.
+EU_ORIGINS = 'PAR LON AMS BCN MAD LIS ROM MIL BRU DUB FRA IST'.split()
+
+
+def europe():
+    tok = os.environ.get('TRAVELPAYOUTS_TOKEN')
+    if not tok:
+        return 'absent'
+    prev = load('europe.json', {})
+    if prev.get('updated', '') > (NOW - datetime.timedelta(hours=5.5)).isoformat():
+        return 'relevé il y a moins de 6 h'
+    hist = load('eu_history.json', {})                 # route|mois -> [[jour, prix], ...] (minimum du jour)
+    best, calls, errs = {}, 0, 0
+    for o in EU_ORIGINS:
+        for i in range(0, 4):
+            m = (NOW.replace(day=1) + datetime.timedelta(days=32 * i)).strftime('%Y-%m')
+            q = urllib.parse.urlencode({'origin': o, 'departure_at': m, 'one_way': 'true', 'sorting': 'price', 'direct': 'false',
+                                        'currency': 'cad', 'limit': 1000, 'page': 1, 'unique': 'false', 'token': tok})
+            try:
+                j = json.loads(get('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?' + q))
+                calls += 1
+            except Exception:
+                errs += 1
+                if errs >= 3:
+                    break
+                continue
+            for r in j.get('data', []):
+                d, p = r.get('destination'), r.get('price')
+                if not d or not p or d == o:
+                    continue
+                k = f'{o}-{d}|{m}'
+                if k not in best or p < best[k]['p']:
+                    lk = r.get('link') or ''
+                    sd = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', lk)
+                    best[k] = {'o': o, 'd': d, 'm': m, 'p': p, 'ds': (r.get('departure_at') or '')[:10], 'al': r.get('airline'),
+                               'st': r.get('transfers'), 'du': r.get('duration_to') or r.get('duration'),
+                               'f': f'{sd.group(3)}-{sd.group(2)}-{sd.group(1)}' if sd else None,
+                               'l': 'https://www.aviasales.com' + lk.split('?')[0] if lk else None}
+            time.sleep(0.6)
+        if errs >= 3:
+            break
+    if not best:
+        return f'aucun prix ({errs} erreurs)'
+    day = NOW.strftime('%Y-%m-%d')
+    for k, x in best.items():
+        h = hist.setdefault(k, [])
+        if h and h[-1][0] == day:
+            h[-1][1] = min(h[-1][1], x['p'])
+        else:
+            h.append([day, x['p']])
+    cut = (NOW - datetime.timedelta(days=21)).strftime('%Y-%m-%d')
+    hist = {k: [pt for pt in v if pt[0] >= cut] for k, v in hist.items()}
+    hist = {k: v for k, v in hist.items() if v}
+    n_an = 0
+    for k, x in best.items():
+        v = [pt[1] for pt in hist.get(k, [])]
+        if len(v) >= 4:
+            x['md'] = round(statistics.median(v))
+            if x['p'] <= 0.7 * x['md']:
+                x['an'] = 1                                 # nettement sous la médiane de nos relevés (au moins 4 jours)
+                n_an += 1
+    items = sorted(best.values(), key=lambda x: (x['o'], x['p']))
+    save('eu_history.json', hist)
+    save('europe.json', {'updated': NOW.isoformat(), 'origins': EU_ORIGINS,
+                         'note': "Allers simples au départ de l'Europe, prix en cache Aviasales (2 à 7 jours) en CAD, à confirmer chez le vendeur ; "
+                                 "un prix par route et par mois (le moins cher relevé) ; an = nettement sous la médiane de nos relevés.",
+                         'items': items})
+    return f'{len(items)} routes-mois depuis {len(EU_ORIGINS)} villes européennes ({calls} appels), {n_an} anomalies'
+
 
 # grands hubs long-courriers : le planificateur bâtit ses combinaisons sur un billet aller-retour Montréal ⇄ hub
 RT_HUBS = set('PAR LON LIS MAD BCN AMS BRU ROM MIL IST DUB FRA ATH OPO DXB DOH BKK TYO OSA SEL HKG TPE SIN KUL MNL DEL BOM '
@@ -387,6 +459,10 @@ if __name__ == '__main__':
         report = {'run': NOW.isoformat(), 'push': True, 'serpapi': 'aucun appel'}
     else:
         report = {'run': NOW.isoformat(), 'feeds': feeds(), 'travelpayouts': travelpayouts()}
+        try:
+            report['europe'] = europe()
+        except Exception as ex:
+            report['europe'] = 'échec : ' + str(ex)[:80]
         try:
             report['google_direct'] = direct()
         except Exception as ex:

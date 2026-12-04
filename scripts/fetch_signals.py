@@ -16,6 +16,7 @@ import feedparser
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gflink
+import gfdirect
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.environ.get('DATA_DIR') or os.path.join(ROOT, 'data')
@@ -220,6 +221,91 @@ def annotate_rt():
     return f'{n} billet(s) aller-retour avec vérification Google Flights'
 
 
+def build_queue(ins, budget):
+    """File des vérifications Google Flights : une sur deux pour les billets aller-retour du planificateur
+    (rt_candidates), une sur deux pour les offres automatiques les plus prometteuses ; rien de revérifié avant 72 h."""
+    items = ins['items']
+    old = (NOW - datetime.timedelta(hours=72)).isoformat()
+    soon = (NOW + datetime.timedelta(days=3)).strftime('%Y-%m-%d')
+    auto = load('auto.json', {}).get('deals', [])
+    pend = set(((load('live_state.json', {}) or {}).get('pending') or {}).get('ids', {}) or {})   # déjà en cours chez Bright Data
+    cands = [d for d in auto if d.get('destination') and (d.get('date_start') or '') >= soon and d.get('date_end')
+             and d['id'] not in pend and (items.get(d['id'], {}).get('checked', '') < old)]
+    def prio(d):
+        s = (1 - d['price_cad'] / d['baseline_cad']) if d.get('baseline_cad') else 0
+        return (-('anomalie' in d.get('tags', [])), d.get('region') in ('Amérique du Nord',), -s, -d['price_cad'])   # anomalies, puis long-courriers d'abord
+    autoc = sorted(cands, key=prio)
+    rtc = [c for c in rt_candidates() if c['id'] not in pend and items.get(c['id'], {}).get('checked', '') < old]
+    queue, seen, turn = [], set(), ins.get('turn', 'rt')
+    while len(queue) < budget and (autoc or rtc):
+        src = rtc if (turn == 'rt' and rtc) or not autoc else autoc
+        d = src.pop(0)
+        turn = 'auto' if src is rtc else 'rt'
+        if d['id'] not in seen:
+            seen.add(d['id'])
+            queue.append(d)
+    ins['turn'] = turn
+    return queue
+
+
+def direct():
+    """Vérifie EN DIRECT sur la page publique de Google Flights (scripts/gfdirect.py), sans intermédiaire payant.
+    Même file et même format de résultat que serpapi() (insights.json). Garde-fous : 6 recherches par passage,
+    60 par jour, 8 s entre deux recherches ; à la première page de vérification ou au premier refus (403, 429, 503),
+    on s'arrête et la lecture directe se met en pause 24 h (SerpApi prend le relais)."""
+    if os.environ.get('EVENT') == 'push':
+        return 'passage de mise à jour du code : aucun appel'
+    ins = load('insights.json', {})
+    if not isinstance(ins.get('items'), dict):
+        ins['items'] = {}
+    st = ins.setdefault('gfd', {})
+    day = NOW.strftime('%Y-%m-%d')
+    if st.get('day') != day:
+        st['day'], st['used_day'] = day, 0
+    if st.get('pause_until', '') > NOW.isoformat():
+        return f"en pause jusqu'à {st['pause_until'][:16]} ({st.get('last_error', '')})"
+    budget = min(int(os.environ.get('GF_PER_RUN', '6')), 60 - st['used_day'])
+    if budget <= 0:
+        return 'plafond du jour atteint'
+    items = ins['items']
+    queue = build_queue(ins, budget)
+    done = nrt = errs = 0
+    for i, d in enumerate(queue):
+        if i:
+            time.sleep(8)
+        dest = d['destination']
+        try:
+            fl = gfdirect.search([(d['date_start'], 'YUL', dest), (d['date_end'], dest, 'YUL')])
+        except gfdirect.Refused as ex:
+            st['pause_until'] = (NOW + datetime.timedelta(hours=24)).isoformat()
+            st['last_error'] = str(ex)[:80]
+            break
+        except Exception as ex:
+            errs += 1
+            st['last_error'] = str(ex)[:80]
+            if errs >= 2:
+                break
+            continue
+        st['used_day'] += 1
+        done += 1
+        nrt += d.get('kind') == 'rt'
+        if not fl:
+            items[d['id']] = {'checked': NOW.isoformat(), 'src': 'google-direct', 'cache_price': d['price_cad'], 'n': 0, 'none': True}
+            continue
+        b = fl[0]
+        items[d['id']] = {'checked': NOW.isoformat(), 'src': 'google-direct', 'cache_price': d['price_cad'], 'gf_min': b['prix'], 'n': len(fl),
+                          'airline': (b['cies'] or [None])[0], 'stops': b['escales'], 'via': b['via'][:4], 'dur': b['duree_min'],
+                          'kind': d.get('kind', 'auto')}
+    cut = (NOW - datetime.timedelta(days=10)).isoformat()
+    ins['items'] = {k: v for k, v in items.items() if v.get('checked', '') >= cut}
+    ins['updated'] = NOW.isoformat()
+    save('insights.json', ins)
+    msg = f"{done} vérification(s) Google Flights directes, dont {nrt} billet(s) du planificateur"
+    if st.get('pause_until', '') > NOW.isoformat():
+        msg += f" ; arrêt : {st['last_error']} (pause 24 h)"
+    return msg
+
+
 def serpapi():
     """Vérifie EN DIRECT sur Google Flights (SerpApi) les offres automatiques les plus prometteuses,
     en alternance avec les billets aller-retour Montréal ⇄ hub dont se sert le planificateur (rt_candidates).
@@ -246,26 +332,7 @@ def serpapi():
     if budget <= 0:
         return f"budget atteint ({ins['used']} ce mois-ci)"
     items = ins['items']
-    old = (NOW - datetime.timedelta(hours=72)).isoformat()
-    soon = (NOW + datetime.timedelta(days=3)).strftime('%Y-%m-%d')
-    auto = load('auto.json', {}).get('deals', [])
-    pend = set(((load('live_state.json', {}) or {}).get('pending') or {}).get('ids', {}) or {})   # déjà en cours chez Bright Data
-    cands = [d for d in auto if d.get('destination') and (d.get('date_start') or '') >= soon and d.get('date_end')
-             and d['id'] not in pend and (items.get(d['id'], {}).get('checked', '') < old)]
-    def prio(d):
-        s = (1 - d['price_cad'] / d['baseline_cad']) if d.get('baseline_cad') else 0
-        return (-('anomalie' in d.get('tags', [])), d.get('region') in ('Amérique du Nord',), -s, -d['price_cad'])   # anomalies, puis long-courriers d'abord : les vols courts vers Toronto ou New York gaspillent les vérifications
-    autoc = sorted(cands, key=prio)
-    rtc = [c for c in rt_candidates() if c['id'] not in pend and items.get(c['id'], {}).get('checked', '') < old]
-    queue, seen, turn = [], set(), ins.get('turn', 'rt')
-    while len(queue) < budget and (autoc or rtc):          # une vérification sur deux pour chaque file
-        src = rtc if (turn == 'rt' and rtc) or not autoc else autoc
-        d = src.pop(0)
-        turn = 'auto' if src is rtc else 'rt'
-        if d['id'] not in seen:
-            seen.add(d['id'])
-            queue.append(d)
-    ins['turn'] = turn
+    queue = build_queue(ins, budget)
     done = nrt = 0
     for d in queue:
         q = urllib.parse.urlencode({'engine': 'google_flights', 'departure_id': 'YUL', 'arrival_id': ','.join(gflink.airports(d['destination'])), 'outbound_date': d['date_start'],
@@ -310,7 +377,14 @@ if __name__ == '__main__':
     if os.environ.get('EVENT') == 'push':      # mise à jour du code : on reconstruit avec les données existantes, sans appeler les API
         report = {'run': NOW.isoformat(), 'push': True, 'serpapi': 'aucun appel'}
     else:
-        report = {'run': NOW.isoformat(), 'feeds': feeds(), 'travelpayouts': travelpayouts(), 'serpapi': serpapi()}
+        report = {'run': NOW.isoformat(), 'feeds': feeds(), 'travelpayouts': travelpayouts()}
+        try:
+            report['google_direct'] = direct()
+        except Exception as ex:
+            report['google_direct'] = 'échec : ' + str(ex)[:80]
+        gd = report['google_direct']
+        # SerpApi ne sert plus que de relais quand la lecture directe est en pause, en échec ou n'a rien pu vérifier
+        report['serpapi'] = serpapi() if (gd.startswith(('en pause', 'échec', '0 ')) or 'arrêt' in gd) else 'inutile ce passage (lecture directe)'
     try:
         report['billets_verifies'] = annotate_rt()          # fichiers locaux seulement, aucun appel
     except Exception as ex:

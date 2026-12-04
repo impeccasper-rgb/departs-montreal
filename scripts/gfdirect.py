@@ -1,0 +1,59 @@
+"""Lecture directe de Google Flights (page publique, client HTTP ordinaire).
+
+Aucun contournement : pas d'imitation d'empreinte TLS, pas de proxy, pas de résolution de CAPTCHA.
+Si Google renvoie une page de vérification ou refuse (403, 429, 503), search() lève Refused et
+l'appelant met la lecture directe en pause.
+
+Étalonnage du 4 décembre 2026 : trois allers-retours relus ainsi donnent les mêmes prix CAD,
+compagnies et escales que SerpApi (1966 $ Qatar, 1772 $ Qatar, 1829 $ contre 1830 $ Air Canada).
+Format des données (bloc « ds:1 ») d'après le projet libre fast-flights.
+"""
+import json, re, urllib.error, urllib.request
+
+import gflink
+
+UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
+
+
+class Refused(Exception):
+    pass
+
+
+def search(legs, timeout=40):
+    """legs = [(date, origine, destination), ...]. Renvoie la liste des vols triés par prix :
+    {prix, cies, escales, via, duree_min}. Liste vide = Google n'a aucun vol à ces dates."""
+    req = urllib.request.Request(gflink.url(legs), headers={'User-Agent': UA, 'Accept-Language': 'fr-CA,fr;q=0.9,en;q=0.8'})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as h:
+            html, final = h.read().decode('utf-8', 'replace'), h.geturl()
+    except urllib.error.HTTPError as e:
+        if e.code in (403, 429, 503):
+            raise Refused(f'HTTP {e.code}')
+        raise
+    m = re.search(r'<script class="ds:1"[^>]*>(.*?)</script>', html, re.S)
+    if not m:
+        if '/sorry/' in final or 'consent.google' in final or re.search(r'unusual traffic|trafic inhabituel', html, re.I):
+            raise Refused('page de vérification')
+        raise ValueError('bloc de données absent')
+    if html.count('USD') > html.count('CAD'):
+        raise ValueError('devise inattendue')
+    data = m.group(1).split('data:', 1)[1].rsplit(',', 1)[0]
+    if data.endswith('errorHasStatus: true'):
+        return []
+    p = json.loads(data)
+    out = []
+    for blk in (p[2], p[3]):
+        if not blk or not blk[0]:
+            continue
+        for k in blk[0]:
+            try:
+                f, segs = k[0], k[0][2]
+                price = k[1][0][1]
+                if not isinstance(price, (int, float)):
+                    continue
+                out.append({'prix': price, 'cies': f[1], 'escales': len(segs) - 1,
+                            'via': [s[6] for s in segs[:-1]], 'duree_min': f[9] if len(f) > 9 and isinstance(f[9], int) else None})
+            except (IndexError, TypeError):
+                continue
+    return sorted(out, key=lambda v: v['prix'])

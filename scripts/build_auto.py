@@ -186,7 +186,7 @@ def main():
                 gp = round(g['gf_min'])
                 note = f"Vérifié en direct sur Google Flights le {int(quand[8:10])} {MOIS[int(quand[5:7]) - 1]} (valable 4 jours) : {gp} $ (le cache indiquait {d['price_cad']} $)."
                 d.update({'price_cad': gp, 'gf_cache_price': g.get('cache_price'), 'verified_at': g['checked'], 'verification_notes': note,
-                          'source_name': 'Google Flights (vérifié en direct par ' + ('Bright Data' if bd else 'SerpApi') + ')', 'confidence_tier': 'metamoteur-live'})
+                          'source_name': {'brightdata': 'Google Flights (vérifié en direct par Bright Data)', 'serpapi': 'Google Flights (vérifié en direct par SerpApi)'}.get(g.get('src'), 'Google Flights (vérifié en direct)'), 'confidence_tier': 'metamoteur-live'})
                 d['tags'] = [t for t in d.get('tags', []) if t != 'anomalie'] + ['google-flights']
                 ty = g.get('typical')
                 if isinstance(ty, list) and len(ty) == 2 and all(isinstance(x, (int, float)) for x in ty):

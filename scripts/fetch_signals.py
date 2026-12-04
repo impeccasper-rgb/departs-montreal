@@ -4,7 +4,8 @@
    concernent Montréal, le Québec ou le Canada (titre, lien, date, source).
 2. Facultatif : API Data de Travelpayouts (si le secret TRAVELPAYOUTS_TOKEN existe) :
    prix en cache depuis YUL, par mois, pour bâtir des références de prix.
-3. Facultatif : SerpApi Google Flights (si le secret SERPAPI_KEY existe) : fourchette
+3. Facultatif : SerpApi Google Flights (si le secret SERPAPI_KEY existe) : offres automatiques et billets
+   aller-retour du planificateur vérifiés en direct, en alternance ; fourchette
    de « prix habituels » pour quelques routes suivies (≤ 8 requêtes par jour).
 
 Rien n'est inventé : chaque élément garde sa source et son heure. Ces signaux ne sont
@@ -148,8 +149,75 @@ def travelpayouts():
     return f'{len(found)} prix, {len(alerts)} anomalies'
 
 
+# grands hubs long-courriers : le planificateur bâtit ses combinaisons sur un billet aller-retour Montréal ⇄ hub
+RT_HUBS = set('PAR LON LIS MAD BCN AMS BRU ROM MIL IST DUB FRA ATH OPO DXB DOH BKK TYO OSA SEL HKG TPE SIN KUL MNL DEL BOM '
+              'MEX BOG LIM GRU EZE SCL PTY'.split())
+
+
+def rt_id(x):
+    return f"tp-yul-{(x.get('route') or '-').split('-')[1].lower()}-{(x.get('depart') or '')[:10]}-{(x.get('retour') or '')[:10]}"
+
+
+def rt_candidates():
+    """Billets aller-retour du cache (tp_latest.json) Montréal ⇄ grand hub, ceux que le planificateur montre d'abord :
+    les 3 moins chers de chaque hub et de chaque mois ; d'abord le moins cher, puis les mois proches, puis les prix
+    les plus bas par rapport aux autres dates de la même route (les plus douteux)."""
+    soon = (NOW + datetime.timedelta(days=3)).strftime('%Y-%m-%d')
+    fresh = (NOW - datetime.timedelta(days=7)).strftime('%Y-%m-%d')
+    by, allp = {}, {}
+    for x in load('tp_latest.json', {}).get('items', []):
+        h = (x.get('route') or '-').split('-')[1]
+        p, a, b = x.get('price_cad'), (x.get('depart') or '')[:10], (x.get('retour') or '')[:10]
+        if h not in RT_HUBS or not p or a < soon or len(b) < 10 or (x.get('found') or fresh) < fresh:
+            continue
+        try:
+            if (datetime.date.fromisoformat(b) - datetime.date.fromisoformat(a)).days < 2:
+                continue
+        except ValueError:
+            continue
+        allp.setdefault(h, []).append(p)
+        by.setdefault((h, a[:7]), []).append(x)
+    rows = []
+    for (h, m), arr in by.items():
+        mi = (int(m[:4]) - NOW.year) * 12 + int(m[5:7]) - NOW.month
+        for r, x in enumerate(sorted(arr, key=lambda x: x['price_cad'])[:3]):
+            rows.append(((r, mi > 3, x['price_cad'] / statistics.median(allp[h])),
+                         {'id': rt_id(x), 'kind': 'rt', 'destination': h, 'date_start': x['depart'][:10], 'date_end': x['retour'][:10], 'price_cad': x['price_cad']}))
+    return [c for _, c in sorted(rows, key=lambda t: t[0])]
+
+
+def annotate_rt():
+    """Reporte sur chaque billet de tp_latest.json sa vérification Google Flights de moins de 96 h : gf_t (heure),
+    gf_p (prix Google le plus bas) ou gf_none (aucun vol à ces dates). La page affiche ces étiquettes et s'en sert."""
+    lat = load('tp_latest.json', {})
+    if not lat.get('items'):
+        return 'aucun billet'
+    ins = load('insights.json', {}).get('items') or {}
+    lim = (NOW - datetime.timedelta(hours=96)).isoformat()
+    n = 0
+    for x in lat['items']:
+        for k in ('gf_t', 'gf_p', 'gf_none'):
+            x.pop(k, None)
+        g = ins.get(rt_id(x)) if x.get('depart') and x.get('retour') else None
+        if not g or g.get('checked', '') < lim or g.get('error') or not g.get('apply', True):
+            continue
+        if g.get('n') and g.get('gf_min'):
+            c = g.get('cache_price') or g['gf_min']
+            if not (0.5 * c <= g['gf_min'] <= 3 * c):
+                continue                                   # prix lu invraisemblable : on n'affiche rien
+            x['gf_t'], x['gf_p'] = g['checked'], round(g['gf_min'])
+        elif g.get('none') and g.get('src') != 'brightdata':
+            x['gf_t'], x['gf_none'] = g['checked'], 1
+        else:
+            continue
+        n += 1
+    save('tp_latest.json', lat)
+    return f'{n} billet(s) aller-retour avec vérification Google Flights'
+
+
 def serpapi():
-    """Vérifie EN DIRECT sur Google Flights (SerpApi) les offres automatiques les plus prometteuses.
+    """Vérifie EN DIRECT sur Google Flights (SerpApi) les offres automatiques les plus prometteuses,
+    en alternance avec les billets aller-retour Montréal ⇄ hub dont se sert le planificateur (rt_candidates).
 
     Forfait gratuit SerpApi : 250 recherches par mois. On s'en tient à 1 par passage, 8 par jour et
     235 par mois. Cibles : les offres du passage précédent (auto.json) les plus prometteuses
@@ -182,8 +250,19 @@ def serpapi():
     def prio(d):
         s = (1 - d['price_cad'] / d['baseline_cad']) if d.get('baseline_cad') else 0
         return (-('anomalie' in d.get('tags', [])), d.get('region') in ('Amérique du Nord',), -s, -d['price_cad'])   # anomalies, puis long-courriers d'abord : les vols courts vers Toronto ou New York gaspillent les vérifications
-    done = 0
-    for d in sorted(cands, key=prio)[:budget]:
+    autoc = sorted(cands, key=prio)
+    rtc = [c for c in rt_candidates() if c['id'] not in pend and items.get(c['id'], {}).get('checked', '') < old]
+    queue, seen, turn = [], set(), ins.get('turn', 'rt')
+    while len(queue) < budget and (autoc or rtc):          # une vérification sur deux pour chaque file
+        src = rtc if (turn == 'rt' and rtc) or not autoc else autoc
+        d = src.pop(0)
+        turn = 'auto' if src is rtc else 'rt'
+        if d['id'] not in seen:
+            seen.add(d['id'])
+            queue.append(d)
+    ins['turn'] = turn
+    done = nrt = 0
+    for d in queue:
         q = urllib.parse.urlencode({'engine': 'google_flights', 'departure_id': 'YUL', 'arrival_id': ','.join(gflink.airports(d['destination'])), 'outbound_date': d['date_start'],
                                     'return_date': d['date_end'], 'type': '1', 'currency': 'CAD', 'hl': 'fr', 'gl': 'ca', 'adults': 1, 'api_key': key})
         try:
@@ -195,6 +274,7 @@ def serpapi():
         ins['used'] += 1
         ins['used_day'] += 1
         done += 1
+        nrt += d.get('kind') == 'rt'
         if j.get('error'):
             none = bool(re.search(r"hasn't returned any results|no results", str(j['error']), re.I))
             items[d['id']] = {'checked': NOW.isoformat(), 'cache_price': d['price_cad'], 'n': 0, 'none': True} if none else \
@@ -210,12 +290,14 @@ def serpapi():
         pi = j.get('price_insights') or {}
         items[d['id']] = {'checked': NOW.isoformat(), 'src': 'serpapi', 'cache_price': d['price_cad'], 'gf_min': prices[0] if prices else None, 'n': len(prices),
                           'typical': pi.get('typical_price_range'), 'level': pi.get('price_level'),
-                          'airline': (segs[0].get('airline') if segs else None), 'stops': (len(best.get('layovers') or []) if best else None)}
+                          'airline': (segs[0].get('airline') if segs else None), 'stops': (len(best.get('layovers') or []) if best else None),
+                          'via': [l['id'] for l in (best.get('layovers') or []) if isinstance(l, dict) and l.get('id')][:4], 'dur': best.get('total_duration'),
+                          'kind': d.get('kind', 'auto')}
     cut = (NOW - datetime.timedelta(days=10)).isoformat()
     ins['items'] = {k: v for k, v in items.items() if v.get('checked', '') >= cut}
     ins['updated'] = NOW.isoformat()
     save('insights.json', ins)
-    return f"{done} vérification(s) Google Flights ({ins['used']} ce mois-ci)"
+    return f"{done} vérification(s) Google Flights, dont {nrt} billet(s) du planificateur ({ins['used']} ce mois-ci)"
 
 
 if __name__ == '__main__':
@@ -224,6 +306,10 @@ if __name__ == '__main__':
         report = {'run': NOW.isoformat(), 'push': True, 'serpapi': 'aucun appel'}
     else:
         report = {'run': NOW.isoformat(), 'feeds': feeds(), 'travelpayouts': travelpayouts(), 'serpapi': serpapi()}
+    try:
+        report['billets_verifies'] = annotate_rt()          # fichiers locaux seulement, aucun appel
+    except Exception as ex:
+        report['billets_verifies'] = 'échec : ' + str(ex)[:80]
     log = load('runs_log.json', [])
     log = (log + [report])[-100:]
     save('runs_log.json', log)

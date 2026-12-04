@@ -250,8 +250,8 @@ def build_queue(ins, budget):
 
 def direct():
     """Vérifie EN DIRECT sur la page publique de Google Flights (scripts/gfdirect.py), sans intermédiaire payant.
-    Même file et même format de résultat que serpapi() (insights.json). Garde-fous : 6 recherches par passage,
-    60 par jour, 8 s entre deux recherches ; à la première page de vérification ou au premier refus (403, 429, 503),
+    Même file et même format de résultat que serpapi() (insights.json). Garde-fous : 7 recherches par passage,
+    72 par jour (+20 % le 4 déc., à la demande de l'utilisateur), 8 s entre deux recherches ; à la première page de vérification ou au premier refus (403, 429, 503),
     on s'arrête et la lecture directe se met en pause 24 h (SerpApi prend le relais)."""
     if os.environ.get('EVENT') == 'push':
         return 'passage de mise à jour du code : aucun appel'
@@ -264,7 +264,7 @@ def direct():
         st['day'], st['used_day'] = day, 0
     if st.get('pause_until', '') > NOW.isoformat():
         return f"en pause jusqu'à {st['pause_until'][:16]} ({st.get('last_error', '')})"
-    budget = min(int(os.environ.get('GF_PER_RUN', '6')), 60 - st['used_day'])
+    budget = min(int(os.environ.get('GF_PER_RUN', '7')), 72 - st['used_day'])
     if budget <= 0:
         return 'plafond du jour atteint'
     items = ins['items']

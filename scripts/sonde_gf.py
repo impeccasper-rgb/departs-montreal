@@ -13,11 +13,9 @@ UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
 
 # étalonnage : mêmes recherches que trois vérifications SerpApi (CAD certifié) de la nuit du 3 au 4 décembre
-CASES = [
-    ('YUL-PAR 03/03-10/03 (vide au relevé)', [('2027-03-03', 'YUL', 'PAR'), ('2027-03-10', 'PAR', 'YUL')]),
-    ('YUL-TAS 15/12-06/01 (vide au relevé)', [('2026-12-15', 'YUL', 'TAS'), ('2027-01-06', 'TAS', 'YUL')]),
-    ('YUL-NOS 02/01-16/01 (vide au relevé)', [('2027-01-02', 'YUL', 'NOS'), ('2027-01-16', 'NOS', 'YUL')]),
-]
+CASES = [('YUL-PAR 03/03-10/03', [('2027-03-03', 'YUL', 'PAR'), ('2027-03-10', 'PAR', 'YUL')])]
+EXPLORE = ['https://www.google.com/travel/explore?q=vols%20depuis%20Montr%C3%A9al&hl=fr&gl=ca&curr=CAD',
+           'https://www.google.com/travel/explore?hl=fr&gl=ca&curr=CAD']
 
 
 def parse(html):
@@ -96,6 +94,24 @@ def main():
         if r.get('verification') or r.get('http') in (403, 429, 503):
             r['arret'] = 'Google demande une vérification : on arrête la sonde'
             break
+    for u in EXPLORE:
+        time.sleep(8)
+        r = {'cas': 'explorer ' + u[40:80]}
+        try:
+            req = urllib.request.Request(u, headers={'User-Agent': UA, 'Accept-Language': 'fr-CA,fr;q=0.9'})
+            with urllib.request.urlopen(req, timeout=30) as h:
+                html = h.read().decode('utf-8', 'replace'); r['http'] = h.status; r['url_finale'] = h.geturl()[:90]
+        except Exception as e:
+            r['erreur'] = repr(e)[:150]; res.append(r); continue
+        r['taille'] = len(html)
+        blocs = re.findall(r'<script class="(ds:\d+)"[^>]*>(.*?)</script>', html, re.S)
+        r['blocs'] = {k: len(v) for k, v in blocs}
+        for ville in ('Cancún', 'Cancun', 'Paris', 'Londres', 'Punta Cana', 'Lisbonne'):
+            k = html.find(ville)
+            if k > 0:
+                r.setdefault('extraits', {})[ville] = re.sub(r'\s+', ' ', html[k - 60:k + 160])
+        r['montants'] = len(re.findall(r'\d[\d\u202f\u00a0 ]{1,6}\u00a0\$', html))
+        res.append(r)
     print(json.dumps(res, ensure_ascii=False, indent=1))
     s = os.environ.get('GITHUB_STEP_SUMMARY')
     if s:

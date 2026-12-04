@@ -797,6 +797,7 @@ render();
   if(!db){clearTimeout(timer);STATIC=true;
     try{const r=await fetch('data/public.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();S.deals=j.deals||[];S.levers=j.levers||[];S.runs=j.runs||[];S.alerts=j.alerts||[];S.obs=j.observations||{};S.sig=j.signals||[];S.pubAt=j.generated_at;try{const r2=await fetch('data/signals.json',{cache:'no-cache'});if(r2.ok){const g=await r2.json();S.sig=(g.items||[]).concat(S.sig)}}catch(e){}
       try{const r3=await fetch('data/auto.json',{cache:'no-cache'});if(r3.ok){const g=await r3.json();const have=new Set(S.deals.map(d=>d.id));S.deals=S.deals.concat((g.deals||[]).filter(d=>!have.has(d.id)));S.autoAt=g.generated_at}}catch(e){}
+      try{const r4=await fetch('data/packages.json',{cache:'no-cache'});if(r4.ok){const g=await r4.json();const k=d=>[String(d.hotel||'').toLowerCase().slice(0,18),d.date_start,d.origin||'YUL'].join('|');const have=new Set(S.deals.map(d=>d.id)),same=new Set(S.deals.filter(d=>d.hotel).map(k));S.deals=S.deals.concat((g.deals||[]).filter(d=>!have.has(d.id)&&!same.has(k(d))));S.pkgAt=g.generated_at}}catch(e){}
       const local=LS('tdi-cfg')||{};S.cfg=Object.assign({},j.config||{},local);S.fb=LS('tdi-fb')||{};S.err=''}
     catch(e){S.err='Données publiques indisponibles pour le moment.'}
     S.ready=true;render();if(location.hash.startsWith('#o-'))openD(location.hash.slice(3));return}

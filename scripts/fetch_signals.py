@@ -322,9 +322,9 @@ def build_queue(ins, budget):
 
 def direct():
     """Vérifie EN DIRECT sur la page publique de Google Flights (scripts/gfdirect.py), sans intermédiaire payant.
-    Même file et même format de résultat que serpapi() (insights.json). Garde-fous : 7 recherches par passage,
-    72 par jour (+20 % le 4 déc., à la demande de l'utilisateur), 8 s entre deux recherches ; à la première page de vérification ou au premier refus (403, 429, 503),
-    on s'arrête et la lecture directe se met en pause 24 h (SerpApi prend le relais)."""
+    Même file et même format de résultat que serpapi() (insights.json). Garde-fous : « palier » recherches par passage
+    (15 au départ, +5 par jour utile sans refus, 80 au plus), plafond min(palier × 12, 400) par jour, 8 s entre deux recherches ; à la première page de vérification ou au premier refus (403, 429, 503),
+    on s'arrête, pause de 12 h et retour à 70 % du palier (SerpApi prend le relais)."""
     if os.environ.get('EVENT') == 'push':
         return 'passage de mise à jour du code : aucun appel'
     ins = load('insights.json', {})
@@ -336,12 +336,15 @@ def direct():
     # après chaque journée complète sans refus ; au premier refus, pause 12 h et retour à 70 % du palier atteint.
     st.setdefault('level', 15)
     if st.get('day') != day:
-        if st.get('day') and not st.get('refused_day'):
-            st['level'] = min(st['level'] + 5, 80)
+        u, v = st.get('used_day', 0), st.get('vides', 0)
+        if st.get('day') and not st.get('refused_day') and u >= 0.3 * min(st['level'] * 12, 400) and v <= 0.35 * max(u, 1):
+            st['level'] = min(st['level'] + 5, 80)          # monte seulement si la journée a vraiment servi et peu de pages vides
         st['day'], st['used_day'], st['vides'], st['refused_day'] = day, 0, 0, False
+    if st.get('pause_until') and st['pause_until'] <= NOW.isoformat():
+        st['err_streak'], st['pause_until'] = 0, ''          # fin de pause : on repart à zéro
     if st.get('pause_until', '') > NOW.isoformat():
         return f"en pause jusqu'à {st['pause_until'][:16]} ({st.get('last_error', '')})"
-    cap = st['level'] * 12
+    cap = min(st['level'] * 12, 400)
     budget = min(int(os.environ.get('GF_PER_RUN', st['level'])), cap - st['used_day'])
     if budget <= 0:
         return 'plafond du jour atteint'
@@ -364,13 +367,13 @@ def direct():
         try:
             legs = [(d['date_start'], 'YUL', dest), (d['date_end'], dest, 'YUL')]
             fl = ask(legs)
-            if fl is None and st['used_day'] < cap:         # page arrivée sans résultats calculés : un seul nouvel essai
+            if fl is None and st['used_day'] < cap and not (st['used_day'] >= 15 and st.get('vides', 0) > 0.6 * st['used_day']):         # page arrivée sans résultats calculés : un seul nouvel essai
                 time.sleep(10)
                 fl = ask(legs)
         except gfdirect.Refused as ex:
             st['pause_until'] = (NOW + datetime.timedelta(hours=12)).isoformat()   # 12 h (décision de l'utilisateur)
             st['refused_day'] = True
-            st['refus'] = st.get('refus', []) + [{'t': NOW.isoformat(), 'palier': st['level'], 'lus_du_jour': st['used_day'], 'motif': str(ex)[:60]}]
+            st['refus'] = (st.get('refus', []) + [{'t': NOW.isoformat(), 'palier': st['level'], 'lus_du_jour': st['used_day'], 'motif': str(ex)[:60]}])[-20:]
             st['level'] = max(5, int(st['level'] * 0.7))
             st['last_error'] = str(ex)[:80]
             break

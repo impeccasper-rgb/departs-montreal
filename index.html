@@ -364,7 +364,7 @@ function score(d){
   let V=(p.eco+p.val+p.qual+p.rare+p.fit)*100/sum;
   const aff=(AFF['r:'+d.region]||0)+(AFF['c:'+d.category]||0);p.pers=clamp(aff,-8,8);
   const fb=S.fb[d.id];if(fb&&fb.r==='no')p.pers=-30;
-  const tier=tierOf(d);let C=TIER[tier][0];
+  const tier=tierOf(d);let C=TIER[tier][0];if(d.gf_alt&&+d.gf_alt.p>price&&price)C*=1-Math.min(.25,+d.gf_alt.p/price-1);   // Google plus cher pour ces dates : confiance réduite (supervision 4 déc.)
   const vt=pt(d.verified_at);const age=vt?(now-vt)/36e5:999;if(age>72)C*=.85;
   if(ex==null&&['vol','multi'].includes(cat))C*=.95;
   if(!a)C*=.8;else if(kind0==='validité')C*=.9;
@@ -373,7 +373,7 @@ function score(d){
   const solo=pkg(d)&&+trav().travelers===1&&!d.single_supplement;if(solo)C*=.85;
   let t=(V+p.pers)*(0.4+0.6*C);
   if(!a&&d.status!=='vérifié')t=Math.min(t,50);
-  if(TIER[tier][2]==='t3')t=Math.min(t,69);   // prix non vérifié : jamais « exceptionnel »
+  if(TIER[tier][2]==='t3')t=Math.min(t,69);if((d.tags||[]).includes('prix-remonte'))t=Math.min(t,60);   // prix non vérifié : jamais « exceptionnel »
   if(!live(d))t=0;
   const exp=pt(d.expires_at);const urgent0=(exp&&exp-now<48*36e5&&exp>now)||tg.includes('flash')||tg.includes('error-fare')||(lead!=null&&lead>=0&&lead<=14&&C>=.8);
   const urgent=urgent0&&(tg.includes('error-fare')||tg.includes('flash')||t>=55);
@@ -454,7 +454,7 @@ function europeView(){loadEU();const nm=c=>PN[c]||c,chips=SEU.map(c=>`<button ty
   if(!EUD)return top+'<div class="empty">Chargement des prix…</div></section>';
   const pid=placeId(EU.q),codes=pid?PLACE[pid].c:null,q=nrm(EU.q);
   let a=(EUD.items||[]).filter(x=>x.o===EU.o&&(!codes||codes.includes(x.d))&&(codes||!q||nrm(nm(x.d)).includes(q)||x.d.toLowerCase()===q)&&(EU.budget===''||+x.p<=+EU.budget)&&(!EU.from||x.ds>=EU.from)&&(!EU.to||x.ds<=EU.to));
-  a.sort((x,y)=>(y.an?1:0)-(x.an?1:0)||x.p-y.p);const tot=a.length;a=a.slice(0,60);
+  a.sort((x,y)=>(y.an?1:0)-(x.an?1:0)||x.p-y.p);const tot=a.length;{const nA={},nAD={},k=[];for(const x of a){const al=x.al||'?',ad=al+x.d;if((nA[al]||0)>=24||(nAD[ad]||0)>=2)continue;nA[al]=(nA[al]||0)+1;nAD[ad]=(nAD[ad]||0)+1;k.push(x);if(k.length>=60)break}a=k}
   if(!a.length)return top+`<div class="empty">${EUD.err?'Les prix au départ de l\'Europe ne sont pas disponibles pour le moment.':'Aucun prix relevé pour ces critères. Essaie une autre ville de départ, un budget plus haut ou d\'autres dates.'}</div></section>`;
   const card=x=>{const lk=/^https:\/\/www\.aviasales\.com\//.test(x.l||'')?`<a href="${esc(x.l)}" target="_blank" rel="noopener">Aviasales ↗</a> · `:'',st=x.st==null?'escales ?':+x.st===0?'direct':x.st+' escale'+(+x.st>1?'s':''),d=pd(x.ds);
     return`<div class="rtc"><b>${esc(nm(x.o))} → ${esc(nm(x.d))}</b><span class="price">${esc($$(+x.p))}</span><span class="note">Aller simple · ${d?esc(fmtD.format(d)):esc(x.m)} · ${esc(st)}${x.du?' · '+esc(hm(+x.du)):''}${x.al?' · '+esc(x.al):''}</span>${x.an?`<span class="tag dn">Nettement sous la médiane de nos relevés${x.md?' ('+esc($$(+x.md))+')':''}</span>`:''}<span class="note">⚠ Prix du marché à confirmer${x.f&&pd(x.f)?' · vu le '+esc(fmtD.format(pd(x.f))):''}</span><span class="note">${lk}<a href="${esc(gfx([[x.ds,x.o,x.d]]))}" target="_blank" rel="noopener">Google Flights ↗</a></span></div>`};

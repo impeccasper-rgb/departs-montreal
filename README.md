@@ -31,7 +31,7 @@ Environ toutes les 6 heures, `scripts/fetch_packages.py` relève les forfaits vo
 2. **Chaque matin**, une veille par IA lit ces signaux et une trentaine de sources (compagnies, voyagistes, pages de route), **confirme les prix chez le vendeur** quand c'est possible, calcule le Deal Score et publie `data/public.json`.
 3. Le site (`index.html`, une seule page statique) lit ces fichiers. Vos réglages (disponibilités, liste de suivi, réactions) restent **dans votre navigateur**.
 
-## Le Deal Score
+## La note d'aubaine (ex-Deal Score)
 
 Score = **valeur** (économie démontrée, coût réel au km ou à la nuit, qualité, rareté prouvée, adéquation à vos disponibilités) **× confiance** dans le prix. Une piste non vérifiée ne peut pas être « exceptionnelle ». La méthode complète est affichée dans l'onglet *Système* du site.
 

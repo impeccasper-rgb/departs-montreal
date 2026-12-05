@@ -1,0 +1,302 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Departs Montreal//Aubaines//FR
+CALSCALE:GREGORIAN
+X-WR-CALNAME:Départs Montréal
+BEGIN:VEVENT
+UID:tp-yul-nyc-2026-12-12-2026-12-14@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20261212
+DTEND;VALUE=DATE:20261215
+SUMMARY:New York à 284 $ (−43 % vs habituel)
+DESCRIPTION:New York en décembre : 284 $ aller-retour · États-Unis · 2
+ 026-12-12 → 2026-12-14 · 2 nuits · Source : Aviasales via Travelpayou
+ ts (prix en cache\, 2 à 7 jours) · 43 % sous la médiane de nos relevé
+ s pour New York à ±7 jours de cette date.\nhttps://impeccasper-rgb.gith
+ ub.io/departs-montreal/#o-tp-yul-nyc-2026-12-12-2026-12-14
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-nyc-2026-
+ 12-12-2026-12-14
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-tbs-2027-02-01-2027-02-15@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20270201
+DTEND;VALUE=DATE:20270216
+SUMMARY:Tbilissi à 712 $ (−40 % vs habituel)
+DESCRIPTION:Tbilissi en février : 712 $ aller-retour · Géorgie · 2027-
+ 02-01 → 2027-02-15 · 14 nuits · Source : Aviasales via Travelpayouts 
+ (prix en cache\, 2 à 7 jours) · 40 % sous la médiane de nos relevés p
+ our Tbilissi à ±7 jours de cette date.\nhttps://impeccasper-rgb.github.
+ io/departs-montreal/#o-tp-yul-tbs-2027-02-01-2027-02-15
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-tbs-2027-
+ 02-01-2027-02-15
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-yvr-vol-2027-01-28-2027-02-05-y@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20270128
+DTEND;VALUE=DATE:20270206
+SUMMARY:Vancouver à 300 $ (−38 % vs habituel)
+DESCRIPTION:Vancouver direct à 290 $ fin janvier (prix bas) · Canada · 
+ 2027-01-28 → 2027-02-05 · 8.0 nuits · Source : Google Flights · Prix
+  sous la fourchette habituelle (360–610 $) pour un direct\; Vancouver s
+ e visite très bien en transport en commun.\nhttps://impeccasper-rgb.gith
+ ub.io/departs-montreal/#o-yul-yvr-vol-2027-01-28-2027-02-05-y
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-yvr-vol-2027
+ -01-28-2027-02-05-y
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-mad-vol-2027-01-15-2027-01-23-y@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20270115
+DTEND;VALUE=DATE:20270124
+SUMMARY:Madrid à 678 $ (−35 % vs habituel)
+DESCRIPTION:Madrid direct à 678 $ mi-janvier · Espagne · 2027-01-15 →
+  2027-01-23 · 8.0 nuits · Source : Google Flights · Direct pour Madrid
+  au plancher de la fourchette habituelle.\nhttps://impeccasper-rgb.github
+ .io/departs-montreal/#o-yul-mad-vol-2027-01-15-2027-01-23-y
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-mad-vol-2027
+ -01-15-2027-01-23-y
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-bcn-vol-2027-01-14-2027-01-21-y@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20270114
+DTEND;VALUE=DATE:20270122
+SUMMARY:Barcelone à 678 $ (−32 % vs habituel)
+DESCRIPTION:Barcelone direct à 678 $ mi-janvier · Espagne · 2027-01-14 
+ → 2027-01-21 · 7.0 nuits · Source : Google Flights · Direct pour Bar
+ celone près du bas de la fourchette habituelle.\nhttps://impeccasper-rgb
+ .github.io/departs-montreal/#o-yul-bcn-vol-2027-01-14-2027-01-21-y
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-bcn-vol-2027
+ -01-14-2027-01-21-y
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-yvr-2026-12-10-2026-12-15@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20261210
+DTEND;VALUE=DATE:20261216
+SUMMARY:Vancouver à 330 $ (−32 % vs habituel)
+DESCRIPTION:Vancouver en décembre : 330 $ aller-retour · Canada · 2026-
+ 12-10 → 2026-12-15 · 5 nuits · Source : Aviasales via Travelpayouts (
+ prix en cache\, 2 à 7 jours) · 32 % sous la médiane de nos relevés po
+ ur Vancouver à ±7 jours de cette date.\nhttps://impeccasper-rgb.github.
+ io/departs-montreal/#o-tp-yul-yvr-2026-12-10-2026-12-15
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-yvr-2026-
+ 12-10-2026-12-15
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-pop-tout-inclus-2026-12-11-2026-12-18-y-cofresi-palm-beach-r@depar
+ ts-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20261211
+DTEND;VALUE=DATE:20261219
+SUMMARY:Puerto Plata à 1055 $ (−24 % vs habituel)
+DESCRIPTION:Dernière minute : Cofresi Palm Beach\, Puerto Plata – 11 d
+ éc. · République dominicaine · 2026-12-11 → 2026-12-18 · 7.0 nuits
+  · Source : Sunwing – Vacances de dernière minute au départ d… · 
+ Prix plancher repéré (≈ 151 $/nuit) — 330 $ de moins que la même s
+ emaine une semaine plus tard.\nhttps://impeccasper-rgb.github.io/departs-
+ montreal/#o-yul-pop-tout-inclus-2026-12-11-2026-12-18-y-cofresi-palm-beac
+ h-r
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-pop-tout-inc
+ lus-2026-12-11-2026-12-18-y-cofresi-palm-beach-r
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-yeg-vol-2027-03-21-2027-10-31-y@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20270321
+DTEND;VALUE=DATE:20271101
+SUMMARY:Edmonton à 179 $
+DESCRIPTION:Nouvelles routes Flair depuis Montréal : Edmonton dès 179 $\
+ , Halifax dès 154 $ · Canada · 2027-03-21 → 2027-10-31 · Source : O
+ ver Here Toronto · Lancement de vols directs low-cost depuis Montréal v
+ ers l'Ouest et les Maritimes à prix d'introduction.\nhttps://impeccasper
+ -rgb.github.io/departs-montreal/#o-yul-yeg-vol-2027-03-21-2027-10-31-y
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-yeg-vol-2027
+ -03-21-2027-10-31-y
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-mia-croisiere-2027-01-24-2027-01-30-y@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20270124
+DTEND;VALUE=DATE:20270131
+SUMMARY:Miami à 469 $
+DESCRIPTION:Croisière 6 nuits MSC Meraviglia au départ de Miami – 24 j
+ anv. 2027 · États-Unis · 2027-01-24 → 2027-01-30 · 6.0 nuits · Sou
+ rce : Cruzely – 10 Cruise Deals You NEED to Buy Right N… · ≈ 78 $/
+ nuit taxes incluses : l'une des croisières les moins chères de l'hiver\
+ , avec vol direct YUL–MIA.\nhttps://impeccasper-rgb.github.io/departs-m
+ ontreal/#o-yul-mia-croisiere-2027-01-24-2027-01-30-y
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-mia-croisier
+ e-2027-01-24-2027-01-30-y
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-lis-vol-2026-12-30-2027-01-12-y@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20261230
+DTEND;VALUE=DATE:20270113
+SUMMARY:Lisbonne à 695 $ (−58 % vs habituel)
+DESCRIPTION:Lisbonne au Nouvel An : 695 $ A/R (30 déc.→12 janv.) · Por
+ tugal · 2026-12-30 → 2027-01-12 · 13.0 nuits · Source : Air Canada 
+ – page de route YUL–Lisbonne · Partir le 30 déc. coûte 2 à 3 fois
+  moins cher que de partir avant Noël\, tout en passant le Nouvel An à L
+ isbonne.\nhttps://impeccasper-rgb.github.io/departs-montreal/#o-yul-lis-v
+ ol-2026-12-30-2027-01-12-y
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-lis-vol-2026
+ -12-30-2027-01-12-y
+END:VEVENT
+BEGIN:VEVENT
+UID:nyc-sju-vol-2027-01-06-2027-02-04-y@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20270106
+DTEND;VALUE=DATE:20270205
+SUMMARY:San Juan à 210 $ (−51 % vs habituel)
+DESCRIPTION:Porto Rico depuis New York : 210 $ A/R (jetBlue) · Porto Rico
+  (États-Unis) · 2027-01-06 → 2027-02-04 · 9.0 nuits · Source : Flig
+ htSniper (New York) · Moitié prix vs l'habituel\; total avec l'autocar 
+ ≈450 $\, un peu sous un départ de Montréal\, et un arrêt à New York
+  en prime.\nhttps://impeccasper-rgb.github.io/departs-montreal/#o-nyc-sju
+ -vol-2027-01-06-2027-02-04-y
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-nyc-sju-vol-2027
+ -01-06-2027-02-04-y
+END:VEVENT
+BEGIN:VEVENT
+UID:yow-pls-vol-2026-12-04-2026-12-31-y@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20261204
+DTEND;VALUE=DATE:20270101
+SUMMARY:Providenciales à 376 $ (−46 % vs habituel)
+DESCRIPTION:Turks-et-Caïcos depuis Ottawa : 376 $ A/R en décembre · Îl
+ es Turques-et-Caïques · 2026-12-04 → 2026-12-31 · Source : Flytrippe
+ rs (page d'accueil FR) · Plages parmi les plus belles des Caraïbes à ~
+ 375 $ A/R\, même en ajoutant ~100 $ de trajet vers Ottawa.\nhttps://impe
+ ccasper-rgb.github.io/departs-montreal/#o-yow-pls-vol-2026-12-04-2026-12-
+ 31-y
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yow-pls-vol-2026
+ -12-04-2026-12-31-y
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-pop-tout-inclus-2026-12-22-2026-12-29-y-playabachata@departs-montr
+ eal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20261222
+DTEND;VALUE=DATE:20261230
+SUMMARY:Puerto Plata à 1475 $ (−46 % vs habituel)
+DESCRIPTION:Tout-inclus Playabachata\, Puerto Plata – semaine de Noël (
+ 22 déc.) · République dominicaine · 2026-12-22 → 2026-12-29 · 7.0 
+ nuits · Source : Sunwing – Offres de Noël au départ de Montréal · 
+ Seule offre sous 1 500 $ qui couvre la semaine de Noël elle-même (22–
+ 29 déc.).\nhttps://impeccasper-rgb.github.io/departs-montreal/#o-yul-pop
+ -tout-inclus-2026-12-22-2026-12-29-y-playabachata
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-pop-tout-inc
+ lus-2026-12-22-2026-12-29-y-playabachata
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-pop-tout-inclus-2026-12-18-2026-12-25-y-cofresi-palm-beach-r@depar
+ ts-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20261218
+DTEND;VALUE=DATE:20261226
+SUMMARY:Puerto Plata à 1385 $ (−41 % vs habituel)
+DESCRIPTION:Tout-inclus Cofresi Palm Beach\, Puerto Plata – départ 18 d
+ éc. · République dominicaine · 2026-12-18 → 2026-12-25 · 7.0 nuits
+  · Source : Sunwing (Vacances WestJet) – Offres de Noël au dé… · 
+ Le tout-inclus de Noël le moins cher repéré au départ de YUL (≈ 198
+  $/nuit tout compris) et entièrement dans la fenêtre 16 déc.–4 janv.
+ \nhttps://impeccasper-rgb.github.io/departs-montreal/#o-yul-pop-tout-incl
+ us-2026-12-18-2026-12-25-y-cofresi-palm-beach-r
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-pop-tout-inc
+ lus-2026-12-18-2026-12-25-y-cofresi-palm-beach-r
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-yyc-vol-2027-01-23-2027-01-25-y@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20270123
+DTEND;VALUE=DATE:20270126
+SUMMARY:Calgary à 355 $ (−39 % vs habituel)
+DESCRIPTION:Calgary (Rocheuses) : 355 $ A/R en direct\, fin janvier · Can
+ ada · 2027-01-23 → 2027-01-25 · 2.0 nuits · Source : FlightSniper (M
+ ontréal) · Week-end de ski/Rocheuses accessible en navette\, à ~355 $ 
+ A/R en direct.\nhttps://impeccasper-rgb.github.io/departs-montreal/#o-yul
+ -yyc-vol-2027-01-23-2027-01-25-y
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-yyc-vol-2027
+ -01-23-2027-01-25-y
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-cun-tout-inclus-2026-12-24-2026-12-31-y-bahia-principe-explo@depar
+ ts-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20261224
+DTEND;VALUE=DATE:20270101
+SUMMARY:Akumal (Riviera Maya) à 2039 $ (−39 % vs habituel)
+DESCRIPTION:Tout-inclus Bahia Principe Explore Coba\, Riviera Maya – 24 
+ déc. · Mexique · 2026-12-24 → 2026-12-31 · 7.0 nuits · Source : it
+ ravel2000 – Last Minute Deals · Départ la veille de Noël avec suite 
+ junior\, à prix comparable aux chambres standards ailleurs.\nhttps://imp
+ eccasper-rgb.github.io/departs-montreal/#o-yul-cun-tout-inclus-2026-12-24
+ -2026-12-31-y-bahia-principe-explo
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-cun-tout-inc
+ lus-2026-12-24-2026-12-31-y-bahia-principe-explo
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-puj-tout-inclus-2026-12-23-2026-12-30-y-riu-republica@departs-mont
+ real
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20261223
+DTEND;VALUE=DATE:20261231
+SUMMARY:Punta Cana à 2090 $ (−39 % vs habituel)
+DESCRIPTION:Tout-inclus Riu Republica\, Punta Cana – 23 déc. · Républ
+ ique dominicaine · 2026-12-23 → 2026-12-30 · 7.0 nuits · Source : it
+ ravel2000 – Last Minute Deals · Option Punta Cana de Noël la moins ch
+ ère repérée chez une grande chaîne (Riu).\nhttps://impeccasper-rgb.gi
+ thub.io/departs-montreal/#o-yul-puj-tout-inclus-2026-12-23-2026-12-30-y-r
+ iu-republica
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-puj-tout-inc
+ lus-2026-12-23-2026-12-30-y-riu-republica
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-bog-vol-2027-03-01-2027-04-30-y@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20270301
+DTEND;VALUE=DATE:20270501
+SUMMARY:Bogotá à 700 $ (−37 % vs habituel)
+DESCRIPTION:Bogotá au printemps : 700 $ A/R avec Air Canada · Colombie 
+ · 2027-03-01 → 2027-04-30 · Source : Air Canada – page de route YUL
+ –Bogotá · Porte d'entrée vers la Colombie à 700 $\, ~37 % sous les 
+ prix d'été de la même compagnie.\nhttps://impeccasper-rgb.github.io/de
+ parts-montreal/#o-yul-bog-vol-2027-03-01-2027-04-30-y
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-bog-vol-2027
+ -03-01-2027-04-30-y
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-aua-vol-2027-01-12-2027-01-24-y@departs-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20270112
+DTEND;VALUE=DATE:20270125
+SUMMARY:Oranjestad à 424 $ (−36 % vs habituel)
+DESCRIPTION:Aruba en janvier : 424 $ A/R\, 12 nuits · Aruba · 2027-01-12
+  → 2027-01-24 · 12.0 nuits · Source : FlightSniper (Montréal) · Aru
+ ba\, île hors cyclone et moins courue que Cancún\, à ~425 $ pour 12 nu
+ its.\nhttps://impeccasper-rgb.github.io/departs-montreal/#o-yul-aua-vol-2
+ 027-01-12-2027-01-24-y
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-aua-vol-2027
+ -01-12-2027-01-24-y
+END:VEVENT
+BEGIN:VEVENT
+UID:yul-czm-tout-inclus-2026-12-28-2027-01-04-y-el-cozumeleno-beach@depart
+ s-montreal
+DTSTAMP:20261205T120002Z
+DTSTART;VALUE=DATE:20261228
+DTEND;VALUE=DATE:20270105
+SUMMARY:Cozumel à 1939 $ (−35 % vs habituel)
+DESCRIPTION:Tout-inclus El Cozumeleño Beach Resort\, Cozumel – 28 déc.
+  au 4 janv. · Mexique · 2026-12-28 → 2027-01-04 · 7.0 nuits · Sourc
+ e : itravel2000 – Last Minute Deals · Couvre exactement le Nouvel An e
+ t revient le 4 janv.\, dernier jour de la fenêtre.\nhttps://impeccasper-
+ rgb.github.io/departs-montreal/#o-yul-czm-tout-inclus-2026-12-28-2027-01-
+ 04-y-el-cozumeleno-beach
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-yul-czm-tout-inc
+ lus-2026-12-28-2027-01-04-y-el-cozumeleno-beach
+END:VEVENT
+END:VCALENDAR

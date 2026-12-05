@@ -251,6 +251,7 @@ input[type=range]{width:100%;accent-color:var(--coral)}
         </div>
       </details>
       <p class="smsg" id="smsg" role="status" aria-live="polite"></p>
+      <p class="hint" id="srel" hidden></p>
       <p class="hint"><a href="#circuit">Planifier à votre façon : simple, avec un arrêt à Paris, multi-destination ou au plus bas prix peu importe le chemin →</a></p>
     </form>
   </div>
@@ -459,7 +460,24 @@ function syncSearch(){const eu=$('#sorig-eu');if(eu&&!eu.children.length)eu.inne
   const dl=$('#dlv');if(dl&&!dl.children.length)dl.innerHTML=[...REG,...Object.entries(PLACE).filter(([id])=>'ca'.includes(id[0])).map(([,p])=>p.n)].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<option value="${esc(v)}">`).join('');
   const ss=$('#sstop');if(ss&&ss.options.length<2)ss.insertAdjacentHTML('beforeend',['a:PAR','a:LON','a:LIS','a:MAD','a:AMS','a:ROM','a:IST','a:DXB','a:NYC'].filter(id=>PLACE[id]).map(id=>`<option value="${id}">${esc(PLACE[id].n)}</option>`).join(''));
   const sg=$('#sgauge');if(sg)sg.innerHTML=CONN.filter(c=>c[0]!==-2).map(([v,l,t])=>`<button type="button" role="radio" aria-checked="${+PL.conn===v}" data-hconn="${v}">${esc(l)}<small>${esc(t)}</small></button>`).join('');
-  document.querySelectorAll('#search .seg button[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===QM)))}
+  sInit();document.querySelectorAll('#search .seg button[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===QM)))}
+/* ---------- moteur unique, étape 3 : le formulaire se souvient de la dernière recherche (dans ce navigateur seulement) ---------- */
+const SK='tdi-s',SM=['tout','vols','forfaits','croisieres'];let sDone=false;
+const sOk=s=>s&&typeof s==='object'&&!Array.isArray(s)?s:null;
+const sVals=()=>{const g=id=>{const e=$('#'+id);return e?String(e.value||''):''};return{m:QM,o:g('sorig'),q:g('sq').trim().slice(0,80),w:g('swhen'),f:g('sfrom'),t:g('sto'),b:g('sbud'),s:g('sstop'),n:g('sstay'),a:g('snmin'),z:g('snmax')}};
+function sFill(s){s=sOk(s);if(!s)return;const set=(id,v,sel)=>{const e=$('#'+id);if(!e||v==null)return;v=String(v);if(sel){if([...e.options].some(o=>o.value===v))e.value=v}else e.value=v},nb=v=>String(v==null?'':v).replace(/\D/g,'').slice(0,6),dt=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
+  if(SM.includes(s.m))QM=s.m;set('sorig',s.o,1);set('sq',String(s.q||'').slice(0,80));set('swhen',s.w,1);set('sfrom',dt(s.f));set('sto',dt(s.t));set('sbud',nb(s.b));set('sstop',s.s,1);set('sstay',s.n,1);set('snmin',nb(s.a));set('snmax',nb(s.z));
+  $('#sdates').hidden=$('#swhen').value!=='dates';if(s.s||s.a||s.z||(s.n&&s.n!=='0'))$('#search .sopt').open=true}
+function sSum(s){const ot=(id,v)=>{const e=$('#'+id),o=e&&[...e.options].find(o=>o.value===v);return o?o.textContent:''},fd=x=>pd(x)?fmtD.format(pd(x)):'…',P=[];
+  if(s.m&&s.m!=='tout'){const b=document.querySelector('#search [data-mode="'+s.m+'"]');if(b)P.push(b.textContent)}
+  if(s.o&&s.o!=='all')P.push('départ '+ot('sorig',s.o).replace(/^Montréal seulement$/,'Montréal'));
+  P.push('vers '+(s.q||'n\'importe où'));P.push(s.w==='dates'?'du '+fd(s.f)+' au '+fd(s.t):(ot('swhen',s.w)||'Flexible').replace(/ \(.*\)$/,'').toLowerCase());
+  if(s.b)P.push('≤ '+$$(+s.b));if(s.s)P.push('arrêt : '+ot('sstop',s.s));return P.join(' · ')}
+function sRel(){const el=$('#srel'),s=sOk(LS(SK));if(!el)return;el.hidden=!s;el.innerHTML=s?`<button type="button" class="btn" id="srerun">↻ Relancer ma recherche</button> <span class="note">${esc(sSum(s))}</span> <button type="button" class="btn" id="sforget" aria-label="Oublier ma dernière recherche">Oublier</button>`:''}
+const sSave=()=>{LS(SK,sVals());sRel()};
+function sInit(){if(sDone)return;sDone=true;sFill(LS(SK));sRel()}
+document.addEventListener('click',e=>{if(e.target.id==='srerun'){const s=sOk(LS(SK));if(!s)return;sFill(s);syncSearch();$('#search').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}))}
+  else if(e.target.id==='sforget'){try{localStorage.removeItem(SK)}catch(_){}sRel()}});
 function goExplore(p){X=Object.assign({},X,{limit:30},p);saveX();const hs=X.mode==='vols'?'#explorer':'#tout-inclus';if(location.hash===hs){render();scrollTo({top:$('nav.tabs').offsetTop,behavior:'instant'})}else location.hash=hs}
 /* ---------- moteur unique, étape 2 : une seule liste classée (offres, forfaits, billets du marché, combinaisons du planificateur, codes) ---------- */
 const UQ={go:false,q:'',reg:[],budget:'',from:'',to:'',wins:false,nmin:'',nmax:'',orig:X0.orig.slice(),nosep:false},UC={k:'',res:null,busy:false};let UT='tout',QM='tout';
@@ -494,7 +512,7 @@ function uCombos(R){if(!R||R.err||!R.res||!PS.legs)return[];const LG=PS.legs,nm=
     fds=it.legs.map(l=>l.e[12]).filter(x=>x!=null),fly=it.legs.reduce((s,l)=>s+(l.e[4]||0),0),first=U[0].dt,last=new Date(U[U.length-1].dt);last.setDate(last.getDate()+aoff(it.legs[it.legs.length-1].e));
     const days=Math.round((last-first)/864e5),al=[...new Set(it.legs.map(l=>LG.al[l.e[2]]||l.e[2]).filter(Boolean))];
     return{g:'combos',kind:selfT?'Combinaison de billets':'Billets combinés',C:selfT?.45:.55,price:it.cost,dc:'',title:nm,sub:it.legs.length+' vols',pn:'par personne, total',ops:R.ops,metaH:`${esc(fmtW.format(first))} → ${esc(fmtW.format(last))} · ${days} jours${al.length?' · '+esc(al.join(', ')):''}`,
-      confH:`<span class="tag t3">⚠ Prix du marché à confirmer · ${fds.length?'vus '+esc(seenTxt(Math.max(...fds))):'âge inconnu'}</span>`,dur:`${days} jours · ${Math.round(fly/60)} h de vol au total`,
+      confH:`<span class="tag t3">⚠ Prix du marché à confirmer · ${fds.length?'vus '+esc(seenTxt(Math.max(...fds))):'âge inconnu'}</span>`,gf:(()=>{const l=it.legs.find(l=>l.rt&&l.rt.gf_t),g=l?gfTxt(l.rt):'';return g?`<span class="note">Billet aller-retour Montréal ⇄ ${esc(pname((l.rt.route||'').split('-')[1]))} :</span> ${g}`:''})(),dur:`${days} jours · ${Math.round(fly/60)} h de vol au total`,
       risk:selfT?[tight?`${tight} correspondance${tight>1?'s':''} serrée${tight>1?'s':''} entre billets séparés`:'billets séparés : une correspondance manquée n\'est pas protégée']:[],links:[['Google Flights',gfx(U.map(u=>[u.ds,u.oa,u.da]))]],codes:codesFor(al.join(',')),
       detH:`<ul class="udl">${it.legs.map((l,k)=>{const u=U[k];return`<li>${esc(fmtW.format(u.dt))} · <b>${esc(u.oa)} → ${esc(u.da)}</b> · ${esc(LG.al[l.e[2]]||l.e[2]||'—')} · ${esc($$(l.e[1]))} · <a href="${esc(u.gf)}" target="_blank" rel="noopener">Google Flights ↗</a> · <a href="${esc(u.av)}" target="_blank" rel="noopener">Aviasales ↗</a></li>`}).join('')}</ul>`}})}
 function uAll(){const sv=X,seen=new Set();let out=[];
@@ -672,7 +690,8 @@ const seenTxt=fd=>{if(!PS.legs)return'';const t0=Math.round((today-PS.legs.base)
 const gfTxt=x=>{if(!x||!x.gf_t)return'';const t=new Date(x.gf_t);if(isNaN(t))return'';const w=esc(ago(t).replace(/^vu/,'vérifié'));if(x.gf_none)return`<span class="tag up">⚠ Introuvable sur Google Flights à ces dates</span> <span class="note">${w}</span>`;
   const c=+x.price_cad,g=+x.gf_p,H=(x.route||'').split('-')[1],al=String(x.gf_al||''),an=String((PS.legs&&PS.legs.al&&PS.legs.al[x.airline])||x.airline||'').toLowerCase().split(/[ ,/]/)[0],same=!!(al&&an&&al.toLowerCase().includes(an));
   const lk=`<a href="${esc(gfx([[x.depart,'YUL',H],[x.retour,H,'YUL']]))}" target="_blank" rel="noopener">voir ↗</a>`,det=[al,x.gf_st!=null?(+x.gf_st?x.gf_st+' escale'+(+x.gf_st>1?'s':''):'direct'):''].filter(Boolean).join(', ');
-  return same&&Math.abs(g-c)<=c*.02?`<span class="note">◐ Même compagnie à ce prix sur Google Flights, ${w} ${lk}</span>`:`<span class="note">◐ Google Flights, ${w} : dès <b>${esc($$(g))}</b>${det?` (${esc(det)})`:''} pour ces dates, autre vol que ce billet ${lk}</span>`};
+  if(!(g>0))return'';const dv=g-c,ec=Math.abs(dv)<1?'au même prix que ce billet':$$(Math.abs(dv))+(dv>0?' de plus':' de moins')+' que ce billet';
+  return same&&Math.abs(g-c)<=c*.02?`<span class="note">◐ Google Flights, ${w} : même compagnie, <b>${esc(ec)}</b> ${lk}</span>`:`<span class="note">◐ Google Flights, ${w} : dès <b>${esc($$(g))}</b>${det?` (${esc(det)})`:''} pour ces dates, soit <b>${esc(ec)}</b> · autre vol que ce billet ${lk}</span>`};
 async function loadLegs(){if(PS.legs||PS.loading)return;PS.loading=true;PS.err='';
   try{const r=await fetch('data/legs.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();const idx={};let n=0;
     for(const k in j.p){const v=j.p[k];const m=new Map();for(const e of v.d){m.set(e[0],e);n++}idx[k]={h:v.h,ap:v.ap,m}}
@@ -893,7 +912,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-id]');if(t
   if(e.target.id==='wsave2'){const W=readEditor().filter(w=>w.start&&w.end);S.draft=null;document.activeElement.blur();saveCfg({windows:W,flex:{anytime:$('#fany').checked,notice_days:+$('#fnot').value||0,max_nights:+$('#fmax').value||21},traveler:{age:+$('#tage').value||null,student:$('#tstu').checked,travelers:+$('#ttrav').value}},'Disponibilités enregistrées : la prochaine veille cherchera en fonction.');return}
   if(e.target.id==='wsave'){const w={};document.querySelectorAll('[data-w]').forEach(x=>w[x.dataset.w]=+x.value);saveCfg({weights:w});return}
   if(e.target.id==='wreset'){saveCfg({weights:Object.assign({},W0)});return}});
-$('#search').addEventListener('submit',e=>{e.preventDefault();const v=id=>$('#'+id).value,w=v('swhen'),txt=v('sq').trim(),eu=v('sorig').startsWith('eu:')?v('sorig').slice(3):'',stop=v('sstop'),stay=+v('sstay')||0,nmin=v('snmin'),nmax=v('snmax'),conn=+PL.conn,msg=$('#smsg');msg.textContent='';
+$('#search').addEventListener('submit',e=>{e.preventDefault();const v=id=>$('#'+id).value,w=v('swhen'),txt=v('sq').trim(),eu=v('sorig').startsWith('eu:')?v('sorig').slice(3):'',stop=v('sstop'),stay=+v('sstay')||0,nmin=v('snmin'),nmax=v('snmax'),conn=+PL.conn,msg=$('#smsg');msg.textContent='';sSave();
   let from='',to='';if(w==='fetes'){from='2026-12-20';to='2027-01-03'}else if(w==='1m'||w==='3m'){from=iso(today);to=iso(new Date(today.getTime()+(w==='1m'?31:92)*864e5))}else if(w==='dates'){from=v('sfrom');to=v('sto')}
   const go=h=>{if(location.hash===h)render();else location.hash=h};
   if(eu){Object.assign(EU,{o:eu,q:txt,budget:v('sbud'),from,to});go('#europe');return}

@@ -1,0 +1,54 @@
+{
+  "maj": "2026-12-05",
+  "avertissement": "Frais lus sur les pages officielles des compagnies : tarif le plus bas, vols Canada-Europe, en dollars canadiens, taxes en sus. Estimation seulement, à confirmer à la réservation. null = non lu sur la page officielle (jamais estimé). b1 = 1er bagage enregistré, b2 = 2e bagage enregistré, cab = bagage de cabine au tarif de base. z = sens couverts : ca-eu = Canada vers Europe, eu-ca = Europe vers Canada.",
+  "cies": {
+    "air-canada": {
+      "n": "Air Canada",
+      "al": ["air canada"],
+      "tarif": "Economy Basic",
+      "z": ["ca-eu", "eu-ca"],
+      "b1": 90,
+      "b2": 120,
+      "cab": null,
+      "lu": "2026-12-05",
+      "src": "https://www.aircanada.com/ca/en/aco/home/book/travel-news-and-updates/baggage-fee-changes.html",
+      "txt": "Economy Basic : 1er bagage 90 $, 2e bagage 120 $ (page mise à jour le 14 mai 2026, taxes en sus). Bagage de cabine non précisé pour l'Europe sur la page lue."
+    },
+    "air-france": {
+      "n": "Air France",
+      "al": ["air france"],
+      "tarif": "Option bagage supplémentaire",
+      "z": ["ca-eu"],
+      "b1": 105,
+      "b2": 130,
+      "cab": null,
+      "lu": "2026-12-05",
+      "src": "https://wwws.airfrance.ca/en/information/bagages/bagages-supplementaires-plus-grands-plus-lourds",
+      "txt": "Option bagage supplémentaire, Canada vers Europe, valide à partir du 1er juillet 2026 : 105 $ le 1er, 130 $ le 2e (même prix en ligne et à l'aéroport). Sens Europe vers Canada non lu."
+    },
+    "westjet": {
+      "n": "WestJet",
+      "al": ["westjet"],
+      "tarif": "UltraBasic",
+      "z": ["ca-eu", "eu-ca"],
+      "b1": null,
+      "b2": null,
+      "cab": null,
+      "lu": "2026-12-05",
+      "src": "https://www.westjet.com/en-ca/flights/fees/baggage-fee-changes",
+      "txt": "Le tableau Europe de la page ne couvre que les billets achetés avant le 23 avril 2026 : tableau actuel non lu, aucun chiffre retenu."
+    },
+    "air-transat": {
+      "n": "Air Transat",
+      "al": ["air transat", "transat"],
+      "tarif": "Basic",
+      "z": ["ca-eu", "eu-ca"],
+      "b1": null,
+      "b2": null,
+      "cab": null,
+      "lu": "2026-12-05",
+      "src": "https://www.airtransat.com/en-CA/general-information/general-information-baggage",
+      "txt": "Frais du tarif Basic à la réservation non lus (la page de nouvelles ne donne que les frais d'un achat à moins de 24 h du départ) : aucun chiffre retenu."
+    }
+  }
+}

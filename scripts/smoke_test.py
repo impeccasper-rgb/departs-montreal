@@ -19,6 +19,19 @@ for name in ('public.json', 'watch_routes.json', 'exclusions.json'):
             json.load(open(p)); print(name, ': OK')
         except Exception as e:
             print(name, ': ÉCHEC', e); ok = False
+# Frais de bagages : seulement des nombres lus sur une page officielle (https) avec une date, sinon null ; jamais de valeur inventée.
+try:
+    bg = json.load(open(os.path.join(ROOT, 'data', 'bagages.json'), encoding='utf-8'))
+    bad = []
+    for k, c in bg['cies'].items():
+        for f in ('b1', 'b2', 'cab'):
+            if c[f] is not None and not (isinstance(c[f], (int, float)) and c[f] >= 0):
+                bad.append(k + '.' + f)
+        if not str(c['src']).startswith('https://') or not re.match(r'^\d{4}-\d{2}-\d{2}$', str(c['lu'])) or not c['al'] or not set(c['z']) <= {'ca-eu', 'eu-ca'}:
+            bad.append(k)
+    print('bagages.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+except Exception as e:
+    print('bagages.json : ÉCHEC', e); ok = False
 for s in ('fetch_signals.py', 'build_auto.py', 'alerts.py', 'apply_veille.py', 'fetch_legs.py', 'fetch_live.py', 'gflink.py', 'build_pages.py', 'fetch_packages.py', 'gfdirect.py'):
     r = subprocess.run([sys.executable, '-m', 'py_compile', os.path.join(ROOT, 'scripts', s)], capture_output=True, text=True)
     print(s, ':', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr[:300]); ok &= r.returncode == 0

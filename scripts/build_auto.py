@@ -210,6 +210,8 @@ def main():
                                                f"un autre vol que ce billet du cache ({d.get('airline') or 'compagnie inconnue'}). "
                                                + ("Le prix du cache n'y apparaît pas : à confirmer." if gp > d['price_cad'] else "Il existe donc moins cher ailleurs."))
                     d['gf_alt'] = {'p': gp, 'al': g.get('airline'), 'st': st_g, 't': g['checked']}
+                    if gp > 1.5 * d['price_cad']:
+                        continue                               # Google 50 % plus cher : le prix du cache n'existe très probablement plus (supervision 5 déc.)
                     if gp > 1.25 * d['price_cad']:
                         d['tags'] = d.get('tags', []) + ['prix-remonte']
                     deals.append({k: v for k, v in d.items() if v not in (None, '', [])})

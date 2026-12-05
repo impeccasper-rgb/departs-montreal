@@ -49,7 +49,7 @@ jobs:
           python scripts/fetch_live.py || echo "Bright Data indisponible : on continue"
           python scripts/fetch_packages.py || echo "Forfaits des voyagistes indisponibles : on continue"
           python scripts/build_auto.py
-          python scripts/smoke_test.py || { echo "Contrôle en échec : on ne publie pas"; exit 1; }
+          PRIVATE_TERMS="${{ secrets.PRIVATE_TERMS }}" python scripts/smoke_test.py || { echo "Contrôle en échec : on ne publie pas"; exit 1; }
           cp data/public.json etat/public.json
           python scripts/alerts.py
           rm -f etat/public.json

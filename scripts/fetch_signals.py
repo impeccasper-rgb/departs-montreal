@@ -351,7 +351,10 @@ def direct():
     items = ins['items']
     for k in [k for k, v in items.items() if v.get('src') == 'google-direct' and v.get('none')]:
         del items[k]                                       # fiches « aucun vol » écrites par la première version : non fiables
-    queue = build_queue(ins, budget)
+    vk = {k: v for k, v in st.get('vk', {}).items() if v['t'] >= (NOW - datetime.timedelta(hours=72)).isoformat()}
+    st['vk'] = vk
+    skip = {k for k, v in vk.items() if v['t'] >= (NOW - datetime.timedelta(hours=24 if v['n'] < 2 else 72)).isoformat()}
+    queue = [d for d in build_queue(ins, budget + len(skip)) if d['id'] not in skip][:budget]
     done = nrt = 0
 
     def ask(legs):
@@ -389,6 +392,9 @@ def direct():
             # Page sans vols lisibles (None) ou « aucun résultat » de Google ([]) : ce n'est PAS la preuve qu'aucun vol
             # n'existe. On n'écrit rien : SerpApi ou un passage suivant tranchera.
             st['vides'] = st.get('vides', 0) + 1
+            vk = st.setdefault('vk', {})
+            n = (vk.get(d['id'], {}).get('n', 0) + 1) if vk.get(d['id']) else 1
+            vk[d['id']] = {'t': NOW.isoformat(), 'n': n}   # recherche vide : pas redemandée avant 24 h (72 h après 2 vides)
             continue
         done += 1
         nrt += d.get('kind') == 'rt'
@@ -432,7 +438,10 @@ def serpapi():
     if budget <= 0:
         return f"budget atteint ({ins['used']} ce mois-ci)"
     items = ins['items']
-    queue = build_queue(ins, budget)
+    vk = {k: v for k, v in st.get('vk', {}).items() if v['t'] >= (NOW - datetime.timedelta(hours=72)).isoformat()}
+    st['vk'] = vk
+    skip = {k for k, v in vk.items() if v['t'] >= (NOW - datetime.timedelta(hours=24 if v['n'] < 2 else 72)).isoformat()}
+    queue = [d for d in build_queue(ins, budget + len(skip)) if d['id'] not in skip][:budget]
     done = nrt = 0
     for d in queue:
         q = urllib.parse.urlencode({'engine': 'google_flights', 'departure_id': 'YUL', 'arrival_id': ','.join(gflink.airports(d['destination'])), 'outbound_date': d['date_start'],

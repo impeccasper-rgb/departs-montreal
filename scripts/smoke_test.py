@@ -60,6 +60,11 @@ try:
             or any(k != k.lower() or v not in noms for k, v in (pa.get('alias') or {}).items())
             or any(not isinstance(b.get('autres'), int) or b['autres'] <= 0 for z in ('na_atl', 'na_na', 'na_pac', 'na_sa') for b in pt[z])):
         bad.append('partenaires')
+    # frais de changement/annulation : montants CAD ≥ 0 ou null, source https, date lue
+    fc = pt.get('frais_changement')
+    if fc is not None and (fc.get('devise') != 'CAD' or not str(fc.get('src', '')).startswith('https://') or not re.match(r'^\d{4}-\d{2}-\d{2}$', str(fc.get('lu')))
+            or any(v is not None and (not isinstance(v, int) or v < 0) for f in fc['economie'].values() for v in f.values()) or fc['economie']['standard']['chg_ligne'] is None):
+        bad.append('frais_changement')
     print('points.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
 except Exception as e:
     print('points.json : ÉCHEC', e); ok = False

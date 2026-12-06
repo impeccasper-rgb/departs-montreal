@@ -214,6 +214,11 @@ def europe():
                 x['an'] = 1                                 # nettement sous la médiane de nos relevés (au moins 4 jours)
                 n_an += 1
     items = sorted(best.values(), key=lambda x: (x['o'], x['p']))
+    gi, lim = (load('insights.json', {}).get('items') or {}), (NOW - datetime.timedelta(hours=72)).isoformat()
+    for x in items:                                  # vérification directe sur Google Flights (direct(), moins de 72 h) : gf = prix, gfa = compagnie, gfs = escales, gft = vu le
+        v = gi.get(eu_id(x)) if x.get('ds') else None
+        if v and v.get('src') == 'google-direct' and v.get('gf_min') and v.get('checked', '') >= lim:
+            x.update({'gf': v['gf_min'], 'gfa': v.get('airline'), 'gfs': v.get('stops'), 'gft': v['checked']})
     save('eu_history.json', hist)
     save('europe.json', {'updated': NOW.isoformat(), 'origins': EU_ORIGINS,
                          'note': "Allers simples au départ de l'Europe, prix en cache Aviasales (2 à 7 jours) en CAD, à confirmer chez le vendeur ; "
@@ -225,6 +230,26 @@ def europe():
 # grands hubs long-courriers : le planificateur bâtit ses combinaisons sur un billet aller-retour Montréal ⇄ hub
 RT_HUBS = set('PAR LON LIS MAD BCN AMS BRU ROM MIL IST DUB FRA ATH OPO DXB DOH BKK TYO OSA SEL HKG TPE SIN KUL MNL DEL BOM '
               'MEX BOG LIM GRU EZE SCL PTY'.split())
+
+
+def eu_id(x):
+    return f"eu-{(x.get('o') or '').lower()}-{(x.get('d') or '').lower()}-{x.get('ds') or ''}"
+
+
+def eu_candidates(items, pend, old):
+    """Anomalies de data/europe.json (aller simple depuis une ville d'Europe) à faire vérifier en direct : départ dans plus de
+    3 jours, pas vérifiées depuis 48 h ; d'abord les plus nettement sous leur médiane."""
+    soon = (NOW + datetime.timedelta(days=3)).strftime('%Y-%m-%d')
+    out = []
+    for x in load('europe.json', {}).get('items', []):
+        if not x.get('an') or not x.get('o') or not x.get('d') or not x.get('p') or (x.get('ds') or '') < soon:
+            continue
+        i = eu_id(x)
+        if i in pend or items.get(i, {}).get('checked', '') >= old:
+            continue
+        out.append((x['p'] / (x.get('md') or x['p']), x['p'], {'id': i, 'kind': 'eu', 'origin': x['o'], 'destination': x['d'],
+                                                                'date_start': x['ds'], 'price_cad': x['p']}))
+    return [c for _, _, c in sorted(out, key=lambda t: t[:2])]
 
 
 def rt_id(x):
@@ -293,9 +318,10 @@ def annotate_rt():
     return f'{n} billet(s) aller-retour avec vérification Google Flights'
 
 
-def build_queue(ins, budget):
+def build_queue(ins, budget, eu=False):
     """File des vérifications Google Flights : une sur deux pour les billets aller-retour du planificateur
-    (rt_candidates), une sur deux pour les offres automatiques les plus prometteuses ; rien de revérifié avant 72 h."""
+    (rt_candidates), une sur deux pour les offres automatiques les plus prometteuses ; rien de revérifié avant 72 h.
+    eu=True (lecture directe seulement) : une vérification sur quatre est un aller simple « anomalie » au départ de l'Europe (europe.json)."""
     items = ins['items']
     old = (NOW - datetime.timedelta(hours=48)).isoformat()      # même fraîcheur que build_auto (FRESH_H) et annotate_rt
     soon = (NOW + datetime.timedelta(days=3)).strftime('%Y-%m-%d')
@@ -308,8 +334,9 @@ def build_queue(ins, budget):
         return (-('anomalie' in d.get('tags', [])), d.get('region') in ('Amérique du Nord',), -s, -d['price_cad'])   # anomalies, puis long-courriers d'abord
     autoc = sorted(cands, key=prio)
     rtc = [c for c in rt_candidates() if c['id'] not in pend and items.get(c['id'], {}).get('checked', '') < old]
+    euc = eu_candidates(items, pend, old)[:budget // 4] if eu else []
     queue, seen, turn = [], set(), ins.get('turn', 'rt')
-    while len(queue) < budget and (autoc or rtc):
+    while len(queue) < budget - len(euc) and (autoc or rtc):
         src = rtc if (turn == 'rt' and rtc) or not autoc else autoc
         d = src.pop(0)
         turn = 'auto' if src is rtc else 'rt'
@@ -317,6 +344,8 @@ def build_queue(ins, budget):
             seen.add(d['id'])
             queue.append(d)
     ins['turn'] = turn
+    for j, c in enumerate(euc):
+        queue.insert(min(3 + 4 * j, len(queue)), c)         # une sur quatre, répartie dans la file
     return queue
 
 
@@ -354,8 +383,8 @@ def direct():
     vk = {k: v for k, v in st.get('vk', {}).items() if v['t'] >= (NOW - datetime.timedelta(hours=72)).isoformat()}
     st['vk'] = vk
     skip = {k for k, v in vk.items() if v['t'] >= (NOW - datetime.timedelta(hours=24 if v['n'] < 2 else 72)).isoformat()}
-    queue = [d for d in build_queue(ins, budget + len(skip)) if d['id'] not in skip][:budget]
-    done = nrt = 0
+    queue = [d for d in build_queue(ins, budget + len(skip), eu=True) if d['id'] not in skip][:budget]
+    done = nrt = neu = 0
 
     def ask(legs):
         st['used_day'] += 1                                # chaque requête HTTP compte, nouvel essai compris
@@ -368,7 +397,7 @@ def direct():
             time.sleep(8)
         dest = d['destination']
         try:
-            legs = [(d['date_start'], 'YUL', dest), (d['date_end'], dest, 'YUL')]
+            legs = [(d['date_start'], d['origin'], dest)] if d.get('kind') == 'eu' else [(d['date_start'], 'YUL', dest), (d['date_end'], dest, 'YUL')]
             fl = ask(legs)
             if fl is None and st['used_day'] < cap and not (st['used_day'] >= 15 and st.get('vides', 0) > 0.6 * st['used_day']):         # page arrivée sans résultats calculés : un seul nouvel essai
                 time.sleep(10)
@@ -398,6 +427,7 @@ def direct():
             continue
         done += 1
         nrt += d.get('kind') == 'rt'
+        neu += d.get('kind') == 'eu'
         b = fl[0]
         items[d['id']] = {'checked': NOW.isoformat(), 'src': 'google-direct', 'cache_price': d['price_cad'], 'gf_min': b['prix'], 'n': len(fl),
                           'airline': (b['cies'] or [None])[0], 'stops': b['escales'], 'via': b['via'][:4], 'dur': b['duree_min'],
@@ -406,7 +436,7 @@ def direct():
     ins['items'] = {k: v for k, v in items.items() if v.get('checked', '') >= cut}
     ins['updated'] = NOW.isoformat()
     save('insights.json', ins)
-    msg = f"palier {st['level']} : {done} fiche(s) écrite(s) par lecture directe de Google Flights sur {len(queue)} recherche(s), dont {nrt} billet(s) du planificateur"
+    msg = f"palier {st['level']} : {done} fiche(s) écrite(s) par lecture directe de Google Flights sur {len(queue)} recherche(s), dont {nrt} billet(s) du planificateur et {neu} aller(s) simple(s) d'Europe"
     if st.get('pause_until', '') > NOW.isoformat():
         msg += f" ; arrêt : {st['last_error']} (pause jusqu'à {st['pause_until'][11:16]} UTC)"
     return msg

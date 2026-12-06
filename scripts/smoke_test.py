@@ -51,6 +51,15 @@ try:
     fp = pt.get('frais_partenaire')
     if fp is not None and (not isinstance(fp.get('montant'), (int, float)) or fp['montant'] <= 0 or fp.get('devise') != 'CAD' or not str(fp.get('src', '')).startswith('https://') or not re.match(r'^\d{4}-\d{2}-\d{2}$', str(fp.get('lu', '')))):
         bad.append('frais_partenaire')
+    # partenaires : 26 membres Star Alliance + partenaires choisis lus sur les pages officielles (https, daté), alias en minuscules vers un nom de la liste, colonne « autres » numérique
+    pa = pt.get('partenaires') or {}
+    sa, sel, ex = pa.get('star_alliance'), pa.get('select'), pa.get('ac_inclut')
+    noms = (sa or []) + (sel or []) + (ex or [])
+    if (not (isinstance(sa, list) and len(sa) == 26 and isinstance(sel, list) and sel and isinstance(ex, list)) or any(not isinstance(x, str) or not x for x in noms)
+            or any(not str(pa.get(k, '')).startswith('https://') for k in ('src', 'src_echange', 'src_membres')) or not re.match(r'^\d{4}-\d{2}-\d{2}$', str(pa.get('lu')))
+            or any(k != k.lower() or v not in noms for k, v in (pa.get('alias') or {}).items())
+            or any(not isinstance(b.get('autres'), int) or b['autres'] <= 0 for z in ('na_atl', 'na_na', 'na_pac', 'na_sa') for b in pt[z])):
+        bad.append('partenaires')
     print('points.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
 except Exception as e:
     print('points.json : ÉCHEC', e); ok = False

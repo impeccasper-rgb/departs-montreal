@@ -241,7 +241,7 @@ input[type=range]{width:100%;accent-color:var(--coral)}
         <button class="btn pri sgo" type="submit">Trouver mon meilleur voyage</button>
       </div>
       <div class="sdates" id="sdates" hidden><label><span>Partir après</span><input type="date" id="sfrom"></label><label><span>Revenir avant</span><input type="date" id="sto"></label></div>
-      <details class="sopt"><summary>Options : correspondances, arrêt en chemin, nuits sur place, bagages</summary>
+      <details class="sopt"><summary>Options : correspondances, arrêt en chemin, nuits sur place, bagages, points</summary>
         <div class="sopts">
           <div class="sg"><span class="xl">Risque des correspondances (billets séparés)</span><div class="seg gauge" role="radiogroup" aria-label="Jauge de risque des correspondances" id="sgauge"></div></div>
           <label><span>M'arrêter quelque part en chemin</span><select id="sstop"><option value="">Non, sans arrêt</option></select></label>
@@ -249,6 +249,7 @@ input[type=range]{width:100%;accent-color:var(--coral)}
           <label><span>Nuits sur place min.</span><input id="snmin" type="number" min="0" max="60" inputmode="numeric" placeholder="libre"></label>
           <label><span>Nuits sur place max.</span><input id="snmax" type="number" min="0" max="60" inputmode="numeric" placeholder="libre"></label>
           <label><span>Bagages (prix tout compris estimé)</span><select id="sbag"><option value="">Pas précisé</option><option value="0">Cabine seulement</option><option value="1">1 bagage enregistré</option><option value="2">2 bagages enregistrés</option></select></label>
+          <label><span>Valeur d'un point Aéroplan (¢)</span><input id="spv" type="number" min="0.5" max="5" step="0.1" inputmode="decimal" placeholder="2"></label>
         </div>
       </details>
       <p class="smsg" id="smsg" role="status" aria-live="polite"></p>
@@ -562,8 +563,21 @@ function bgLine(r){const bag=bgSel();if(bag===''||!r.bg||r.g==='forfaits')return
   return`<p class="note">🧳 <b>Tout compris estimé : ${esc($$(r.price+e.tot))}</b> · ${esc(lab)} : ${e.tot?'+ '+esc($$(e.tot))+' de frais':'aucun frais'} (${e.cies.map(c=>`<a href="${esc(url(c.src))}" target="_blank" rel="noopener">${esc(c.n)}, ${esc(c.tarif)}, lu le ${esc(pd(c.lu)?fmtD.format(pd(c.lu)):'?')} ↗</a>`).join(' ; ')}) · estimation à confirmer à la réservation</p>`}
 // prix tout compris estimé d'un résultat (nombre) ou null : forfaits, bagages non précisés ou « à vérifier » = pas d'estimation
 function bgAll(r){if(r.g==='forfaits'||!r.bg)return null;loadBG();const e=bgEst(bgSel(),r.bg);return e&&!e.miss?r.price+e.tot:null}
+/* ---------- points Aéroplan : minimum « dès » du tableau officiel (data/points.json) ; jamais substitué au prix affiché ---------- */
+const PT={d:null,l:false},PTF=new Intl.NumberFormat('fr-CA');
+function loadPT(){if(PT.d||PT.l)return;PT.l=true;fetch('data/points.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{PT.d=j&&Array.isArray(j.na_atl)&&j.ap&&j.ap.YUL?j:{}}).catch(()=>{PT.d={}}).finally(()=>{PT.l=false;if(cur()==='meilleur')render()})}
+const ptVal=()=>{const e=$('#spv'),v=e?+String(e.value).replace(',','.'):0;return v>=.5&&v<=5?v:2};
+// segs : [[compagnie, origine, destination], …] ; seulement Air Canada au départ de Montréal vers l'Europe (zone Atlantique) ; sinon null (on ne devine jamais)
+function ptEst(segs){if(!PT.d||!PT.d.ap||!segs||!segs.length)return null;let tot=0,med=0,near=false;const y=PT.d.ap.YUL;
+  for(const[al,o,d]of segs){if(nrm(al)!=='air canada'||(o!=='YUL')===(d!=='YUL'))return null;const x=o==='YUL'?d:o,p=PT.d.ap[x];if(!p||REGC(x)!=='Europe')return null;
+    const mi=hav(y[0],y[1],p[0],p[1])/1.609344,b=PT.d.na_atl.find(z=>z.max==null||mi<=z.max);if(!b||typeof b.ac!=='number'||!(b.ac>0))return null;tot+=b.ac;med=med==null||typeof b.med!=='number'?null:med+b.med;if(PT.d.na_atl.some(z=>z.max!=null&&Math.abs(mi-z.max)<=100))near=true}
+  return{tot,med,near}}
+function ptLine(r){if(!r.bg||r.g==='forfaits')return'';loadPT();const e=ptEst(r.bg);if(!e)return'';const v=ptVal(),vt=String(v).replace('.',','),val=Math.round(e.tot*v/100),c=Math.round(r.price),
+  dec=c<val?`le comptant (${$$(c)}) coûte moins cher que les points : paie comptant`:`les points valent moins que le billet (${$$(c)}) : ils peuvent valoir la peine si ce tarif minimum est offert à tes dates ; vérifie le prix réel en points`;
+  return`<p class="note">🎯 <b>En points Aéroplan : dès ${esc(PTF.format(e.tot))} points</b> + taxes et frais · à ${esc(vt)} ¢ le point, valeur de ${esc($$(val))} · À ${esc(vt)} ¢ le point, ${dec}.</p>
+  <p class="note">Minimum${e.med?` (médiane des rachats indiquée : ${esc(PTF.format(e.med))} points)`:''} du <a href="${esc(url(PT.d.src))}" target="_blank" rel="noopener">tableau officiel ${esc(PT.d.version||'')}, lu le ${esc(pd(PT.d.lu)?fmtD.format(pd(PT.d.lu)):'?')} ↗</a> (pas garanti) ; frais de partenaire non lus${e.near?' ; distance près d\'un seuil : la bande voisine est possible':''}.</p>`}
 function uCard(r){return`<article class="ur"><div class="uh">${ring(r.t)}<div><h3>${esc(r.title)}</h3><div class="where">${esc([r.kind,r.sub].filter(Boolean).join(' · '))}</div></div><div class="price">${esc($$(r.price))}<small>${esc(r.pn||'par personne')}</small></div></div>
-  <p class="why">${esc(r.why)}</p><p class="note">${r.metaH}</p><p class="note">${r.confH}${r.gf?' '+r.gf:''}</p>${bgLine(r)}
+  <p class="why">${esc(r.why)}</p><p class="note">${r.metaH}</p><p class="note">${r.confH}${r.gf?' '+r.gf:''}</p>${bgLine(r)}${ptLine(r)}
   <p class="note">⏱ ${esc(r.dur)} · ${r.risk.length?'⚠ '+r.risk.map(esc).join(' · '):'✔ aucun risque signalé'}</p>
   ${(r.codes||[]).map(c=>`<p class="note ucode">🏷 Code peut-être applicable : <b>${esc(c.title)}</b>${c.value_text&&c.value_text.length<=24?' · '+esc(c.value_text):''}${url(c.source_url)?` <a href="${esc(url(c.source_url))}" target="_blank" rel="noopener">Conditions ↗</a>`:''}</p>`).join('')}
   <div class="act">${r.links.map(([l,u])=>`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ↗</a>`).join('')}${r.id?`<button class="btn" data-id="${esc(r.id)}">Détails</button>`:''}</div>
@@ -971,6 +985,7 @@ $('#search').addEventListener('submit',e=>{e.preventDefault();const v=id=>$('#'+
   goExplore(p)});
 $('#swhen').addEventListener('change',e=>{$('#sdates').hidden=e.target.value!=='dates'});
 $('#sbag').addEventListener('change',()=>{sSave();if(cur()==='meilleur')render()});
+$('#spv').addEventListener('change',()=>{try{localStorage.setItem('tdi-pv',String(ptVal()))}catch(e){}if(cur()==='meilleur')render()});try{const _v=localStorage.getItem('tdi-pv');if(_v&&+_v>=.5&&+_v<=5&&+_v!==2)$('#spv').value=_v}catch(e){}
 $('#sgauge').addEventListener('click',e=>{const b=e.target.closest('[data-hconn]');if(!b)return;PL.conn=+b.dataset.hconn;savePL();document.querySelectorAll('#sgauge [data-hconn]').forEach(x=>x.setAttribute('aria-checked',String(x===b)))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-eu]');if(b){EU.o=b.dataset.eu;render()}});
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.w){$('#wv-'+e.target.dataset.w).textContent=e.target.value}});

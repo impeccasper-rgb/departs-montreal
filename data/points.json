@@ -1,0 +1,174 @@
+{
+ "maj": "2026-12-06",
+ "avertissement": "Tableau officiel des vols-primes Aéroplan (Air Canada), classe Économie, aller simple, colonne « Starting at » = minimum de points, pas garanti avec toutes les compagnies. Les points « ac » valent pour Air Canada et/ou les partenaires choisis ; « autres » pour les autres partenaires ; « med » = médiane indiquée par le PDF (rachats de janvier 2025 à décembre 2026). Les taxes et frais de tiers s'ajoutent ; les frais de réservation d'un vol partenaire s'ajoutent aussi (montant non lu : null). Estimation seulement, à confirmer sur aircanada.com. Les distances sont à vol d'oiseau, en miles, entre les aéroports.",
+ "version": "2026-11",
+ "src": "https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-en.pdf",
+ "src_actualite": "https://www.aircanada.com/ca/en/aco/home/aeroplan/news/2026-an-update-on-the-aeroplan-flight-reward-chart.html",
+ "lu": "2026-12-06",
+ "copie_du": "2026-12-05",
+ "zones": "Selon la page d'Air Canada : Amérique du Nord = Canada, États-Unis, Mexique et Caraïbes ; Atlantique = Europe, Afrique, Moyen-Orient et Inde ; Pacifique = Asie, Australie et Nouvelle-Zélande.",
+ "frais_partenaire": null,
+ "partenaires": null,
+ "taxes": "Taxes et frais de tiers en sus (montant non précisé sur la page).",
+ "na_atl": [
+  {
+   "max": 4000,
+   "ac": 32500,
+   "med": 43100,
+   "autres": 32500
+  },
+  {
+   "max": 6000,
+   "ac": 42500,
+   "med": 49200,
+   "autres": 42500
+  },
+  {
+   "max": 8000,
+   "ac": 55000,
+   "med": 60600,
+   "autres": 60000
+  },
+  {
+   "max": null,
+   "ac": 70000,
+   "med": 76500,
+   "autres": 75000
+  }
+ ],
+ "na_na": [
+  {
+   "max": 500,
+   "ac": 6000,
+   "med": 13700,
+   "autres": 6000
+  },
+  {
+   "max": 1500,
+   "ac": 10000,
+   "med": 16200,
+   "autres": 10000
+  },
+  {
+   "max": 2750,
+   "ac": 12500,
+   "med": 22000,
+   "autres": 12500
+  },
+  {
+   "max": null,
+   "ac": 17500,
+   "med": 25500,
+   "autres": 22500
+  }
+ ],
+ "na_pac": [
+  {
+   "max": 5000,
+   "ac": 32500,
+   "med": 46800,
+   "autres": 32500
+  },
+  {
+   "max": 7500,
+   "ac": 45000,
+   "med": 56000,
+   "autres": 50000
+  },
+  {
+   "max": 11000,
+   "ac": 50000,
+   "med": 62300,
+   "autres": 65000
+  },
+  {
+   "max": null,
+   "ac": 70000,
+   "med": 75000,
+   "autres": 70000
+  }
+ ],
+ "na_sa": [
+  {
+   "max": 2500,
+   "ac": 20000,
+   "med": 26300,
+   "autres": 20000
+  },
+  {
+   "max": 4500,
+   "ac": 30000,
+   "med": 30000,
+   "autres": 30000
+  },
+  {
+   "max": null,
+   "ac": 40000,
+   "med": 47600,
+   "autres": 40000
+  }
+ ],
+ "ap": {
+  "_note": "[latitude, longitude] de l'aéroport principal, géographie publique ; seuls Montréal et l'Europe sont couverts pour l'instant",
+  "YUL": [
+   45.47,
+   -73.74
+  ],
+  "PAR": [
+   49.01,
+   2.55
+  ],
+  "LON": [
+   51.47,
+   -0.45
+  ],
+  "LIS": [
+   38.78,
+   -9.14
+  ],
+  "MAD": [
+   40.49,
+   -3.57
+  ],
+  "BCN": [
+   41.3,
+   2.08
+  ],
+  "AMS": [
+   52.31,
+   4.76
+  ],
+  "BRU": [
+   50.9,
+   4.48
+  ],
+  "ROM": [
+   41.8,
+   12.25
+  ],
+  "MIL": [
+   45.63,
+   8.72
+  ],
+  "IST": [
+   41.26,
+   28.74
+  ],
+  "DUB": [
+   53.42,
+   -6.27
+  ],
+  "FRA": [
+   50.03,
+   8.57
+  ],
+  "ATH": [
+   37.94,
+   23.94
+  ],
+  "OPO": [
+   41.24,
+   -8.68
+  ]
+ }
+}

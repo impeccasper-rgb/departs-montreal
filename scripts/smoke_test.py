@@ -32,6 +32,21 @@ try:
     print('bagages.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
 except Exception as e:
     print('bagages.json : ÉCHEC', e); ok = False
+# Points Aéroplan : minimums lus sur le tableau officiel (https, daté), bandes croissantes ; jamais de valeur inventée.
+try:
+    pt = json.load(open(os.path.join(ROOT, 'data', 'points.json'), encoding='utf-8'))
+    bad = []
+    if not str(pt['src']).startswith('https://') or not re.match(r'^\d{4}-\d{2}-\d{2}$', str(pt['lu'])):
+        bad.append('src/lu')
+    for z in ('na_atl', 'na_na', 'na_pac', 'na_sa'):
+        mx = [b['max'] for b in pt[z][:-1]]
+        if pt[z][-1]['max'] is not None or mx != sorted(mx) or any(not isinstance(b['ac'], int) or b['ac'] <= 0 for b in pt[z]):
+            bad.append(z)
+    if 'YUL' not in pt['ap'] or any(not isinstance(v, list) or len(v) != 2 for k, v in pt['ap'].items() if not k.startswith('_')):
+        bad.append('ap')
+    print('points.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+except Exception as e:
+    print('points.json : ÉCHEC', e); ok = False
 for s in ('fetch_signals.py', 'build_auto.py', 'alerts.py', 'apply_veille.py', 'fetch_legs.py', 'fetch_live.py', 'gflink.py', 'build_pages.py', 'fetch_packages.py', 'gfdirect.py'):
     r = subprocess.run([sys.executable, '-m', 'py_compile', os.path.join(ROOT, 'scripts', s)], capture_output=True, text=True)
     print(s, ':', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr[:300]); ok &= r.returncode == 0

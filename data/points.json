@@ -7,8 +7,8 @@
  "lu": "2026-12-06",
  "copie_du": "2026-12-05",
  "zones": "Selon la page d'Air Canada : Amérique du Nord = Canada, États-Unis, Mexique et Caraïbes ; Atlantique = Europe, Afrique, Moyen-Orient et Inde ; Pacifique = Asie, Australie et Nouvelle-Zélande.",
- "frais_partenaire": null,
- "partenaires": null,
+ "frais_partenaire": {"montant": 39, "devise": "CAD", "par": "billet", "citation": "For Flight Reward reservations which include travel on a flight operated by an airline other than Air Canada, the Air Canada Express brand, Air Canada Rouge, or on a bus service operated by Landline, a $39 CAD partner booking fee will apply, per ticket.", "src": "https://www.aircanada.com/ca/en/aco/home/aeroplan/legal/aeroplan-flight-reward-policy.html", "lu": "2026-12-06", "note": "Réservation en ligne gratuite ; par le centre de contact Aéroplan, 30 $ CA non remboursables (la page ne dit pas si les deux s'additionnent)."},
+ "partenaires": {"nommes": ["United", "Emirates", "flydubai", "Etihad", "Canadian North", "Calm Air", "PAL (Provincial Airlines)"], "complete": false, "src": "https://www.aircanada.com/ca/en/aco/home/aeroplan/news/new-air-canada-and-select-partners-reward-chart.html", "lu": "2026-12-06", "note": "Seuls les partenaires nommés par cette page comme inclus au tableau « Air Canada et partenaires choisis » (en vigueur le 25 mars 2025) ; le tableau fixe des autres partenaires et leur liste complète ne sont pas sur les pages lues, donc aucune estimation en points pour ces compagnies."},
  "taxes": "Taxes et frais de tiers en sus (montant non précisé sur la page).",
  "na_atl": [
   {

@@ -47,6 +47,10 @@ try:
     # chaque code de zone a ses coordonnées et une zone connue (na, atl, pac, sa)
     if any(z not in ('na', 'atl', 'pac', 'sa') or c not in pt['ap'] for c, z in pt['zn'].items()):
         bad.append('zn')
+    # frais de partenaire : montant lu sur la politique officielle (https, daté) ou null
+    fp = pt.get('frais_partenaire')
+    if fp is not None and (not isinstance(fp.get('montant'), (int, float)) or fp['montant'] <= 0 or fp.get('devise') != 'CAD' or not str(fp.get('src', '')).startswith('https://') or not re.match(r'^\d{4}-\d{2}-\d{2}$', str(fp.get('lu', '')))):
+        bad.append('frais_partenaire')
     print('points.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
 except Exception as e:
     print('points.json : ÉCHEC', e); ok = False

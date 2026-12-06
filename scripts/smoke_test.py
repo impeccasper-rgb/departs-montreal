@@ -42,8 +42,11 @@ try:
         mx = [b['max'] for b in pt[z][:-1]]
         if pt[z][-1]['max'] is not None or mx != sorted(mx) or any(not isinstance(b['ac'], int) or b['ac'] <= 0 for b in pt[z]):
             bad.append(z)
-    if 'YUL' not in pt['ap'] or any(not isinstance(v, list) or len(v) != 2 for k, v in pt['ap'].items() if not k.startswith('_')):
+    if 'YUL' not in pt['ap'] or any(not isinstance(v, list) or len(v) != 2 or not (-90 <= v[0] <= 90 and -180 <= v[1] <= 180) for k, v in pt['ap'].items() if not k.startswith('_')):
         bad.append('ap')
+    # chaque code de zone a ses coordonnées et une zone connue (na, atl, pac, sa)
+    if any(z not in ('na', 'atl', 'pac', 'sa') or c not in pt['ap'] for c, z in pt['zn'].items()):
+        bad.append('zn')
     print('points.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
 except Exception as e:
     print('points.json : ÉCHEC', e); ok = False

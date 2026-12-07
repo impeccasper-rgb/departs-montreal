@@ -158,6 +158,19 @@ except Exception as ex:
 # Données personnelles : le dépôt est PUBLIC. Motifs génériques ici (courriels, numéros de téléphone) ; les termes
 # privés propres au voyageur ne sont JAMAIS écrits dans le dépôt : ils arrivent par la variable PRIVATE_TERMS.
 try:
+    # un titre de vol ne doit pas afficher un prix différent de price_cad (prix périmé resté dans le titre après revérification)
+    _pj = json.load(open(os.path.join(ROOT, 'data', 'public.json'), encoding='utf-8'))
+    _bad = []
+    for _d in _pj.get('deals', []):
+        if _d.get('category') != 'vol' or not _d.get('price_cad'):
+            continue
+        _vals = [int(re.sub(r'\D', '', _m.group(1))) for _m in re.finditer(r'(\d{1,3}(?:[\s  ]\d{3})*|\d+)\s*\$', _d.get('title') or '')]
+        if _vals and not any(abs(_v - _d['price_cad']) / _d['price_cad'] <= 0.015 for _v in _vals):
+            _bad.append(_d.get('id'))     # aucun prix du titre ne correspond à price_cad
+    print('titres sans prix périmé :', 'OK' if not _bad else 'ÉCHEC ' + ', '.join(_bad[:5])); ok &= not _bad
+except Exception as ex:
+    print('titres sans prix périmé : ÉCHEC', ex); ok = False
+try:
     import re as _re
     pats = [_re.compile(r"[\w.+-]+@[\w-]+\.[a-z]{2,}", _re.I), _re.compile(r"\b\d{3}[-. ]\d{3}[-. ]\d{4}\b")]
     if os.environ.get('PRIVATE_TERMS'):

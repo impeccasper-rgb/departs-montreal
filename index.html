@@ -248,6 +248,7 @@ input[type=range]{width:100%;accent-color:var(--coral)}
           <label><span>Nuits à l'arrêt</span><select id="sstay"><option value="0">Juste une correspondance</option><option value="2">2 nuits</option><option value="3">3 nuits</option><option value="4">4 nuits</option><option value="5">5 nuits</option><option value="7">7 nuits</option></select></label>
           <label><span>Nuits sur place min.</span><input id="snmin" type="number" min="0" max="60" inputmode="numeric" placeholder="libre"></label>
           <label><span>Nuits sur place max.</span><input id="snmax" type="number" min="0" max="60" inputmode="numeric" placeholder="libre"></label>
+          <label><span>Destinations (« n'importe où »)</span><select id="snona"><option value="">Partout, Canada et États-Unis compris</option><option value="1">Sans Canada ni États-Unis</option></select></label>
           <label><span>Bagages (prix tout compris estimé)</span><select id="sbag"><option value="">Pas précisé</option><option value="0">Cabine seulement</option><option value="1">1 bagage enregistré</option><option value="2">2 bagages enregistrés</option></select></label>
           <label><span>Valeur d'un point Aéroplan (¢)</span><input id="spv" type="number" min="0.5" max="5" step="0.1" inputmode="decimal" placeholder="2"></label>
         </div>
@@ -420,7 +421,7 @@ let CMP=[];try{CMP=JSON.parse(localStorage.getItem('tdi-c')||'[]')}catch(e){}
 const saveX=()=>{try{localStorage.setItem('tdi-x',JSON.stringify(X));localStorage.setItem('tdi-c',JSON.stringify(CMP))}catch(e){}};
 const origOk=(d,list)=>{const o=d.origin||'YUL';const g=['JFK','EWR','LGA','NYC'].includes(o)?'NYC':o==='YTZ'?'YYZ':o;return list.includes(g)};
 function explore(){return S.deals.filter(d=>live(d)&&isTrip(d)).filter(d=>{if(!origOk(d,X.orig))return false;if(!(MODET[X.mode]||MODET.vols).includes(d.category))return false;
-  if(X.reg.length&&!X.reg.includes(d.region))return false;if(X.q&&![d.destination_city,d.country,d.destination,d.hotel,d.airline].join(' ').toLowerCase().includes(X.q.toLowerCase()))return false;
+  if(X.reg.length&&!X.reg.includes(d.region))return false;if(X.nona&&d.region==='Amérique du Nord')return false;if(X.q&&![d.destination_city,d.country,d.destination,d.hotel,d.airline].join(' ').toLowerCase().includes(X.q.toLowerCase()))return false;
   const[a,b]=span(d);if(X.from||X.to){if(!a)return false;const f=pd(X.from)||new Date(1970,0,1),t=pd(X.to)||new Date(2100,0,1);if(dk(d)==='itinéraire'){if(a<f||b>t)return false}else{const need=(nightsOf(d)||(X.nmin!==''?+X.nmin:3))*864e5;if(Math.min(+(b||a),+t)-Math.max(+a,+f)<need)return false}}
   if(X.wins&&d._s.best<2)return false;const n=nightsOf(d);if(X.nmin!==''&&(n==null||n<+X.nmin))return false;if(X.nmax!==''&&(n==null||n>+X.nmax))return false;
   if(X.budget!==''&&d._s.tot>+X.budget)return false;if(X.stops!=='any'&&!pkg(d)&&(d.stops==null||+d.stops>+X.stops))return false;
@@ -478,15 +479,15 @@ function syncSearch(){const eu=$('#sorig-eu');if(eu&&!eu.children.length)eu.inne
 /* ---------- moteur unique, étape 3 : le formulaire se souvient de la dernière recherche (dans ce navigateur seulement) ---------- */
 const SK='tdi-s',SM=['tout','vols','forfaits','croisieres'];let sDone=false;
 const sOk=s=>s&&typeof s==='object'&&!Array.isArray(s)?s:null;
-const sVals=()=>{const g=id=>{const e=$('#'+id);return e?String(e.value||''):''};return{m:QM,o:g('sorig'),q:g('sq').trim().slice(0,80),w:g('swhen'),f:g('sfrom'),t:g('sto'),b:g('sbud'),s:g('sstop'),n:g('sstay'),a:g('snmin'),z:g('snmax'),g:g('sbag')}};
+const sVals=()=>{const g=id=>{const e=$('#'+id);return e?String(e.value||''):''};return{m:QM,o:g('sorig'),q:g('sq').trim().slice(0,80),w:g('swhen'),f:g('sfrom'),t:g('sto'),b:g('sbud'),s:g('sstop'),n:g('sstay'),a:g('snmin'),z:g('snmax'),g:g('sbag'),x:g('snona')}};
 function sFill(s){s=sOk(s);if(!s)return;const set=(id,v,sel)=>{const e=$('#'+id);if(!e||v==null)return;v=String(v);if(sel){if([...e.options].some(o=>o.value===v))e.value=v}else e.value=v},nb=v=>String(v==null?'':v).replace(/\D/g,'').slice(0,6),dt=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
-  if(SM.includes(s.m))QM=s.m;set('sorig',s.o,1);set('sq',String(s.q||'').slice(0,80));set('swhen',s.w,1);set('sfrom',dt(s.f));set('sto',dt(s.t));set('sbud',nb(s.b));set('sstop',s.s,1);set('sstay',s.n,1);set('snmin',nb(s.a));set('snmax',nb(s.z));set('sbag',s.g,1);
-  $('#sdates').hidden=$('#swhen').value!=='dates';if(s.s||s.a||s.z||s.g||(s.n&&s.n!=='0'))$('#search .sopt').open=true}
+  if(SM.includes(s.m))QM=s.m;set('sorig',s.o,1);set('sq',String(s.q||'').slice(0,80));set('swhen',s.w,1);set('sfrom',dt(s.f));set('sto',dt(s.t));set('sbud',nb(s.b));set('sstop',s.s,1);set('sstay',s.n,1);set('snmin',nb(s.a));set('snmax',nb(s.z));set('sbag',s.g,1);set('snona',s.x,1);
+  $('#sdates').hidden=$('#swhen').value!=='dates';if(s.s||s.a||s.z||s.g||s.x||(s.n&&s.n!=='0'))$('#search .sopt').open=true}
 function sSum(s){const ot=(id,v)=>{const e=$('#'+id),o=e&&[...e.options].find(o=>o.value===v);return o?o.textContent:''},fd=x=>pd(x)?fmtD.format(pd(x)):'…',P=[];
   if(s.m&&s.m!=='tout'){const b=document.querySelector('#search [data-mode="'+s.m+'"]');if(b)P.push(b.textContent)}
   if(s.o&&s.o!=='all')P.push('départ '+ot('sorig',s.o).replace(/^Montréal seulement$/,'Montréal'));
   P.push('vers '+(s.q||'n\'importe où'));P.push(s.w==='dates'?'du '+fd(s.f)+' au '+fd(s.t):(ot('swhen',s.w)||'Flexible').replace(/ \(.*\)$/,'').toLowerCase());
-  if(s.b)P.push('≤ '+$$(+s.b));if(s.s)P.push('arrêt : '+ot('sstop',s.s));if(s.g)P.push(ot('sbag',s.g).toLowerCase());return P.join(' · ')}
+  if(s.b)P.push('≤ '+$$(+s.b));if(s.s)P.push('arrêt : '+ot('sstop',s.s));if(s.g)P.push(ot('sbag',s.g).toLowerCase());if(s.x)P.push('sans Canada ni États-Unis');return P.join(' · ')}
 function sRel(){const el=$('#srel'),s=sOk(LS(SK));if(!el)return;el.hidden=!s;el.innerHTML=s?`<button type="button" class="btn" id="srerun">↻ Relancer ma recherche</button> <span class="note">${esc(sSum(s))}</span> <button type="button" class="btn" id="sforget" aria-label="Oublier ma dernière recherche">Oublier</button>`:''}
 const sSave=()=>{LS(SK,sVals());sRel()};
 function sInit(){if(sDone)return;sDone=true;sFill(LS(SK));sRel()}
@@ -494,10 +495,12 @@ document.addEventListener('click',e=>{if(e.target.id==='srerun'){const s=sOk(LS(
   else if(e.target.id==='sforget'){try{localStorage.removeItem(SK)}catch(_){}sRel()}});
 function goExplore(p){X=Object.assign({},X,{limit:30},p);saveX();const hs=X.mode==='vols'?'#explorer':'#tout-inclus';if(location.hash===hs){render();scrollTo({top:$('nav.tabs').offsetTop,behavior:'instant'})}else location.hash=hs}
 /* ---------- moteur unique, étape 2 : une seule liste classée (offres, forfaits, billets du marché, combinaisons du planificateur, codes) ---------- */
-const UQ={go:false,q:'',reg:[],budget:'',from:'',to:'',wins:false,nmin:'',nmax:'',orig:X0.orig.slice(),nosep:false},UC={k:'',res:null,busy:false};let UT='tout',QM='tout';
+const UQ={go:false,q:'',reg:[],budget:'',from:'',to:'',wins:false,nmin:'',nmax:'',orig:X0.orig.slice(),nosep:false,nona:false},UC={k:'',res:null,busy:false};let UT='tout',QM='tout';
 const UTY=[['tout','Tout'],['vols','Billets'],['forfaits','Forfaits et croisières'],['combos','Combinaisons']];let USORT='note',UBF=false;
-const uKey=()=>JSON.stringify([UQ.q,UQ.reg,UQ.budget,UQ.from,UQ.to,UQ.nmin,UQ.nmax,UQ.nosep,+PL.conn]);
+const uKey=()=>JSON.stringify([UQ.q,UQ.reg,UQ.budget,UQ.from,UQ.to,UQ.nmin,UQ.nmax,UQ.nosep,UQ.nona,+PL.conn]);
 const uScoped=()=>!!(UQ.q||UQ.reg.length);
+const uNoNA=()=>UQ.nona&&!uScoped();/* « sans Canada ni États-Unis » : seulement quand aucune destination n'est tapée */
+const NAC='YYZ YVR YYC YEG YOW YHZ YWG YQB YXE YYJ YLW LAX SFO LAS MCO MIA FLL JFK EWR LGA BOS ORD ATL DFW IAH SEA DEN PHX SAN TPA IAD DCA PHL DTW MSP CLT BWI HNL SLC PDX AUS MSY BNA STL RDU SJC OAK SMF MCI CLE PIT CVG IND MKE BUF ALB BDL PVD PWM BTV PBI RSW JAX CHS SAV ANC OGG KOA LIH'.split(' ');
 const uPid=()=>UQ.reg.length?(RMAP[nrm(UQ.reg[0])]||''):placeId(UQ.q);
 // codes promo non expirés dont le titre ou la source nomme la compagnie du résultat (heuristique : à vérifier dans les conditions)
 const codesFor=t=>{const ps=[...new Set(String(t||'').replace(/\([^)]*(?:\)|$)/g,',').split(/\s*(?:,|\/|\+|&| et )\s*/).map(nrm).map(p=>p.replace(/^vols?\s+/,'')).filter(p=>p.length>=4))];if(!ps.length)return[];return S.levers.filter(x=>x.kind==='code'&&(!pt(x.expires_at)||pt(x.expires_at)>now)&&ps.some(p=>nrm((x.title||'')+' '+(x.source_name||'')).includes(p))).slice(0,2)};
@@ -511,8 +514,8 @@ function uDeal(d){const sc=d._s,nt=nightsOf(d),dm=durMin(d),pk=pkg(d),pct=Math.r
     pn:[sc.ex?'frais connus inclus':'',d.price_basis||''].filter(Boolean).join(' · '),metaH:`${dates(d)}${nt?' · '+esc(nt)+' nuits':''}${d.airline?' · '+esc(d.airline):''}${d.hotel?' · '+esc(d.hotel):''}`,
     why,confH:tierTag(d,sc),gf:gfAlt(d),dur:[dm?'vol de '+hm(dm):'',pk&&nt?nt+' nuits':''].filter(Boolean).join(' · ')||'durée à confirmer',risk,links:lk,codes:codesFor([d.airline,pk?String(d.source_name||'').split(/\s[–-]\s/)[0]:''].filter(Boolean).join(','))}}
 // billets aller-retour du cache tp_latest (prix du marché), sans doublon avec une offre de même destination et même départ
-function uRt(){const o=[];if(!PS.rt)return o;const pid=uPid();if(uScoped()&&!pid)return o;const D=pid?PLACE[pid].c:null,mn=Math.max(1,UQ.nmin!==''?+UQ.nmin:1),mx=UQ.nmax!==''?+UQ.nmax:999,have=new Set(S.deals.filter(d=>d.category==='vol').map(d=>d.destination+'|'+d.date_start));
-  for(const x of PS.rt){const[O,H]=String(x.route||'').split('-'),c=+x.price_cad,a=pd(x.depart),b=pd(x.retour);if(O!=='YUL'||!H||!(c>0)||!a||!b||(D&&!D.includes(H))||have.has(H+'|'+x.depart))continue;
+function uRt(){const o=[];if(!PS.rt)return o;const pid=uPid();if(uScoped()&&!pid)return o;const D=pid?PLACE[pid].c:null,mn=Math.max(1,UQ.nmin!==''?+UQ.nmin:1),mx=UQ.nmax!==''?+UQ.nmax:999,have=new Set(S.deals.filter(d=>d.category==='vol').map(d=>d.destination+'|'+d.date_start)),na=uNoNA()?new Set([...NAC,...S.deals.filter(d=>d.region==='Amérique du Nord').map(d=>d.destination)]):null;
+  for(const x of PS.rt){const[O,H]=String(x.route||'').split('-'),c=+x.price_cad,a=pd(x.depart),b=pd(x.retour);if(O!=='YUL'||!H||!(c>0)||!a||!b||(D&&!D.includes(H))||(na&&na.has(H))||have.has(H+'|'+x.depart))continue;
     if((UQ.from&&x.depart<UQ.from)||(UQ.to&&x.retour>UQ.to)||(UQ.budget!==''&&c>+UQ.budget))continue;const n=Math.round((b-a)/864e5);if(!(n>=mn)||n>mx)continue;
     const al=(PS.legs&&PS.legs.al&&PS.legs.al[x.airline])||x.airline||'',st=x.stops==null?'escales inconnues':+x.stops===0?'direct':x.stops+' escale'+(+x.stops>1?'s':'');
     o.push({g:'vols',kind:'Billet aller-retour',C:.55,price:c,bg:[[al,'YUL',H],[al,H,'YUL']],dc:H,title:pname(H),sub:'départ Montréal',pn:'par personne, aller-retour',metaH:`${esc(fmtW.format(a))} → ${esc(fmtW.format(b))} · ${n} nuits${al?' · '+esc(al):''} · ${esc(st)}`,
@@ -537,7 +540,7 @@ function uCombos1(R,p,n){if(!R||R.err||!R.res||!PS.legs)return[];const LG=PS.leg
       detH:`<ul class="udl">${it.legs.map((l,k)=>{const u=U[k];return`<li>${esc(fmtW.format(u.dt))} · <b>${esc(u.oa)} → ${esc(u.da)}</b> · ${esc(LG.al[l.e[2]]||l.e[2]||'—')} · ${esc($$(l.e[1]))} · <a href="${esc(u.gf)}" target="_blank" rel="noopener">Google Flights ↗</a> · <a href="${esc(u.av)}" target="_blank" rel="noopener">Aviasales ↗</a></li>`}).join('')}</ul>`}})}
 const uCombos=(L,n)=>(L||[]).flatMap(({p,R})=>uCombos1(R,p,n));
 function uAll(){const sv=X,seen=new Set();let out=[];
-  try{X=Object.assign({},X0,{q:UQ.q,reg:UQ.reg,budget:UQ.budget,wins:UQ.wins,from:UQ.from,to:UQ.to,nmin:UQ.nmin,nmax:UQ.nmax,orig:UQ.orig,nosep:UQ.nosep});
+  try{X=Object.assign({},X0,{q:UQ.q,reg:UQ.reg.includes('Asie')?[...UQ.reg,'Moyen-Orient']:UQ.reg,/* Dubaï et le Golfe comptent dans « Asie » */budget:UQ.budget,wins:UQ.wins,from:UQ.from,to:UQ.to,nmin:UQ.nmin,nmax:UQ.nmax,orig:UQ.orig,nosep:UQ.nosep,nona:uNoNA()});
     for(const m of['vols','forfaits','croisieres']){X.mode=m;for(const d of explore())if(!seen.has(d.id)){seen.add(d.id);out.push(uDeal(d))}}}finally{X=sv}
   const nD=out.length,rt=uRt(),any=uPid()||uScoped()?[]:uAnyPids(out.concat(rt)),R=uPlanRes(any),cb=uCombos(R,uPid()?3:1);out=out.concat(rt,cb);
   // offres : leur propre note d'aubaine. Billets du marché et combinaisons : économie comparée à la médiane des billets de la même destination, confiance plafonnée, jamais « exceptionnel »
@@ -608,7 +611,7 @@ function meilleurView(){const top='<section class="sec"><h2>Mon meilleur voyage<
   if(tc)base=base.map((r,i)=>[r,bgAll(r),i]).sort((a,b)=>a[1]==null&&b[1]==null?a[2]-b[2]:a[1]==null?1:b[1]==null?-1:a[1]-b[1]||a[2]-b[2]).map(x=>x[0]);
   const list=base.slice(0,40);
   const chips=UTY.map(([k,l])=>`<button type="button" class="chip" data-ut="${k}" aria-pressed="${k===UT}">${esc(l)} (${k==='tout'?out.length:out.filter(r=>r.g===k).length})</button>`).join('');
-  const rec=`Vers <b>${esc(UQ.reg[0]||UQ.q||'n\'importe où')}</b>${UQ.from||UQ.to?` · du ${esc(fd(UQ.from))} au ${esc(fd(UQ.to))}`:' · dates flexibles'}${UQ.budget!==''?` · budget ${esc($$(+UQ.budget))}`:''}${UQ.nosep?' · sans billets séparés':''}`;
+  const rec=`Vers <b>${esc(UQ.reg[0]||UQ.q||'n\'importe où')}</b>${UQ.from||UQ.to?` · du ${esc(fd(UQ.from))} au ${esc(fd(UQ.to))}`:' · dates flexibles'}${UQ.budget!==''?` · budget ${esc($$(+UQ.budget))}`:''}${UQ.nosep?' · sans billets séparés':''}${uNoNA()?' · sans Canada ni États-Unis':''}`;
   const busy=(pid||!uScoped())&&(PS.loading||(PS.legs&&UC.want&&UC.k!==UC.want)),nopl=!pid&&uScoped()?'Pour cette destination, les billets du marché et les combinaisons du planificateur demandent un pays, une ville ou une grande région de la liste.':PS.err&&!PS.legs?'Les combinaisons du planificateur ne sont pas disponibles pour le moment.':!pid?(A.nCb?'Sans destination précise : une combinaison du planificateur vers chacune des destinations les moins chères trouvées (trois au plus).':'Sans destination précise, aucune destination assez bon marché n\'est connue du planificateur : pas de combinaison.'):'';
   return top+`<p class="lead">${rec}</p><div class="chips" role="group" aria-label="Type de résultat">${chips}</div>${bag===''?'<p class="note">Pour trier par prix tout compris, précise tes bagages dans les Options du formulaire.</p>':`<div class="chips" role="group" aria-label="Tri des résultats" style="margin-top:8px">${[['note','Trier : note d\'aubaine'],['tc','Trier : prix tout compris estimé']].map(([k,l])=>`<button type="button" class="chip" data-us="${k}" aria-pressed="${k===USORT}">${esc(l)}</button>`).join('')}${bud!=null?`<button type="button" class="chip" data-ubf="1" aria-pressed="${UBF}">Tout compris sous mon budget</button>`:''}</div>${tc||nHid?`<p class="note">${tc?'Triés par prix affiché + frais de bagages lus sur les pages officielles (estimation).':''}${nUnk?` ${nUnk} sans estimation (forfaits ou bagages à vérifier) ${tc?'à la fin, dans l\'ordre de la note d\'aubaine':'dans la liste'}.`:''}${nHid?` ${nHid} masqué${nHid>1?'s':''} : tout compris estimé au-dessus de ${esc($$(bud))}.`:''}</p>`:''}`}
   <p class="note">${out.length} résultat${out.length>1?'s':''} classé${out.length>1?'s':''} : ${A.nD} offre${A.nD>1?'s':''} et forfait${A.nD>1?'s':''}, ${A.nRt} billet${A.nRt>1?'s':''} du marché, ${A.nCb} combinaison${A.nCb>1?'s':''} du planificateur${list.length<base.length?` · les ${list.length} ${tc?'moins chers':'meilleurs'} affichés`:''}.${busy?' Calcul des combinaisons du planificateur en cours…':''}${nopl?' '+esc(nopl):''}</p>
@@ -996,7 +999,7 @@ $('#search').addEventListener('submit',e=>{e.preventDefault();const v=id=>$('#'+
     let n=0;const run=()=>{if(PS.legs&&$('#pres')&&cur()==='circuit')prun();else if(!PS.err&&++n<80)setTimeout(run,250)};setTimeout(run,300);return}
   if(QM==='tout'){const rg0=REG.find(r=>nrm(r)===nrm(txt));let f2=from,t2=to;
     if(w==='wins'){const ws=wins().filter(x=>x.active!==false&&pd(x.end)&&pd(x.end)>=today&&pd(x.start));if(ws.length){f2=ws.map(x=>x.start).sort()[0];t2=ws.map(x=>x.end).sort().pop();if(f2<iso(today))f2=iso(today)}}
-    Object.assign(UQ,{go:true,q:rg0?'':txt.replace(/\s*\(.*\)/,''),reg:rg0?[rg0]:[],budget:v('sbud'),from:f2,to:t2,wins:w==='wins',nmin,nmax,orig:v('sorig')==='yul'?['YUL','YHU']:X0.orig.slice(),nosep:conn>=240||conn===-1});UC.k='';UT='tout';go('#meilleur');setTimeout(()=>scrollTo({top:$('nav.tabs').offsetTop,behavior:'instant'}),80);return}
+    Object.assign(UQ,{go:true,q:rg0?'':txt.replace(/\s*\(.*\)/,''),reg:rg0?[rg0]:[],budget:v('sbud'),from:f2,to:t2,wins:w==='wins',nmin,nmax,orig:v('sorig')==='yul'?['YUL','YHU']:X0.orig.slice(),nosep:conn>=240||conn===-1,nona:v('snona')==='1'});UC.k='';UT='tout';go('#meilleur');setTimeout(()=>scrollTo({top:$('nav.tabs').offsetTop,behavior:'instant'}),80);return}
   const p={mode:QM,orig:v('sorig')==='yul'?['YUL','YHU']:X0.orig.slice(),reg:[],q:'',budget:v('sbud'),wins:w==='wins',from,to,nmin,nmax,nosep:conn>=240||conn===-1};
   const rg=REG.find(r=>nrm(r)===nrm(txt));if(rg)p.reg=[rg];else p.q=txt.replace(/\s*\(.*\)/,'');if(p.budget!=='')p.sort='price';
   goExplore(p)});

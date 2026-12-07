@@ -97,6 +97,40 @@ LONGHAUL = ('DXB AUH DOH MCT AMM CAI IST TLV BKK HKT CNX MNL CEB KUL PEN SIN CGK
             'PEK SHA DEL BOM GOI CMB MLE KTM NBO DAR ZNZ JNB CPT RAK CMN ACC DSS ADD MRU SEZ SYD MEL AKL PPT LIM CUZ BOG '
             'MDE GIG SAO EZE SCL UIO').split()
 
+SONDE_PRIO = 'DXB MNL KUL BKK TYO DPS SIN HKG SEL TPE SGN HAN DEL DOH IST CAI NBO JNB SYD AKL'.split()    # destinations citées par l'utilisateur d'abord
+
+
+def sonde_dates(k, i):
+    """Dates d'un aller-retour type pour la k-ième sonde de la destination n° i : départ un mardi ou un mercredi dans 2 à 6 mois,
+    10 ou 17 nuits ; la rotation fait que deux sondes d'une même destination ne tombent jamais sur les mêmes dates."""
+    base = NOW.date() + datetime.timedelta(days=60 + 7 * ((k * 5 + i * 3) % 17))
+    d0 = base + datetime.timedelta(days=(1 - base.weekday()) % 7 + (k // 2) % 2)      # mardi, puis mercredi un tour sur deux
+    n = (10, 17)[k % 2]
+    return d0.isoformat(), (d0 + datetime.timedelta(days=n)).isoformat(), n
+
+
+def sonde_candidates(sd, n):
+    """Sondage actif du long-courrier : n destinations de LONGHAUL sans sonde de moins de 48 h (jamais sondées d'abord, puis les plus
+    anciennes ; celles que l'utilisateur a nommées passent en premier). Une destination qui n'a rien donné n'est redemandée qu'après 6 h
+    (48 h après 3 échecs de suite), pour ne pas gaspiller le budget sur une page que Google ne calcule pas."""
+    fresh = (NOW - datetime.timedelta(hours=48)).isoformat()
+    last = {}
+    for x in sd.get('items', []):
+        last[x['destination']] = max(x.get('vu', ''), last.get(x['destination'], ''))
+    tries = sd.setdefault('essais', {})
+    def waited(d):
+        e = tries.get(d, {})
+        return e.get('t', '') < (NOW - datetime.timedelta(hours=6 if e.get('ko', 0) < 3 else 48)).isoformat()
+    stale = sorted((d for d in LONGHAUL if last.get(d, '') < fresh and waited(d)),
+                   key=lambda d: (last.get(d, ''), SONDE_PRIO.index(d) if d in SONDE_PRIO else 99))
+    out = []
+    for d in stale[:n]:
+        d0, d1, nn = sonde_dates(tries.get(d, {}).get('n', 0), LONGHAUL.index(d))
+        out.append({'id': f'sonde-yul-{d.lower()}-{d0}-{d1}', 'kind': 'sonde', 'origin': 'YUL', 'destination': d,
+                    'date_start': d0, 'date_end': d1, 'nights': nn, 'price_cad': 0})
+    return out
+
+
 
 def travelpayouts():
     tok = os.environ.get('TRAVELPAYOUTS_TOKEN')
@@ -352,10 +386,11 @@ def annotate_rt():
     return f'{n} billet(s) aller-retour avec vérification Google Flights'
 
 
-def build_queue(ins, budget, eu=False):
+def build_queue(ins, budget, eu=False, sd=None):
     """File des vérifications Google Flights : une sur deux pour les billets aller-retour du planificateur
     (rt_candidates), une sur deux pour les offres automatiques les plus prometteuses ; rien de revérifié avant 72 h.
-    eu=True (lecture directe seulement) : une vérification sur quatre est un aller simple « anomalie » au départ de l'Europe (europe.json)."""
+    eu=True (lecture directe seulement) : une vérification sur quatre est un aller simple « anomalie » au départ de l'Europe (europe.json).
+    sd (lecture directe seulement) : état de sondes.json ; une recherche sur deux est une sonde long-courrier (sonde_candidates)."""
     items = ins['items']
     old = (NOW - datetime.timedelta(hours=48)).isoformat()      # même fraîcheur que build_auto (FRESH_H) et annotate_rt
     soon = (NOW + datetime.timedelta(days=3)).strftime('%Y-%m-%d')
@@ -369,8 +404,9 @@ def build_queue(ins, budget, eu=False):
     autoc = sorted(cands, key=prio)
     rtc = [c for c in rt_candidates() if c['id'] not in pend and items.get(c['id'], {}).get('checked', '') < old]
     euc = eu_candidates(items, pend, old)[:budget // 4] if eu else []
+    soc = sonde_candidates(sd, budget // 2) if sd is not None else []
     queue, seen, turn = [], set(), ins.get('turn', 'rt')
-    while len(queue) < budget - len(euc) and (autoc or rtc):
+    while len(queue) < budget - len(euc) - len(soc) and (autoc or rtc):
         src = rtc if (turn == 'rt' and rtc) or not autoc else autoc
         d = src.pop(0)
         turn = 'auto' if src is rtc else 'rt'
@@ -378,6 +414,8 @@ def build_queue(ins, budget, eu=False):
             seen.add(d['id'])
             queue.append(d)
     ins['turn'] = turn
+    for j, c in enumerate(soc):
+        queue.insert(min(1 + 2 * j, len(queue)), c)         # une sur deux, répartie dans la file
     for j, c in enumerate(euc):
         queue.insert(min(3 + 4 * j, len(queue)), c)         # une sur quatre, répartie dans la file
     return queue
@@ -411,14 +449,17 @@ def direct():
     budget = min(int(os.environ.get('GF_PER_RUN', st['level'])), cap - st['used_day'])
     if budget <= 0:
         return 'plafond du jour atteint'
+    sd = load('sondes.json', {})
+    if not isinstance(sd.get('items'), list):
+        sd['items'] = []
     items = ins['items']
     for k in [k for k, v in items.items() if v.get('src') == 'google-direct' and v.get('none')]:
         del items[k]                                       # fiches « aucun vol » écrites par la première version : non fiables
     vk = {k: v for k, v in st.get('vk', {}).items() if v['t'] >= (NOW - datetime.timedelta(hours=72)).isoformat()}
     st['vk'] = vk
     skip = {k for k, v in vk.items() if v['t'] >= (NOW - datetime.timedelta(hours=24 if v['n'] < 2 else 72)).isoformat()}
-    queue = [d for d in build_queue(ins, budget + len(skip), eu=True) if d['id'] not in skip][:budget]
-    done = nrt = neu = 0
+    queue = [d for d in build_queue(ins, budget + len(skip), eu=True, sd=sd) if d['id'] not in skip][:budget]
+    done = nrt = neu = nso = 0
 
     def ask(legs):
         st['used_day'] += 1                                # chaque requête HTTP compte, nouvel essai compris
@@ -430,6 +471,9 @@ def direct():
         if i:
             time.sleep(8)
         dest = d['destination']
+        if d.get('kind') == 'sonde':
+            e = sd.setdefault('essais', {}).setdefault(dest, {'n': 0, 'ko': 0})
+            e['n'], e['t'] = e.get('n', 0) + 1, NOW.isoformat()
         try:
             legs = [(d['date_start'], d['origin'], dest)] if d.get('kind') == 'eu' else [(d['date_start'], 'YUL', dest), (d['date_end'], dest, 'YUL')]
             fl = ask(legs)
@@ -458,11 +502,22 @@ def direct():
             vk = st.setdefault('vk', {})
             n = (vk.get(d['id'], {}).get('n', 0) + 1) if vk.get(d['id']) else 1
             vk[d['id']] = {'t': NOW.isoformat(), 'n': n}   # recherche vide : pas redemandée avant 24 h (72 h après 2 vides)
+            if d.get('kind') == 'sonde':
+                sd['essais'][dest]['ko'] = sd['essais'][dest].get('ko', 0) + 1
             continue
         done += 1
         nrt += d.get('kind') == 'rt'
         neu += d.get('kind') == 'eu'
         b = fl[0]
+        if d.get('kind') == 'sonde':
+            if 200 <= b['prix'] <= 9000:                # aller-retour long-courrier : hors de cette fourchette, la lecture est douteuse
+                sd['items'].append({'id': d['id'], 'destination': dest, 'date_start': d['date_start'], 'date_end': d['date_end'], 'nights': d['nights'],
+                                    'prix': round(b['prix']), 'cie': (b['cies'] or [None])[0], 'escales': b['escales'], 'via': b['via'][:4], 'duree_min': b['duree_min'], 'vu': NOW.isoformat()})
+                sd['essais'][dest]['ko'] = 0
+                nso += 1
+            else:
+                sd['essais'][dest]['ko'] = sd['essais'][dest].get('ko', 0) + 1
+            continue
         items[d['id']] = {'checked': NOW.isoformat(), 'src': 'google-direct', 'cache_price': d['price_cad'], 'gf_min': b['prix'], 'n': len(fl),
                           'airline': (b['cies'] or [None])[0], 'stops': b['escales'], 'via': b['via'][:4], 'dur': b['duree_min'],
                           'kind': d.get('kind', 'auto')}
@@ -470,7 +525,15 @@ def direct():
     ins['items'] = {k: v for k, v in items.items() if v.get('checked', '') >= cut}
     ins['updated'] = NOW.isoformat()
     save('insights.json', ins)
-    msg = f"palier {st['level']} : {done} fiche(s) écrite(s) par lecture directe de Google Flights sur {len(queue)} recherche(s), dont {nrt} billet(s) du planificateur et {neu} aller(s) simple(s) d'Europe"
+    cut10 = (NOW - datetime.timedelta(days=10)).isoformat()
+    rec = {}
+    for x in sorted((x for x in sd['items'] if x.get('vu', '') >= cut10), key=lambda x: x['vu'], reverse=True):
+        if len(rec.setdefault(x['destination'], [])) < 8:
+            rec[x['destination']].append(x)           # 8 sondes récentes au plus par destination
+    sd['items'] = [x for v in rec.values() for x in v]
+    sd['updated'] = NOW.isoformat()
+    save('sondes.json', sd)
+    msg = f"palier {st['level']} : {done} fiche(s) écrite(s) par lecture directe de Google Flights sur {len(queue)} recherche(s), dont {nrt} billet(s) du planificateur, {neu} aller(s) simple(s) d'Europe et {nso} sonde(s) long-courrier"
     if st.get('pause_until', '') > NOW.isoformat():
         msg += f" ; arrêt : {st['last_error']} (pause jusqu'à {st['pause_until'][11:16]} UTC)"
     return msg

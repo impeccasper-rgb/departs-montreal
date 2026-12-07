@@ -4,7 +4,10 @@ Chaque offre automatique est un « prix du marché » : un prix en cache (2 à 7
 Aviasales, à confirmer chez le vendeur. Sa référence est la médiane des prix que NOUS avons
 relevés pour la même route et le même mois (historique maison), jamais un prix barré.
 """
-import json, os, re, datetime, statistics, urllib.request
+import json, os, re, sys, datetime, statistics, urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gflink
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.environ.get('DATA_DIR') or os.path.join(ROOT, 'data')
@@ -93,6 +96,66 @@ def same_flight(d, g):
         return False
     a, b = _norm(d.get('airline')), _norm(g.get('airline'))
     return bool(a and b and (a in b or b in a))
+
+
+def sonde_deals(C, K, A, EXCL):
+    """Offres « vérifiées sur Google Flights » tirées de NOS sondages (data/sondes.json, écrits par fetch_signals.direct) : lecture directe
+    de la page publique de Google Flights, valable 48 h, jamais un prix inventé. Les dates sont celles que notre sonde a choisies (un mardi
+    ou un mercredi, 10 ou 17 nuits) : à ajuster chez le vendeur. Référence = médiane de nos sondages quand il y en a 3 ou plus
+    (« estimé » : dates variées, donc jamais une aubaine ni une alerte)."""
+    its = [x for x in load('sondes.json', {}).get('items', []) if isinstance(x, dict) and x.get('destination') and isinstance(x.get('prix'), (int, float))
+           and x.get('vu') and x.get('date_start') and x.get('date_end')]
+    cut, cut10, soon = [(NOW - datetime.timedelta(**k)).isoformat() for k in ({'hours': FRESH_H}, {'days': 10})] + [(TODAY + datetime.timedelta(days=3)).isoformat()]
+    by = {}
+    for x in its:
+        if x['vu'] >= cut10:
+            by.setdefault(x['destination'], []).append(x)
+    out = []
+    for dest, arr in by.items():
+        city = C.get(dest)
+        if not city or city[1] in EXCL:
+            continue
+        name, cc, lat, lon = city
+        med = statistics.median([x['prix'] for x in arr]) if len(arr) >= 3 else None
+        for x in sorted((x for x in arr if x['vu'] >= cut and x['date_start'] >= soon), key=lambda x: x['prix'])[:2]:
+            quand = x['vu'][:10]
+            jour = f"{int(quand[8:10])} {MOIS[int(quand[5:7]) - 1]}"
+            mname = MOIS[int(x['date_start'][5:7]) - 1]
+            esc_n = x.get('escales')
+            esc = '' if esc_n is None else (', direct' if esc_n == 0 else f", {esc_n} escale{'s' if esc_n > 1 else ''}")
+            al = A.get(x.get('cie') or '', x.get('cie') or '')
+            d = {
+                'id': x.get('id') or f"sonde-yul-{dest.lower()}-{x['date_start']}-{x['date_end']}",
+                'category': 'vol', 'title': f"{name} en {mname} : {round(x['prix'])} $ aller-retour",
+                'origin': 'YUL', 'destination': dest, 'destination_city': name, 'country': K.get(cc, cc), 'region': REG.get(cc, 'Asie' if cc else ''),
+                'lat': lat, 'lon': lon, 'trip_type': 'aller-retour', 'date_start': x['date_start'], 'date_end': x['date_end'],
+                'dates_kind': 'itinéraire', 'nights': (datetime.date.fromisoformat(x['date_end']) - datetime.date.fromisoformat(x['date_start'])).days,
+                'price_cad': round(x['prix']), 'price_basis': 'par personne, aller-retour, prix lu sur Google Flights (dollars canadiens)',
+                'stops': esc_n, 'airline': al, 'cabin': 'économique',
+                'source_name': 'Google Flights (sondage direct)', 'booking_channel': 'métamoteur', 'status': 'piste', 'confidence_tier': 'metamoteur-live',
+                'verified_at': x['vu'], 'tags': ['google-flights', 'sondage'],
+                'verification_notes': (f"Sondage direct de Google Flights le {jour} (valable 48 h) : {round(x['prix'])} $ ({al or 'compagnie inconnue'}{esc}). "
+                                       "Dates choisies par notre sonde pour mesurer la destination : le prix change avec vos dates, à confirmer chez la compagnie avant de réserver."),
+                'why': f"Prix lu sur Google Flights pour {name} (sondage du {jour}).",
+            }
+            try:
+                d['source_url'] = d['booking_url'] = gflink.url([(x['date_start'], 'YUL', dest), (x['date_end'], dest, 'YUL')])
+            except Exception:
+                continue
+            if med:
+                pct = round((1 - x['prix'] / med) * 100)
+                d.update({'baseline_cad': round(med), 'baseline_kind': 'estimé', 'baseline_n': len(arr),
+                          'baseline_source': f"Médiane de {len(arr)} sondages Google Flights de nos relevés pour Montréal–{name} (dates variées, 10 derniers jours)"})
+                if pct > 0:
+                    d['why'] = f"{pct} % sous la médiane de nos sondages Google Flights pour {name} (dates variées)."
+            if x.get('duree_min'):
+                m = x['duree_min']
+                d['dur_to'], d['duration_text'] = m, f"aller {m // 60} h{m % 60:02d}"
+                if m > 24 * 60:
+                    d['tags'].append('trajet-long')
+                    d['risks'] = [f"Trajet très long à l'aller : {m // 60} h {m % 60:02d} (correspondances comprises)."]
+            out.append({k: v for k, v in d.items() if v not in (None, '', [])})
+    return out
 
 
 def main():
@@ -246,12 +309,14 @@ def main():
     def key(d):
         s = (1 - d['price_cad'] / d['baseline_cad']) if d.get('baseline_cad') else 0
         return -s, d['price_cad']
-    deals = sorted(deals, key=key)[:300]
+    sonde = sonde_deals(C, K, A, EXCL)               # sondages Google Flights du long-courrier : toujours gardés, hors du plafond de 300
+    deals = sorted(deals, key=key)[:max(0, 300 - len(sonde))] + sonde
+    deals = sorted(deals, key=key)
     gen = NOW.isoformat()
     if os.environ.get('EVENT') == 'push':                 # passage sans appel aux API : la date du dernier vrai relevé ne bouge pas
         gen = load('auto.json', {}).get('generated_at') or gen
     save('auto.json', {'generated_at': gen, 'source': 'Travelpayouts (Aviasales)', 'count': len(deals), 'deals': deals})
-    print(f"auto.json : {len(deals)} offres ({sum(1 for d in deals if 'anomalie' in d.get('tags', []))} anomalies)")
+    print(f"auto.json : {len(deals)} offres ({sum(1 for d in deals if 'anomalie' in d.get('tags', []))} anomalies, {len(sonde)} sondages Google Flights)")
 
 
 if __name__ == '__main__':

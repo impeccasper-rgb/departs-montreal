@@ -459,7 +459,7 @@ def direct():
     st['vk'] = vk
     skip = {k for k, v in vk.items() if v['t'] >= (NOW - datetime.timedelta(hours=24 if v['n'] < 2 else 72)).isoformat()}
     queue = [d for d in build_queue(ins, budget + len(skip), eu=True, sd=sd) if d['id'] not in skip][:budget]
-    done = nrt = neu = nso = 0
+    done = nrt = neu = nso = serie = 0                    # serie : pages vides d'affilée dans ce passage
 
     def ask(legs):
         st['used_day'] += 1                                # chaque requête HTTP compte, nouvel essai compris
@@ -490,6 +490,8 @@ def direct():
         except Exception as ex:
             st['err_streak'] = st.get('err_streak', 0) + 1   # série d'erreurs, d'un passage à l'autre
             st['last_error'] = str(ex)[:80]
+            if d.get('kind') == 'sonde':
+                sd['essais'][dest]['err'] = str(ex)[:60]     # motif lisible au passage suivant (Dubaï, Le Caire, Istanbul n'ont rien donné le 7 déc.)
             if st['err_streak'] >= 3:
                 st['pause_until'] = (NOW + datetime.timedelta(hours=6)).isoformat()
                 break
@@ -504,7 +506,12 @@ def direct():
             vk[d['id']] = {'t': NOW.isoformat(), 'n': n}   # recherche vide : pas redemandée avant 24 h (72 h après 2 vides)
             if d.get('kind') == 'sonde':
                 sd['essais'][dest]['ko'] = sd['essais'][dest].get('ko', 0) + 1
+            serie += 1
+            if serie >= 8:                                 # Google ne calcule plus rien (le 7 déc. à 7 h 53 : 1 fiche sur 20) : on cesse de le solliciter, sans pause
+                st['last_error'] = f'{serie} pages vides de suite'
+                break
             continue
+        serie = 0
         done += 1
         nrt += d.get('kind') == 'rt'
         neu += d.get('kind') == 'eu'

@@ -17,6 +17,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gflink
 import gfdirect
+import concurrent.futures
+import fenetres as F
+import balayage as B
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.environ.get('DATA_DIR') or os.path.join(ROOT, 'data')
@@ -30,6 +33,7 @@ FEEDS = [
     ('Frugal Flyer', 'https://frugalflyer.ca/feed/'),
     ('The Flight Deal', 'https://www.theflightdeal.com/feed/'),
     ('Thrifty Traveler', 'https://thriftytraveler.com/feed/'),
+    ('Secret Flying', 'https://www.secretflying.com/posts/category/departures/_canada/_montreal/feed/'),    # adresse à confirmer au premier passage (sans effet si elle échoue)
 ]
 KEEP = re.compile(r'montr[ée]al|\bYUL\b|qu[ée]bec|\bYQB\b|ottawa|\bYOW\b|canad|plattsburgh|burlington|toronto|\bYYZ\b|aeroplan|a[ée]roplan|air transat|sunwing|porter|flair|westjet|error fare|erreur de prix|mistake fare', re.I)
 
@@ -93,6 +97,19 @@ def feeds():
     return status
 
 
+def veille():
+    """Veille humaine : lit la destination et le prix dans le titre des annonces des publicateurs d'aubaines (signals.json) et les range dans
+    balayage.json ('veille'). Elles servent à (1) passer ces destinations en tête du balayage, (2) signaler « signalé aussi par … » sur nos
+    offres, (3) mesurer la capture (couverture.json). Aucun contenu n'est republié : le titre et le lien sont déjà publics dans signals.json."""
+    ref = load('ref.json', {})
+    noms = B.index_noms(ref.get('cities') or {}, set(F.SOLEIL) | set(LONGHAUL) | RT_HUBS)
+    vl = B.veille(load('signals.json', {}).get('items', []), noms, NOW)
+    st = load('balayage.json', {})
+    st['veille'] = vl
+    save('balayage.json', st)
+    return f'{len(vl)} annonce(s) avec destination lue'
+
+
 LONGHAUL = ('DXB AUH DOH MCT AMM CAI IST TLV BKK HKT CNX MNL CEB KUL PEN SIN CGK DPS SGN HAN DAD PNH REP TYO OSA SEL TPE HKG '
             'PEK SHA DEL BOM GOI CMB MLE KTM NBO DAR ZNZ JNB CPT RAK CMN ACC DSS ADD MRU SEZ SYD MEL AKL PPT LIM CUZ BOG '
             'MDE GIG SAO EZE SCL UIO').split()
@@ -148,20 +165,41 @@ def jour_releve(lk, now=None):
     return now.strftime('%Y-%m-%d')
 
 
+def tp_cellule(tok, c, limite):
+    """Une cellule Travelpayouts : (destination, jour de départ) -> les 40 allers-retours les moins chers de CE jour (tous retours) ;
+    (destination, mois) -> les 100 moins chers du mois. `limite` : heure (time.time) au-delà de laquelle on n'appelle plus."""
+    if time.time() > limite:
+        raise TimeoutError('temps du balayage écoulé')
+    q = urllib.parse.urlencode({'origin': 'YUL', 'destination': c['dest'], 'departure_at': c['val'], 'one_way': 'false', 'sorting': 'price',
+                                'direct': 'false', 'currency': 'cad', 'limit': 40 if c['kind'] == 'j' else 100, 'page': 1, 'unique': 'false', 'token': tok})
+    j = json.loads(get('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?' + q, timeout=30))
+    time.sleep(0.35)
+    return j.get('data', [])
+
+
 def travelpayouts():
     tok = os.environ.get('TRAVELPAYOUTS_TOKEN')
     if not tok:
         return 'absent'
     hist = load('tp_history.json', {})          # route|mois -> [[jour, prix], ...]
+    histf = load('tp_fen.json', {})             # route|fenêtre -> [[jour, prix, départ], ...] : prix de la SAISON (Fêtes, relâche…), norme des billets de fenêtre
     found = []
 
-    def add(r, m):
-        m = m or (r.get('departure_at') or '')[:7]
+    def add(r, m, cellule=False):
+        dep, ret = (r.get('departure_at') or '')[:10], (r.get('return_at') or '')[:10]
+        w = F.fenetre_de(dep, ret)
+        if cellule and not w:
+            return                                  # cellule « jour » : seuls les billets qui logent dans une fenêtre nous intéressent
+        m = m or dep[:7]
         key = f"YUL-{r.get('destination')}|{m}"
         lk = r.get('link') or ''
-        pt = [jour_releve(lk), r.get('price'), (r.get('departure_at') or '')[:10]]
-        if pt not in hist.setdefault(key, []):      # même billet du cache revu = un seul relevé (jour = date de découverte)
+        pt = [jour_releve(lk), r.get('price'), dep]
+        if not cellule and pt not in hist.setdefault(key, []):      # même billet du cache revu = un seul relevé (jour = date de découverte)
             hist[key].append(pt)
+        if w and r.get('price'):
+            hf = histf.setdefault(f"YUL-{r.get('destination')}|{w['id']}", [])
+            if pt not in hf:
+                hf.append(pt)
         sd = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', lk)
         it = {'route': f"YUL-{r.get('destination')}", 'month': m, 'price_cad': r.get('price'), 'depart': (r.get('departure_at') or '')[:10],
               'retour': (r.get('return_at') or '')[:10], 'airline': r.get('airline'), 'stops': r.get('transfers'),
@@ -212,6 +250,37 @@ def travelpayouts():
             time.sleep(0.6)
         if ko_lh < len(LONGHAUL):                        # tout a échoué (quota, panne) : on ne marque pas le passage comme fait, nouvel essai dans 2 h
             save('lh_state.json', {'at': NOW.isoformat(), 'n': n_lh, 'ko': ko_lh})
+    # BALAYAGE DES FENÊTRES (demande de l'utilisateur, 7 déc. : « on doit vraiment trouver TOUTES LES AUBAINES ») : la requête par mois ne rend
+    # que les billets les moins chers du mois, donc jamais ceux des Fêtes. Ici, une requête par destination soleil ET par jour de départ d'une
+    # fenêtre, plus une par mois ; les cellules les plus anciennes d'abord, 220 par passage (balayage.cellules_tp).
+    cel = {'faites': 0, 'echecs': 0, 'billets': 0}
+    try:
+        stb = load('balayage.json', {})
+        cells = B.cellules_tp(NOW, stb, int(os.environ.get('TP_CELLS_PER_RUN', '220')), set(B.indices(stb.get('veille'), NOW)))
+        nowh, limite = B.heure(NOW), time.time() + 420
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            futs = {pool.submit(tp_cellule, tok, c, limite): c for c in cells}
+            for fu in concurrent.futures.as_completed(futs):
+                c = futs[fu]
+                try:
+                    rows = fu.result()
+                except Exception:
+                    cel['echecs'] += 1
+                    if cel['echecs'] >= 12 and not cel['faites']:      # quota ou panne : on cesse d'insister
+                        for g in futs:
+                            g.cancel()
+                        break
+                    continue
+                cel['faites'] += 1
+                stb.setdefault('tp', {})[c['k']] = nowh
+                for r in rows:
+                    if r.get('price'):
+                        add(r, None, cellule=(c['kind'] == 'j'))
+                        cel['billets'] += 1
+        stb['tp_cellules'] = dict(cel, t=NOW.isoformat())
+        save('balayage.json', B.purger(stb, NOW))
+    except Exception as ex:
+        cel['erreur'] = str(ex)[:80]
     # garde 60 jours d'historique par route|mois et calcule médiane et anomalies
     cut = (NOW - datetime.timedelta(days=60)).strftime('%Y-%m-%d')
     for k in list(hist):
@@ -223,15 +292,20 @@ def travelpayouts():
         if b and b['n'] >= 8 and b.get('days', 0) >= 3 and f['price_cad'] and f['price_cad'] <= 0.65 * b['median']:
             alerts.append(dict(f, median=b['median'], ratio=round(f['price_cad'] / b['median'], 2)))
     save('tp_history.json', hist)
-    # les 8 moins chers de chaque route et de chaque mois : toutes les destinations gardent des dates (avant : 1 500 au total, surtout des vols courts)
+    cutf = (NOW - datetime.timedelta(days=45)).strftime('%Y-%m-%d')
+    histf = {k: v for k, v in ((k, [p for p in v if p[0] >= cutf and p[1]][-500:]) for k, v in histf.items()) if v}
+    save('tp_fen.json', histf)
+    # les 8 moins chers de chaque route et de chaque mois, ET les 5 moins chers de chaque fenêtre (Fêtes, relâche, Pâques…) : sans ce second
+    # volet, les billets des Fêtes, plus chers que ceux du reste du mois, étaient écartés (c'est ainsi que Punta Cana au 24 déc. se perdait)
     by = {}
     for f in found:
-        by.setdefault((f['route'], f['month']), []).append(f)
-    keep = [x for v in by.values() for x in sorted(v, key=lambda x: x['price_cad'] or 1e9)[:8]]
+        w = F.fenetre_de(f.get('depart'), f.get('retour'))
+        by.setdefault((f['route'], 'w:' + w['id'] if w else f['month']), []).append(f)
+    keep = [x for k, v in by.items() for x in sorted(v, key=lambda x: x['price_cad'] or 1e9)[:(5 if k[1].startswith('w:') else 8)]]
     save('tp_latest.json', {'updated': NOW.isoformat(), 'note': 'Prix en cache Aviasales (2 à 7 jours), à confirmer chez le vendeur', 'items': sorted(keep, key=lambda x: x['price_cad'] or 1e9)})
     save('tp_baselines.json', {'updated': NOW.isoformat(), 'routes': base})
     save('tp_alerts.json', {'updated': NOW.isoformat(), 'items': sorted(alerts, key=lambda x: x['ratio'])[:50]})
-    return f'{len(found)} prix, {len(alerts)} anomalies'
+    return f"{len(found)} prix, {len(alerts)} anomalies ; cellules soleil : {cel['faites']} faites, {cel['echecs']} en échec, {cel['billets']} billets" + (f" ({cel['erreur']})" if cel.get('erreur') else '')
 
 # Aubaines AU DÉPART DE L'EUROPE (demande de l'utilisateur, 4 déc. : « va au-delà de Montréal ») : allers simples les moins
 # chers depuis les grands hubs européens vers toutes les destinations (briques des voyages multi-destination). Données
@@ -402,11 +476,20 @@ def annotate_rt():
     return f'{n} billet(s) aller-retour avec vérification Google Flights'
 
 
+def grille_candidates(sd, n):
+    """Lectures directes de la GRILLE : destinations soleil × itinéraires types des fenêtres (balayage.grille), les angles morts d'abord
+    (aucun prix du cache dans la fenêtre), puis les destinations de la veille humaine."""
+    stb = load('balayage.json', {})
+    cov = B.couverts(load('tp_latest.json', {}).get('items', []), NOW.date())
+    return B.grille(NOW, sd.get('items', []), n, set(B.indices(stb.get('veille'), NOW)), cov)
+
+
 def build_queue(ins, budget, eu=False, sd=None):
     """File des vérifications Google Flights : une sur deux pour les billets aller-retour du planificateur
     (rt_candidates), une sur deux pour les offres automatiques les plus prometteuses ; rien de revérifié avant 72 h.
-    eu=True (lecture directe seulement) : une vérification sur quatre est un aller simple « anomalie » au départ de l'Europe (europe.json).
-    sd (lecture directe seulement) : état de sondes.json ; une recherche sur deux est une sonde long-courrier (sonde_candidates)."""
+    eu=True (lecture directe seulement) : une vérification sur huit est un aller simple « anomalie » au départ de l'Europe (europe.json).
+    sd (lecture directe seulement) : état de sondes.json ; une recherche sur quatre est une sonde long-courrier (sonde_candidates) et une sur
+    quatre une lecture de la grille des fenêtres (grille_candidates) ; le reste vérifie les billets et offres les plus prometteurs."""
     items = ins['items']
     old = (NOW - datetime.timedelta(hours=48)).isoformat()      # même fraîcheur que build_auto (FRESH_H) et annotate_rt
     soon = (NOW + datetime.timedelta(days=3)).strftime('%Y-%m-%d')
@@ -419,10 +502,11 @@ def build_queue(ins, budget, eu=False, sd=None):
         return (-('anomalie' in d.get('tags', [])), d.get('region') in ('Amérique du Nord',), -s, -d['price_cad'])   # anomalies, puis long-courriers d'abord
     autoc = sorted(cands, key=prio)
     rtc = [c for c in rt_candidates() if c['id'] not in pend and items.get(c['id'], {}).get('checked', '') < old]
-    euc = eu_candidates(items, pend, old)[:budget // 4] if eu else []
-    soc = sonde_candidates(sd, budget // 2) if sd is not None else []
+    euc = eu_candidates(items, pend, old)[:budget // 8] if eu else []
+    soc = sonde_candidates(sd, budget // 4) if sd is not None else []
+    grc = grille_candidates(sd, budget // 4) if sd is not None else []
     queue, seen, turn = [], set(), ins.get('turn', 'rt')
-    while len(queue) < budget - len(euc) - len(soc) and (autoc or rtc):
+    while len(queue) < budget - len(euc) - len(soc) - len(grc) and (autoc or rtc):
         src = rtc if (turn == 'rt' and rtc) or not autoc else autoc
         d = src.pop(0)
         turn = 'auto' if src is rtc else 'rt'
@@ -431,9 +515,11 @@ def build_queue(ins, budget, eu=False, sd=None):
             queue.append(d)
     ins['turn'] = turn
     for j, c in enumerate(soc):
-        queue.insert(min(1 + 2 * j, len(queue)), c)         # une sur deux, répartie dans la file
+        queue.insert(min(1 + 4 * j, len(queue)), c)         # une sur quatre, répartie dans la file
+    for j, c in enumerate(grc):
+        queue.insert(min(2 + 4 * j, len(queue)), c)         # une sur quatre, répartie dans la file
     for j, c in enumerate(euc):
-        queue.insert(min(3 + 4 * j, len(queue)), c)         # une sur quatre, répartie dans la file
+        queue.insert(min(3 + 8 * j, len(queue)), c)         # une sur huit, répartie dans la file
     return queue
 
 
@@ -482,7 +568,7 @@ def direct():
     st['vk'] = vk
     skip = {k for k, v in vk.items() if v['t'] >= (NOW - datetime.timedelta(hours=24 if v['n'] < 2 else 72)).isoformat()}
     queue = [d for d in build_queue(ins, budget + len(skip), eu=True, sd=sd) if d['id'] not in skip][:budget]
-    done = nrt = neu = nso = serie = 0                    # serie : pages vides d'affilée dans ce passage
+    done = nrt = neu = nso = ngr = serie = 0              # serie : pages vides d'affilée dans ce passage
 
     def ask(legs):
         st['used_day'] += 1                                # chaque requête HTTP compte, nouvel essai compris
@@ -542,6 +628,13 @@ def direct():
         nrt += d.get('kind') == 'rt'
         neu += d.get('kind') == 'eu'
         b = fl[0]
+        if d.get('kind') == 'grille':
+            if 200 <= b['prix'] <= 9000:                # même garde-fou que les sondes ; le prix lu vaut pour l'itinéraire type de la fenêtre
+                sd['items'].append({'id': d['id'], 'destination': dest, 'date_start': d['date_start'], 'date_end': d['date_end'], 'nights': d['nights'],
+                                    'prix': round(b['prix']), 'cie': (b['cies'] or [None])[0], 'escales': b['escales'], 'via': b['via'][:4], 'duree_min': b['duree_min'],
+                                    'vu': NOW.isoformat(), 'fen': d['fen']})
+                ngr += 1
+            continue
         if d.get('kind') == 'sonde':
             if 200 <= b['prix'] <= 9000:                # aller-retour long-courrier : hors de cette fourchette, la lecture est douteuse
                 sd['items'].append({'id': d['id'], 'destination': dest, 'date_start': d['date_start'], 'date_end': d['date_end'], 'nights': d['nights'],
@@ -569,7 +662,8 @@ def direct():
     sd['items'] = [x for v in rec.values() for x in v]
     sd['updated'] = NOW.isoformat()
     save('sondes.json', sd)
-    msg = f"palier {st['level']} : {done} fiche(s) écrite(s) par lecture directe de Google Flights sur {len(queue)} recherche(s), dont {nrt} billet(s) du planificateur, {neu} aller(s) simple(s) d'Europe et {nso} sonde(s) long-courrier"
+    msg = (f"palier {st['level']} : {done} fiche(s) écrite(s) par lecture directe de Google Flights sur {len(queue)} recherche(s), dont {nrt} billet(s) du planificateur, "
+           f"{neu} aller(s) simple(s) d'Europe, {nso} sonde(s) long-courrier et {ngr} lecture(s) de la grille des fenêtres")
     if st.get('heure_creuse'):
         msg += f" ; heure creuse ({st['heure_creuse']})"
     if st.get('pause_until', '') > NOW.isoformat():
@@ -647,12 +741,86 @@ def serpapi():
     return f"{done} vérification(s) Google Flights, dont {nrt} billet(s) du planificateur ({ins['used']} ce mois-ci)"
 
 
+def explorer():
+    """EXPLORER de Google Flights (SerpApi, moteur google_travel_explore) : UNE requête rend les prix de nombreuses destinations pour des dates
+    données ; c'est la manière la plus économique de voir « tout » Google d'un coup, y compris les vols que le cache Aviasales ne connaît pas
+    (p. ex. les billets Flair). Cibles : itinéraires types des fenêtres proches (thème « plages » puis sans thème), puis les grands mois.
+    Forfait gratuit SerpApi partagé avec le relais : 6 requêtes par jour au plus, 30 requêtes du mois réservées au relais, un passage sur deux
+    (heures UTC multiples de 4 ; toujours en lancement manuel). Résultat : explorer.json (lignes de prix), lu par build_auto.explorer_deals."""
+    key = os.environ.get('SERPAPI_KEY')
+    if not key:
+        return 'absent'
+    if os.environ.get('EVENT') == 'push':
+        return 'passage de mise à jour du code : aucun appel'
+    if NOW.hour % 4 != 0 and os.environ.get('EVENT') != 'workflow_dispatch' and os.environ.get('EXPLORER_FORCE') != '1':
+        return 'hors créneau (un passage sur deux)'
+    ins = load('insights.json', {})
+    if not isinstance(ins.get('items'), dict):
+        ins['items'] = {}
+    month, day = NOW.strftime('%Y-%m'), NOW.strftime('%Y-%m-%d')
+    if ins.get('month') != month:
+        ins['month'], ins['used'] = month, 0
+    ex = ins.setdefault('ex', {})
+    if ex.get('day') != day:
+        ex['day'], ex['n'] = day, 0
+    budget = min(int(os.environ.get('EXPLORER_PER_RUN', '1')), 6 - ex['n'], 205 - ins.get('used', 0))
+    if budget <= 0:
+        return f"budget atteint ({ins.get('used', 0)} requêtes SerpApi ce mois-ci, {ex['n']} d'Explorer aujourd'hui)"
+    stb = load('balayage.json', {})
+    cells = B.cellules_explorer(NOW, stb, budget)
+    if not cells:
+        return 'rien à demander'
+    store = load('explorer.json', {})
+    anciens = store.get('items') if isinstance(store.get('items'), list) else []
+    nouveaux, infos = [], []
+    for c in cells:
+        q = {'engine': 'google_travel_explore', 'departure_id': 'YUL', 'currency': 'CAD', 'hl': 'fr', 'gl': 'ca', 'api_key': key}
+        if c.get('outbound'):
+            q['outbound_date'], q['return_date'] = c['outbound'], c['return']
+        else:
+            q['month'], q['travel_duration'] = c['month'], c['travel_duration']
+        if c.get('interest'):
+            q['interest'] = c['interest']
+        try:
+            j = json.loads(get('https://serpapi.com/search.json?' + urllib.parse.urlencode(q), timeout=90))
+        except Exception as ex_:
+            ins.setdefault('errors', []).append([NOW.isoformat(), 'explorer : ' + str(ex_)[:100]])
+            ins['errors'] = ins['errors'][-20:]
+            infos.append({'c': c['k'], 'erreur': str(ex_)[:80]})
+            break
+        ins['used'] = ins.get('used', 0) + 1
+        ex['n'] += 1
+        stb.setdefault('ex', {})[c['k']] = NOW.isoformat()
+        if j.get('error'):
+            infos.append({'c': c['k'], 'erreur': str(j['error'])[:100]})
+            continue
+        if ((j.get('search_parameters') or {}).get('currency') or 'CAD').upper() != 'CAD':
+            infos.append({'c': c['k'], 'erreur': 'devise inattendue'})
+            continue
+        rows = B.lire_explorer(j, c, NOW)
+        nouveaux += rows
+        infos.append({'c': c['k'], 'destinations': len(j.get('destinations') or []), 'lignes': len(rows)})
+    store['items'] = B.fusionner_explorer(anciens, nouveaux, NOW)
+    store['updated'] = NOW.isoformat()
+    store['dernieres_requetes'] = ((store.get('dernieres_requetes') or []) + [dict(i, t=NOW.isoformat()) for i in infos])[-12:]
+    save('explorer.json', store)
+    ins['updated'] = NOW.isoformat()
+    save('insights.json', ins)
+    save('balayage.json', B.purger(stb, NOW))
+    return f"{len(infos)} requête(s) d'Explorer, {len(nouveaux)} ligne(s) de prix ({ins['used']} requêtes SerpApi ce mois-ci)"
+
+
 if __name__ == '__main__':
     os.makedirs(DATA, exist_ok=True)
     if os.environ.get('EVENT') == 'push':      # mise à jour du code : on reconstruit avec les données existantes, sans appeler les API
         report = {'run': NOW.isoformat(), 'push': True, 'serpapi': 'aucun appel'}
     else:
-        report = {'run': NOW.isoformat(), 'feeds': feeds(), 'travelpayouts': travelpayouts()}
+        report = {'run': NOW.isoformat(), 'feeds': feeds()}
+        try:
+            report['veille'] = veille()
+        except Exception as ex:
+            report['veille'] = 'échec : ' + str(ex)[:80]
+        report['travelpayouts'] = travelpayouts()
         try:
             report['europe'] = europe()
         except Exception as ex:
@@ -667,6 +835,10 @@ if __name__ == '__main__':
             report['serpapi'] = serpapi() if (gd.startswith(('en pause', 'échec')) or ': 0 fiche' in gd or 'arrêt' in gd) else 'inutile ce passage (lecture directe)'
         except Exception as ex:
             report['serpapi'] = 'échec : ' + str(ex)[:80]
+        try:
+            report['explorer'] = explorer()
+        except Exception as ex:
+            report['explorer'] = 'échec : ' + str(ex)[:80]
     try:
         report['billets_verifies'] = annotate_rt()          # fichiers locaux seulement, aucun appel
     except Exception as ex:

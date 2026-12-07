@@ -108,7 +108,7 @@ try:
     print('déploiement des données :', 'OK' if not manq else 'ÉCHEC, absents de releve.yml : ' + ', '.join(manq)); ok &= not manq
 except Exception as e:
     print('déploiement des données : ÉCHEC', e); ok = False
-for s in ('fetch_signals.py', 'build_auto.py', 'alerts.py', 'apply_veille.py', 'fetch_legs.py', 'fetch_live.py', 'gflink.py', 'build_pages.py', 'fetch_packages.py', 'gfdirect.py', 'veille_points.py'):
+for s in ('fetch_signals.py', 'build_auto.py', 'alerts.py', 'apply_veille.py', 'fetch_legs.py', 'fetch_live.py', 'gflink.py', 'build_pages.py', 'fetch_packages.py', 'gfdirect.py', 'veille_points.py', 'fenetres.py', 'balayage.py', 'couverture.py', 'test_balayage.py'):
     r = subprocess.run([sys.executable, '-m', 'py_compile', os.path.join(ROOT, 'scripts', s)], capture_output=True, text=True)
     print(s, ':', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr[:300]); ok &= r.returncode == 0
 t = tempfile.mkdtemp()
@@ -117,6 +117,17 @@ json.dump({'updated': '2026-12-03T00:00:00Z', 'items': [{'route': 'YUL-LIS', 'mo
 r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'build_auto.py')], env=dict(os.environ, DATA_DIR=t), capture_output=True, text=True)
 a = json.load(open(os.path.join(t, 'auto.json'))) if os.path.exists(os.path.join(t, 'auto.json')) else {}
 print('build_auto :', 'OK' if r.returncode == 0 and a.get('count') == 1 else 'ÉCHEC ' + r.stderr[:300]); ok &= r.returncode == 0 and a.get('count') == 1
+# Balayage « toutes les aubaines » (hors ligne, dates de 2099) : cas fondateurs Punta Cana 24 → 29 déc. à 525 $ et Liberia 24 → 31 déc. à 787 $,
+# fenêtres, cellules soleil, Explorer, grille de lectures, veille humaine, mesure de capture. Un échec bloque la publication.
+try:
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_balayage.py')], capture_output=True, text=True, timeout=420)
+    lignes = r.stdout.strip().splitlines()
+    echecs = [l for l in lignes if l.startswith('ÉCHEC')]
+    print('balayage (tests hors ligne) :', ('OK (%d contrôles)' % sum(l.startswith('OK') for l in lignes)) if r.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(echecs)[:500] + ' ' + r.stderr.strip()[-300:])
+    ok &= r.returncode == 0
+except Exception as ex:
+    print('balayage (tests hors ligne) : ÉCHEC', ex); ok = False
 # calendriers aller simple : lecture d'un billet type et publication compacte (hors ligne, données factices)
 try:
     sys.path.insert(0, os.path.join(ROOT, 'scripts'))

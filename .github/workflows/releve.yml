@@ -76,7 +76,7 @@ jobs:
           cp data/public.json data/watch_routes.json data/bagages.json data/points.json data/entree.json _site/data/
           cp data/points_veille.json _site/data/ 2>/dev/null || true
           cp etat/*.json etat/feed.xml etat/calendar.ics _site/data/ 2>/dev/null || true
-          rm -f _site/data/ref.json _site/data/tp_history.json _site/data/alerts_sent.json _site/data/legs_store.json _site/data/legs_ref.json _site/data/live_state.json _site/data/eu_history.json
+          rm -f _site/data/ref.json _site/data/tp_history.json _site/data/alerts_sent.json _site/data/legs_store.json _site/data/legs_ref.json _site/data/live_state.json _site/data/eu_history.json _site/data/tp_fen.json _site/data/balayage.json
           python scripts/build_pages.py --auto etat/auto.json --history etat/tp_history.json --baselines etat/tp_baselines.json --public data/public.json --ref etat/ref.json --repo-scripts scripts --out _site || echo "Pages de destination non générées : site publié sans elles"
           ls -la _site/data
       - uses: actions/upload-pages-artifact@v3

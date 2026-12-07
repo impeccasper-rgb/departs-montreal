@@ -87,12 +87,46 @@ def feeds():
     return status
 
 
+LONGHAUL = ('DXB AUH DOH MCT AMM CAI IST TLV BKK HKT CNX MNL CEB KUL PEN SIN CGK DPS SGN HAN DAD PNH REP TYO OSA SEL TPE HKG '
+            'PEK SHA DEL BOM GOI CMB MLE KTM NBO DAR ZNZ JNB CPT RAK CMN ACC DSS ADD MRU SEZ SYD MEL AKL PPT LIM CUZ BOG '
+            'MDE GIG SAO EZE SCL UIO').split()
+
+
 def travelpayouts():
     tok = os.environ.get('TRAVELPAYOUTS_TOKEN')
     if not tok:
         return 'absent'
     hist = load('tp_history.json', {})          # route|mois -> [[jour, prix], ...]
     found = []
+
+    def add(r, m):
+        m = m or (r.get('departure_at') or '')[:7]
+        key = f"YUL-{r.get('destination')}|{m}"
+        pt = [NOW.strftime('%Y-%m-%d'), r.get('price'), (r.get('departure_at') or '')[:10]]
+        if pt not in hist.setdefault(key, []):      # plusieurs passages le même jour = un seul relevé
+            hist[key].append(pt)
+        lk = r.get('link') or ''
+        sd = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', lk)
+        it = {'route': f"YUL-{r.get('destination')}", 'month': m, 'price_cad': r.get('price'), 'depart': (r.get('departure_at') or '')[:10],
+              'retour': (r.get('return_at') or '')[:10], 'airline': r.get('airline'), 'stops': r.get('transfers'),
+              'found': f'{sd.group(3)}-{sd.group(2)}-{sd.group(1)}' if sd else None,
+              'link': 'https://www.aviasales.com' + lk.split('?')[0] if lk else None}
+        # durées et escales de CHAQUE sens, lues dans le paramètre t= du lien (départ, arrivée, durée en minutes, aéroports)
+        tq = re.search(r'[?&]t=([^&]+)', lk)
+        dirs = re.findall(r'(\d{10})(\d{10})(\d{6})((?:[A-Z]{3})+)', tq.group(1)) if tq else []
+        if len(dirs) >= 2:
+            it['dur_to'], it['dur_back'] = int(dirs[0][2]), int(dirs[1][2])
+            it['stops_back'] = max(0, len(dirs[1][3]) // 3 - 2)
+            it['arr_back'] = datetime.datetime.fromtimestamp(int(dirs[1][1]), datetime.timezone.utc).strftime('%Y-%m-%d')
+        else:
+            if r.get('duration_to'):
+                it['dur_to'] = r.get('duration_to')
+            if r.get('duration_back'):
+                it['dur_back'] = r.get('duration_back')
+            if r.get('return_transfers') is not None:
+                it['stops_back'] = r.get('return_transfers')
+        found.append(it)
+
     for i in range(0, 7):
         m = (NOW.replace(day=1) + datetime.timedelta(days=32 * i)).strftime('%Y-%m')
         q = urllib.parse.urlencode({'origin': 'YUL', 'departure_at': m, 'one_way': 'false', 'sorting': 'price', 'direct': 'false',
@@ -102,32 +136,25 @@ def travelpayouts():
         except Exception as ex:
             return f'erreur {str(ex)[:80]}'
         for r in j.get('data', []):
-            key = f"YUL-{r.get('destination')}|{m}"
-            pt = [NOW.strftime('%Y-%m-%d'), r.get('price'), (r.get('departure_at') or '')[:10]]
-            if pt not in hist.setdefault(key, []):      # plusieurs passages le même jour = un seul relevé
-                hist[key].append(pt)
-            lk = r.get('link') or ''
-            sd = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', lk)
-            it = {'route': f"YUL-{r.get('destination')}", 'month': m, 'price_cad': r.get('price'), 'depart': (r.get('departure_at') or '')[:10],
-                  'retour': (r.get('return_at') or '')[:10], 'airline': r.get('airline'), 'stops': r.get('transfers'),
-                  'found': f'{sd.group(3)}-{sd.group(2)}-{sd.group(1)}' if sd else None,
-                  'link': 'https://www.aviasales.com' + lk.split('?')[0] if lk else None}
-            # durées et escales de CHAQUE sens, lues dans le paramètre t= du lien (départ, arrivée, durée en minutes, aéroports)
-            tq = re.search(r'[?&]t=([^&]+)', lk)
-            dirs = re.findall(r'(\d{10})(\d{10})(\d{6})((?:[A-Z]{3})+)', tq.group(1)) if tq else []
-            if len(dirs) >= 2:
-                it['dur_to'], it['dur_back'] = int(dirs[0][2]), int(dirs[1][2])
-                it['stops_back'] = max(0, len(dirs[1][3]) // 3 - 2)
-                it['arr_back'] = datetime.datetime.fromtimestamp(int(dirs[1][1]), datetime.timezone.utc).strftime('%Y-%m-%d')
-            else:
-                if r.get('duration_to'):
-                    it['dur_to'] = r.get('duration_to')
-                if r.get('duration_back'):
-                    it['dur_back'] = r.get('duration_back')
-                if r.get('return_transfers') is not None:
-                    it['stops_back'] = r.get('return_transfers')
-            found.append(it)
+            add(r, m)
         time.sleep(1)
+    # LONG-COURRIER (constat de l'utilisateur, 6 déc. : Dubaï, Manille, Malaisie… absents) : la requête par mois sans
+    # destination ne rend que les routes les plus vendues, surtout court-courrier. On interroge donc chaque grande
+    # destination lointaine une par une (un appel chacune, les moins chers des prochains mois), toutes les 6 h.
+    lst = load('lh_state.json', {})
+    if lst.get('at', '') < (NOW - datetime.timedelta(hours=5.5)).isoformat():
+        n_lh = 0
+        for dst in LONGHAUL:
+            q = urllib.parse.urlencode({'origin': 'YUL', 'destination': dst, 'one_way': 'false', 'sorting': 'price', 'direct': 'false',
+                                        'currency': 'cad', 'limit': 30, 'page': 1, 'unique': 'false', 'token': tok})
+            try:
+                for r in json.loads(get('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?' + q)).get('data', []):
+                    add(r, None)
+                    n_lh += 1
+            except Exception:
+                pass
+            time.sleep(0.6)
+        save('lh_state.json', {'at': NOW.isoformat(), 'n': n_lh})
     # garde 60 jours d'historique par route|mois et calcule médiane et anomalies
     cut = (NOW - datetime.timedelta(days=60)).strftime('%Y-%m-%d')
     for k in list(hist):

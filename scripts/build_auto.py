@@ -121,7 +121,7 @@ def main():
         price = it.get('price_cad')
         if city and city[1] in EXCL:
             continue
-        if not city or dest in ('YMQ', 'YUL') or not price or price > 6000 or not (2 <= nights <= 30) or (d0 - TODAY).days < 3:
+        if not city or dest in ('YMQ', 'YUL') or not price or price > 6000 or not (2 <= nights <= 60) or (d0 - TODAY).days < 3:
             continue
         key = (dest, it.get('month'))
         if key not in best or price < best[key]['price_cad']:

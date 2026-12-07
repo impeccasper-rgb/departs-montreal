@@ -1,0 +1,32 @@
+name: Veille du tableau des points
+on:
+  schedule:
+    - cron: '41 13 * * 1'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: veille-points
+  cancel-in-progress: false
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Lire l'en-tête du PDF officiel (une requête HEAD)
+        run: python scripts/veille_points.py
+      - name: Publier si changé
+        run: |
+          git add data/points_veille.json BACKLOG.md
+          git diff --cached --quiet && { echo "Rien de nouveau."; exit 0; }
+          git -c user.name="veille-points" -c user.email="veille@users.noreply.github.com" commit -q -m "Veille des points : contrôle hebdomadaire de l'en-tête du tableau d'Air Canada"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 10
+          done
+          echo "Publication impossible cette semaine : nouvel essai lundi prochain."

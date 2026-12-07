@@ -68,7 +68,29 @@ try:
     print('points.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
 except Exception as e:
     print('points.json : ÉCHEC', e); ok = False
-for s in ('fetch_signals.py', 'build_auto.py', 'alerts.py', 'apply_veille.py', 'fetch_legs.py', 'fetch_live.py', 'gflink.py', 'build_pages.py', 'fetch_packages.py', 'gfdirect.py'):
+# Veille des points : état lisible (statut connu, dates, source https) et essais hors ligne du script
+try:
+    vp = json.load(open(os.path.join(ROOT, 'data', 'points_veille.json'), encoding='utf-8'))
+    bad = []
+    if vp.get('statut') not in ('en_attente', 'ok', 'ecart', 'inaccessible', 'indetermine') or not str(vp.get('src', '')).startswith('https://'):
+        bad.append('statut/src')
+    if any(vp.get(k) and not re.match(r'^\d{4}-\d{2}-\d{2}$', str(vp[k])) for k in ('vu', 'essai', 'base_date', 'ecart_depuis')):
+        bad.append('dates')
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'veille_points.py'), '--test'], capture_output=True, text=True)
+    if r.returncode != 0:
+        bad.append('essais ' + r.stderr[-200:])
+    print('points_veille.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+except Exception as e:
+    print('points_veille.json : ÉCHEC', e); ok = False
+# le site publié doit contenir chaque fichier de data/ que la page lit (sinon 404 en production)
+try:
+    wf = open(os.path.join(ROOT, '.github', 'workflows', 'releve.yml'), encoding='utf-8').read()
+    lus = set(re.findall(r"fetch\('data/([a-z_]+\.json)", open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()))
+    manq = sorted(n for n in lus if os.path.exists(os.path.join(ROOT, 'data', n)) and 'data/' + n not in wf)
+    print('déploiement des données :', 'OK' if not manq else 'ÉCHEC, absents de releve.yml : ' + ', '.join(manq)); ok &= not manq
+except Exception as e:
+    print('déploiement des données : ÉCHEC', e); ok = False
+for s in ('fetch_signals.py', 'build_auto.py', 'alerts.py', 'apply_veille.py', 'fetch_legs.py', 'fetch_live.py', 'gflink.py', 'build_pages.py', 'fetch_packages.py', 'gfdirect.py', 'veille_points.py'):
     r = subprocess.run([sys.executable, '-m', 'py_compile', os.path.join(ROOT, 'scripts', s)], capture_output=True, text=True)
     print(s, ':', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr[:300]); ok &= r.returncode == 0
 t = tempfile.mkdtemp()

@@ -1,0 +1,10 @@
+name: Essai des droits (jetable)
+on:
+  push:
+    branches: [essai-droits-ci]
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "ping"

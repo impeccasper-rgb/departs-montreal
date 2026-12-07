@@ -21,6 +21,24 @@ def private(obj):
     return bool(PRIV1.search(s) or (PRIV2 and PRIV2.search(s)))
 
 
+def titre_sans_prix_perime(title, price):
+    """Retire d'un titre de vol tout montant « à N $ » / « dès N $ » qui ne correspond plus à price_cad (±1,5 %),
+    avec le qualificatif « (prix bas / moyen / élevé / habituel) » qui se rapportait à l'ancien prix.
+    Un titre dont les montants sont à jour reste inchangé."""
+    if not isinstance(title, str) or not price:
+        return title
+    amt = r'(\d{1,3}(?:\s\d{3})*|\d+)(?:[,.]\d+)?\s*\$'
+    stale = [m for m in re.finditer(r'\s+(?:à|dès)\s+' + amt, title)
+             if abs(int(re.sub(r'\D', '', m.group(1))) - price) / price > 0.015]
+    if not stale:
+        return title
+    out = title
+    for m in reversed(stale):
+        out = out[:m.start()] + out[m.end():]
+    out = re.sub(r'\s*\(prix [^)]*\)', '', out)
+    return re.sub(r'\s{2,}', ' ', out).strip()
+
+
 def main(patch_path):
     pub = json.load(open(PUB))
     patch = json.load(open(patch_path))
@@ -51,6 +69,8 @@ def main(patch_path):
             pub['runs'] = ([r for r in pub.get('runs', []) if r.get('id') != run.get('id')] + [run])[-30:]
     for d in pub.get('deals', []):                 # décision du 3 déc. : le trajet jusqu'à l'aéroport n'est jamais traité
         d.pop('ground_access', None)
+        if d.get('category') == 'vol':             # une revérification change price_cad : jamais de prix périmé dans le titre
+            d['title'] = titre_sans_prix_perime(d.get('title'), d.get('price_cad'))
         AIR = r'(joignable|accessible|aller|se rendre)[^.]{0,30}sans voiture|navette 747|bus 747|vers l.a[ée]roport sans voiture'
         for k in ('why', 'verification_notes', 'title', 'extra_costs_notes'):
             if isinstance(d.get(k), str) and re.search(AIR, d[k], re.I):

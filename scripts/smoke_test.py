@@ -171,6 +171,38 @@ try:
 except Exception as ex:
     print('titres sans prix périmé : ÉCHEC', ex); ok = False
 try:
+    # apply_veille retire d'un titre de vol tout montant périmé (revérification qui change price_cad)
+    sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+    import apply_veille as _av
+    _f = _av.titre_sans_prix_perime
+    _a = _f('Vancouver à 434 $ pendant les Fêtes (prix bas)', 627)
+    _ok = ('$' not in _a and 'prix' not in _a and _a.startswith('Vancouver') and 'Fêtes' in _a and '  ' not in _a)
+    _ok &= _f('Fort Lauderdale à 1 090 $ (prix élevé)', 1090) == 'Fort Lauderdale à 1 090 $ (prix élevé)'
+    _ok &= _f('Cancún à 834 $', 840) == 'Cancún à 834 $'
+    _ok &= _f('Paris', 500) == 'Paris' and _f(None, 500) is None
+    print('titres périmés retirés (apply_veille) :', 'OK' if _ok else 'ÉCHEC ' + repr(_a)); ok &= _ok
+except Exception as ex:
+    print('titres périmés retirés (apply_veille) : ÉCHEC', ex); ok = False
+try:
+    # historique : un billet du cache revu plusieurs jours de suite (même search_date) ne donne qu'un relevé
+    import datetime as _dt
+    import fetch_signals as _fs
+    _lk = '/search/YUL1812LIS21121?t=x&search_date=01122026&expected_price_uuid=u'
+    _pts = []
+    for _j in range(3, 8):
+        _now = _dt.datetime(2026, 12, _j, 12, tzinfo=_dt.timezone.utc)
+        _pt = [_fs.jour_releve(_lk, _now), 300, '2026-12-18']
+        if _pt not in _pts:
+            _pts.append(_pt)
+    _ok = len(_pts) == 1 and _pts[0][0] == '2026-12-01'
+    _ok &= _fs.jour_releve('', _dt.datetime(2026, 12, 7, 5, tzinfo=_dt.timezone.utc)) == '2026-12-07'
+    _ok &= _fs.jour_releve('?search_date=09122026', _dt.datetime(2026, 12, 7, 5, tzinfo=_dt.timezone.utc)) == '2026-12-07'   # date future : jour du passage
+    print('historique : un relevé par date de découverte :', 'OK' if _ok else 'ÉCHEC ' + repr(_pts)); ok &= _ok
+except ModuleNotFoundError as ex:
+    print('historique : un relevé par date de découverte : ignoré (module absent :', ex, ')')
+except Exception as ex:
+    print('historique : un relevé par date de découverte : ÉCHEC', ex); ok = False
+try:
     import re as _re
     pats = [_re.compile(r"[\w.+-]+@[\w-]+\.[a-z]{2,}", _re.I), _re.compile(r"\b\d{3}[-. ]\d{3}[-. ]\d{4}\b")]
     if os.environ.get('PRIVATE_TERMS'):

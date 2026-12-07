@@ -132,6 +132,22 @@ def sonde_candidates(sd, n):
 
 
 
+def jour_releve(lk, now=None):
+    """Jour d'un relevé d'historique : la date de découverte du billet dans le cache (search_date du lien Aviasales,
+    JJMMAAAA) si elle existe et n'est pas future, sinon le jour du passage. Revoir le même billet 5 jours de suite
+    n'ajoute donc qu'un seul relevé, au lieu de faire croire à 5 observations quotidiennes."""
+    now = now or NOW
+    sd = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', lk or '')
+    if sd:
+        try:
+            d = datetime.date(int(sd.group(3)), int(sd.group(2)), int(sd.group(1)))
+            if d <= now.date():
+                return d.isoformat()
+        except ValueError:
+            pass
+    return now.strftime('%Y-%m-%d')
+
+
 def travelpayouts():
     tok = os.environ.get('TRAVELPAYOUTS_TOKEN')
     if not tok:
@@ -142,10 +158,10 @@ def travelpayouts():
     def add(r, m):
         m = m or (r.get('departure_at') or '')[:7]
         key = f"YUL-{r.get('destination')}|{m}"
-        pt = [NOW.strftime('%Y-%m-%d'), r.get('price'), (r.get('departure_at') or '')[:10]]
-        if pt not in hist.setdefault(key, []):      # plusieurs passages le même jour = un seul relevé
-            hist[key].append(pt)
         lk = r.get('link') or ''
+        pt = [jour_releve(lk), r.get('price'), (r.get('departure_at') or '')[:10]]
+        if pt not in hist.setdefault(key, []):      # même billet du cache revu = un seul relevé (jour = date de découverte)
+            hist[key].append(pt)
         sd = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', lk)
         it = {'route': f"YUL-{r.get('destination')}", 'month': m, 'price_cad': r.get('price'), 'depart': (r.get('departure_at') or '')[:10],
               'retour': (r.get('return_at') or '')[:10], 'airline': r.get('airline'), 'stops': r.get('transfers'),

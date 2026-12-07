@@ -55,8 +55,14 @@ def save(name, obj):
 
 def feeds():
     old = {x['link']: x for x in load('signals.json', {}).get('items', [])}
+    prev = {x.get('source'): x for x in load('signals.json', {}).get('status', [])}
     status = []
     for src, url in FEEDS:
+        p = prev.get(src, {})
+        fails = 0 if p.get('ok', True) else p.get('fails', 1)
+        if fails >= 6 and p.get('t', '') > (NOW - datetime.timedelta(hours=24)).isoformat():
+            status.append(dict(p))                          # source muette depuis 6 passages : un seul essai par 24 h (30 s d'attente de moins par passage)
+            continue
         try:
             d = feedparser.parse(get(url))
             n = 0
@@ -77,9 +83,9 @@ def feeds():
                 if link not in old:
                     old[link] = {'title': title[:160], 'link': link, 'source': src, 'kind': kind, 't': t or NOW.isoformat(), 'seen': NOW.isoformat()}
                     n += 1
-            status.append({'source': src, 'ok': True, 'new': n})
+            status.append({'source': src, 'ok': True, 'new': n, 't': NOW.isoformat()})
         except Exception as ex:
-            status.append({'source': src, 'ok': False, 'error': str(ex)[:120]})
+            status.append({'source': src, 'ok': False, 'error': str(ex)[:120], 'fails': fails + 1, 't': NOW.isoformat()})
         time.sleep(1)
     cutoff = (NOW - datetime.timedelta(days=21)).isoformat()
     items = sorted((x for x in old.values() if (x.get('t') or '') >= cutoff), key=lambda x: x.get('t') or '', reverse=True)[:200]
@@ -143,7 +149,7 @@ def travelpayouts():
     # destination lointaine une par une (un appel chacune, les moins chers des prochains mois), toutes les 6 h.
     lst = load('lh_state.json', {})
     if lst.get('at', '') < (NOW - datetime.timedelta(hours=5.5)).isoformat():
-        n_lh = 0
+        n_lh = ko_lh = 0
         for dst in LONGHAUL:
             q = urllib.parse.urlencode({'origin': 'YUL', 'destination': dst, 'one_way': 'false', 'sorting': 'price', 'direct': 'false',
                                         'currency': 'cad', 'limit': 30, 'page': 1, 'unique': 'false', 'token': tok})
@@ -152,9 +158,10 @@ def travelpayouts():
                     add(r, None)
                     n_lh += 1
             except Exception:
-                pass
+                ko_lh += 1
             time.sleep(0.6)
-        save('lh_state.json', {'at': NOW.isoformat(), 'n': n_lh})
+        if ko_lh < len(LONGHAUL):                        # tout a échoué (quota, panne) : on ne marque pas le passage comme fait, nouvel essai dans 2 h
+            save('lh_state.json', {'at': NOW.isoformat(), 'n': n_lh, 'ko': ko_lh})
     # garde 60 jours d'historique par route|mois et calcule médiane et anomalies
     cut = (NOW - datetime.timedelta(days=60)).strftime('%Y-%m-%d')
     for k in list(hist):

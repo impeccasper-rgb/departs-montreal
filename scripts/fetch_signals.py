@@ -449,6 +449,13 @@ def direct():
     budget = min(int(os.environ.get('GF_PER_RUN', st['level'])), cap - st['used_day'])
     if budget <= 0:
         return 'plafond du jour atteint'
+    hh = st.setdefault('heures', {}).setdefault(f'{NOW.hour:02d}', {'ok': 0, 'vide': 0, 'err': 0})   # rendement par heure UTC (cumul réduit de moitié au-delà de 200)
+    h_tot = hh['ok'] + hh['vide'] + hh['err']
+    if h_tot >= 30 and hh['ok'] < 0.10 * h_tot and budget > 4:
+        budget = 4                                         # heure où Google ne calcule presque rien : 4 recherches de contrôle seulement, sans contournement
+        st['heure_creuse'] = f'{NOW.hour:02d} h UTC : {hh["ok"]} fiche(s) sur {h_tot} recherche(s), passage réduit à 4'
+    else:
+        st.pop('heure_creuse', None)
     sd = load('sondes.json', {})
     if not isinstance(sd.get('items'), list):
         sd['items'] = []
@@ -488,6 +495,7 @@ def direct():
             st['last_error'] = str(ex)[:80]
             break
         except Exception as ex:
+            hh['err'] += 1
             st['err_streak'] = st.get('err_streak', 0) + 1   # série d'erreurs, d'un passage à l'autre
             st['last_error'] = str(ex)[:80]
             if d.get('kind') == 'sonde':
@@ -500,6 +508,7 @@ def direct():
         if not fl:
             # Page sans vols lisibles (None) ou « aucun résultat » de Google ([]) : ce n'est PAS la preuve qu'aucun vol
             # n'existe. On n'écrit rien : SerpApi ou un passage suivant tranchera.
+            hh['vide'] += 1
             st['vides'] = st.get('vides', 0) + 1
             vk = st.setdefault('vk', {})
             n = (vk.get(d['id'], {}).get('n', 0) + 1) if vk.get(d['id']) else 1
@@ -512,6 +521,7 @@ def direct():
                 break
             continue
         serie = 0
+        hh['ok'] += 1
         done += 1
         nrt += d.get('kind') == 'rt'
         neu += d.get('kind') == 'eu'
@@ -530,6 +540,9 @@ def direct():
                           'kind': d.get('kind', 'auto')}
     cut = (NOW - datetime.timedelta(days=10)).isoformat()
     ins['items'] = {k: v for k, v in items.items() if v.get('checked', '') >= cut}
+    if hh['ok'] + hh['vide'] + hh['err'] > 200:
+        for k in ('ok', 'vide', 'err'):
+            hh[k] //= 2
     ins['updated'] = NOW.isoformat()
     save('insights.json', ins)
     cut10 = (NOW - datetime.timedelta(days=10)).isoformat()
@@ -541,6 +554,8 @@ def direct():
     sd['updated'] = NOW.isoformat()
     save('sondes.json', sd)
     msg = f"palier {st['level']} : {done} fiche(s) écrite(s) par lecture directe de Google Flights sur {len(queue)} recherche(s), dont {nrt} billet(s) du planificateur, {neu} aller(s) simple(s) d'Europe et {nso} sonde(s) long-courrier"
+    if st.get('heure_creuse'):
+        msg += f" ; heure creuse ({st['heure_creuse']})"
     if st.get('pause_until', '') > NOW.isoformat():
         msg += f" ; arrêt : {st['last_error']} (pause jusqu'à {st['pause_until'][11:16]} UTC)"
     return msg

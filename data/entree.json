@@ -1,0 +1,16 @@
+{
+  "maj": "2026-12-07",
+  "avertissement": "Autorisation d'entrée pour un passeport canadien (tourisme). Jamais écrit de mémoire : une exigence ou un coût n'apparaît ici que lu sur une page officielle (https) avec la date de lecture ; absent ou null = non lu, la page affiche alors « à vérifier ». Le coût n'est jamais ajouté au prix du vol affiché.",
+  "avis": "https://voyage.gc.ca/destinations",
+  "ue": {
+    "nom": "ETIAS (espace Schengen)",
+    "statut": null,
+    "entree_en_vigueur": null,
+    "montant": null,
+    "devise": null,
+    "src": "https://eeas.europa.eu/delegations/canada/voyager-en-europe_fr",
+    "lu": null,
+    "note": "Statut et montant à lire sur la page officielle de la Délégation de l'UE au Canada ; la lecture du 7 déc. a été refusée (permission sans réponse) : rien n'est écrit."
+  },
+  "pays": {}
+}

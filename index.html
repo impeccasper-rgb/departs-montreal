@@ -595,6 +595,14 @@ function dSegs(d){const o=d.origin||'YUL',c=d.airline||'';return!pkg(d)&&d.categ
 // tiroir de l'Explorer : même ligne de points sous le prix (zone #dwpt, remplie aussi à l'arrivée de data/points.json)
 function ptDr(d){const sc=d._s||score(d);return ptHtml(dSegs(d),sc.tot)}
 function ptDw(){const q=$('#dwpt');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.pt);if(d)q.innerHTML=ptDr(d)}
+/* ---------- autorisation d'entrée (passeport canadien) : data/entree.json ; jamais lue de mémoire, jamais ajoutée au prix affiché ---------- */
+const EN={d:null,l:false};
+function loadEN(){if(EN.d||EN.l)return;EN.l=true;fetch('data/entree.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{EN.d=j&&typeof j==='object'&&j.pays&&typeof j.pays==='object'?j:{pays:{}}}).catch(()=>{EN.d={pays:{},err:1}}).finally(()=>{EN.l=false;enDw()})}
+function enHtml(d){if(!d||!d.country||d.country==='Canada')return'';loadEN();const av=url(EN.d&&EN.d.avis)||'https://voyage.gc.ca/destinations',e=EN.d&&EN.d.pays[d.country];
+  if(e&&typeof e.exigence==='string'&&e.exigence&&url(e.src)&&pd(e.lu)){const c=typeof e.cout==='number'&&e.cout>=0&&e.devise?` · coût lu : ${e.cout?esc(PTF.format(e.cout))+' '+esc(e.devise):'aucun'} (pas ajouté au prix affiché)`:'';
+    return`<p class="note">🛂 <b>Autorisation d'entrée (passeport canadien) :</b> ${esc(e.exigence)}${c} · <a href="${esc(url(e.src))}" target="_blank" rel="noopener">source officielle, lue le ${esc(fmtD.format(pd(e.lu)))} ↗</a></p>`}
+  return`<p class="note">🛂 <b>Autorisation d'entrée :</b> à vérifier avant de réserver (visa ou autorisation électronique, parfois payante) · <a href="${esc(av)}" target="_blank" rel="noopener">avis aux voyageurs du Canada ↗</a> · rien n'est ajouté au prix affiché</p>`}
+function enDw(){const q=$('#dwen');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.en);if(d)q.innerHTML=enHtml(d)}
 function uCard(r){return`<article class="ur"><div class="uh">${ring(r.t)}<div><h3>${esc(r.title)}</h3><div class="where">${esc([r.kind,r.sub].filter(Boolean).join(' · '))}</div></div><div class="price">${esc($$(r.price))}<small>${esc(r.pn||'par personne')}</small></div></div>
   <p class="why">${esc(r.why)}</p><p class="note">${r.metaH}</p><p class="note">${r.confH}${r.gf?' '+r.gf:''}</p>${bgLine(r)}${ptLine(r)}
   <p class="note">⏱ ${esc(r.dur)} · ${r.risk.length?'⚠ '+r.risk.map(esc).join(' · '):'✔ aucun risque signalé'}</p>
@@ -956,6 +964,7 @@ function openD(id){const d=S.deals.find(x=>x.id===id);if(!d)return;openId=id;if(
   <div class="act"><button class="btn" data-goq="${esc(d.destination_city||'')}" data-gomode="${pkg(d)?(d.category==='croisiere'?'croisieres':'forfaits'):'vols'}">Toutes les offres vers ${esc(d.destination_city||'cette destination')}</button>${d.region?`<button class="btn" data-goreg="${esc(d.region)}" data-gomode="${pkg(d)?(d.category==='croisiere'?'croisieres':'forfaits'):'vols'}">Tout ${esc(d.region)}</button>`:''}</div>
   <p class="note">${esc(TIER[sc.tier][1])} (confiance ${Math.round(sc.C*100)} %)${pt(d.verified_at)?', vu le '+esc((pt(d.verified_at).day?fmtDay:fmtDT).format(pt(d.verified_at))):''}${d.verification_notes?' · '+esc(d.verification_notes):''}. Aucune réservation n'est faite par le système.</p>
   <div id="dwpt" data-pt="${esc(d.id)}">${ptDr(d)}</div>
+  <div id="dwen" data-en="${esc(d.id)}">${enHtml(d)}</div>
   ${others.length?`<div class="lvc" style="margin:10px 0"><b>Autres dates et sources pour ${esc(d.destination_city||'cette destination')}</b>${others.map(x=>{const dd=x.p-sc.tot;return`<div class="alt"><span>${x.id?`<button class="btn" style="min-height:34px;padding:2px 8px" data-id="${esc(x.id)}">`:''}${x.ds?esc(fmtD.format(pd(x.ds))):'?'} → ${x.de?esc(fmtD.format(pd(x.de))):'?'}${x.id?'</button>':''} <span class="note">${esc(x.src)}</span></span><span class="num">${$$(x.p)} <span class="note">(${dd>0?'+':''}${$$(dd)})</span></span></div>`}).join('')}</div>`:''}
   ${(d.alt_sources||[]).length?`<div class="lvc" style="margin:10px 0"><b>Même voyage ailleurs</b>${d.alt_sources.map(a=>`<div class="alt"><span>${url(a.url)?`<a href="${esc(url(a.url))}" target="_blank" rel="noopener">${esc(a.name||'source')}</a>`:esc(a.name||'')} · ${esc(a.s||'')}</span><span class="num">${$$(+a.p)} affiché</span></div>`).join('')}</div>`:''}
   ${(d.risks||[]).length?`<div class="warn"><b>Risques et contraintes</b><ul style="margin:6px 0 0;padding-left:20px">${d.risks.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`:''}

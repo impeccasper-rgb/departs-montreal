@@ -19,6 +19,24 @@ for name in ('public.json', 'watch_routes.json', 'exclusions.json'):
             json.load(open(p)); print(name, ': OK')
         except Exception as e:
             print(name, ': ÉCHEC', e); ok = False
+# Autorisations d'entrée : une exigence ou un coût seulement avec source officielle (https) et date de lecture ; sinon rien (la page dit « à vérifier »).
+try:
+    en = json.load(open(os.path.join(ROOT, 'data', 'entree.json'), encoding='utf-8'))
+    bad = []
+    if not str(en.get('avis', '')).startswith('https://'):
+        bad.append('avis')
+    ue = en.get('ue') or {}
+    for f in ('statut', 'entree_en_vigueur', 'montant'):
+        if ue.get(f) is not None and not (str(ue.get('src', '')).startswith('https://') and re.match(r'^\d{4}-\d{2}-\d{2}$', str(ue.get('lu')))):
+            bad.append('ue.' + f)
+    for k, e in en['pays'].items():
+        if not (isinstance(e.get('exigence'), str) and e['exigence'] and str(e.get('src', '')).startswith('https://') and re.match(r'^\d{4}-\d{2}-\d{2}$', str(e.get('lu')))):
+            bad.append(k)
+        if e.get('cout') is not None and not (isinstance(e['cout'], (int, float)) and e['cout'] >= 0 and e.get('devise')):
+            bad.append(k + '.cout')
+    print('entree.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+except Exception as e:
+    print('entree.json : ÉCHEC', e); ok = False
 # Frais de bagages : seulement des nombres lus sur une page officielle (https) avec une date, sinon null ; jamais de valeur inventée.
 try:
     bg = json.load(open(os.path.join(ROOT, 'data', 'bagages.json'), encoding='utf-8'))

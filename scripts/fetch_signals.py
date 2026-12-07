@@ -587,6 +587,7 @@ def serpapi():
     if budget <= 0:
         return f"budget atteint ({ins['used']} ce mois-ci)"
     items = ins['items']
+    st = ins.setdefault('gfd', {})      # même état « vérifié récemment » que la lecture directe (sinon NameError : relevés de 9 h 53 et 13 h 53 UTC du 7 déc. en échec)
     vk = {k: v for k, v in st.get('vk', {}).items() if v['t'] >= (NOW - datetime.timedelta(hours=72)).isoformat()}
     st['vk'] = vk
     skip = {k for k, v in vk.items() if v['t'] >= (NOW - datetime.timedelta(hours=24 if v['n'] < 2 else 72)).isoformat()}
@@ -646,7 +647,10 @@ if __name__ == '__main__':
             report['google_direct'] = 'échec : ' + str(ex)[:80]
         gd = report['google_direct']
         # SerpApi ne sert plus que de relais quand la lecture directe est en pause, en échec ou n'a rien pu vérifier
-        report['serpapi'] = serpapi() if (gd.startswith(('en pause', 'échec')) or ': 0 fiche' in gd or 'arrêt' in gd) else 'inutile ce passage (lecture directe)'
+        try:        # un relais en échec ne doit jamais faire tomber le relevé (le 7 déc., 9 h 53 et 13 h 53 UTC : NameError, rien publié ni journalisé)
+            report['serpapi'] = serpapi() if (gd.startswith(('en pause', 'échec')) or ': 0 fiche' in gd or 'arrêt' in gd) else 'inutile ce passage (lecture directe)'
+        except Exception as ex:
+            report['serpapi'] = 'échec : ' + str(ex)[:80]
     try:
         report['billets_verifies'] = annotate_rt()          # fichiers locaux seulement, aucun appel
     except Exception as ex:

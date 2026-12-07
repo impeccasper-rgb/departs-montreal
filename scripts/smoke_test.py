@@ -142,6 +142,19 @@ try:
     print('gflink / fetch_live :', 'OK' if good else 'ÉCHEC'); ok &= bool(good)
 except Exception as ex:
     print('gflink / fetch_live : ÉCHEC', ex); ok = False
+# Relais SerpApi exécuté hors ligne (Google simulé) : une variable non définie (NameError le 7 déc., relevés de 9 h 53 et 13 h 53 UTC en échec) doit bloquer la publication, pas casser le relevé.
+try:
+    d_rel = tempfile.mkdtemp()
+    json.dump({'gfd': {'vk': {}}, 'items': {}}, open(os.path.join(d_rel, 'insights.json'), 'w'))
+    code = ("import sys; sys.path.insert(0, %r)\nimport fetch_signals as f\nf.get = lambda *a, **k: '{\"error\": \"no results\"}'\nr = f.serpapi()\nsys.exit(0 if isinstance(r, str) else 1)"
+            % os.path.join(ROOT, 'scripts'))
+    r = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True, env={**os.environ, 'DATA_DIR': d_rel, 'SERPAPI_KEY': 'essai', 'EVENT': 'schedule'})
+    if r.returncode != 0 and 'No module named' in r.stderr:
+        print('relais SerpApi hors ligne : ignoré (module absent :', r.stderr.strip().splitlines()[-1][:80] + ')')
+    else:
+        print('relais SerpApi hors ligne :', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr.strip()[-200:]); ok &= r.returncode == 0
+except Exception as ex:
+    print('relais SerpApi hors ligne : ÉCHEC', ex); ok = False
 # Données personnelles : le dépôt est PUBLIC. Motifs génériques ici (courriels, numéros de téléphone) ; les termes
 # privés propres au voyageur ne sont JAMAIS écrits dans le dépôt : ils arrivent par la variable PRIVATE_TERMS.
 try:

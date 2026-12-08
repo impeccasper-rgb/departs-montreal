@@ -20,11 +20,11 @@ class Refused(Exception):
     pass
 
 
-def search(legs, timeout=40):
-    """legs = [(date, origine, destination), ...]. Renvoie la liste des vols triés par prix :
+def search(legs, timeout=40, adults=1):
+    """legs = [(date, origine, destination), ...] ; adults = nombre d'adultes (1 par défaut : prix par personne pour un siège). Renvoie la liste des vols triés par prix :
     {prix, cies, escales, via, duree_min} ; [] si Google répond explicitement « aucun résultat » ;
     None si la page est arrivée sans résultats calculés (fréquent : à redemander, jamais à lire comme « aucun vol »)."""
-    req = urllib.request.Request(gflink.url(legs), headers={'User-Agent': UA, 'Accept-Language': 'fr-CA,fr;q=0.9,en;q=0.8'})
+    req = urllib.request.Request(gflink.url(legs, adults=adults), headers={'User-Agent': UA, 'Accept-Language': 'fr-CA,fr;q=0.9,en;q=0.8'})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as h:
             html, final = h.read().decode('utf-8', 'replace'), h.geturl()

@@ -39,6 +39,40 @@ def titre_sans_prix_perime(title, price):
     return re.sub(r'\s{2,}', ' ', out).strip()
 
 
+def aujourdhui():
+    """Date du jour à Montréal (America/Toronto) ; la date locale si le fuseau est introuvable."""
+    try:
+        import zoneinfo
+        return datetime.datetime.now(zoneinfo.ZoneInfo('America/Toronto')).date()
+    except Exception:
+        return datetime.date.today()
+
+
+def titre_sans_mot_relatif(title, date_start, today=None):
+    """Retire d'un titre les mots relatifs devenus faux : « demain » ne vaut que la veille du départ,
+    « ce soir » / « aujourd'hui » que le jour du départ, « cette fin de semaine » que pour un départ de vendredi à
+    dimanche dans les 7 jours. Sans date de départ valide, on les retire aussi. Le reste du titre ne change pas."""
+    if not isinstance(title, str):
+        return title
+    today = today or aujourdhui()
+    try:
+        d0 = datetime.date.fromisoformat(str(date_start)[:10])
+    except ValueError:
+        d0 = None
+    jour = d0 == today
+    regles = [(r"aujourd['\u2019]hui|ce soir|ce matin|cet apr[èe]s-midi|cette nuit", jour),
+              (r'demain', d0 == today + datetime.timedelta(days=1)),
+              (r'cette fin de semaine|ce week-?end', bool(d0) and 0 <= (d0 - today).days <= 7 and d0.weekday() >= 4)]
+    out = title
+    for motif, vrai in regles:
+        if not vrai:
+            out = re.sub(r'(?:\s*[,;:]\s*)?\s*\b(?:' + motif + r')\b(?=\W|$)', '', out, flags=re.I)
+    if out == title:
+        return title
+    out = re.sub(r'^[\s,;:\u2013-]+', '', re.sub(r'\s{2,}', ' ', out)).strip()
+    return out[:1].upper() + out[1:] if out else title
+
+
 def main(patch_path):
     pub = json.load(open(PUB))
     patch = json.load(open(patch_path))
@@ -71,6 +105,7 @@ def main(patch_path):
         d.pop('ground_access', None)
         if d.get('category') == 'vol':             # une revérification change price_cad : jamais de prix périmé dans le titre
             d['title'] = titre_sans_prix_perime(d.get('title'), d.get('price_cad'))
+        d['title'] = titre_sans_mot_relatif(d.get('title'), d.get('date_start'))   # « demain », « ce soir » : faux dès que la date change
         AIR = r'(joignable|accessible|aller|se rendre)[^.]{0,30}sans voiture|navette 747|bus 747|vers l.a[ée]roport sans voiture'
         for k in ('why', 'verification_notes', 'title', 'extra_costs_notes'):
             if isinstance(d.get(k), str) and re.search(AIR, d[k], re.I):

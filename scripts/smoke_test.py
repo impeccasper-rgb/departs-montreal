@@ -151,6 +151,12 @@ try:
     import fetch_live
     good &= fetch_live.price_of({'price': '1 234 $CA'}) == (1234.0, 'CAD') and fetch_live.price_of({'price': 'CA$1,234'}) == (1234.0, 'CAD')
     print('gflink / fetch_live :', 'OK' if good else 'ÉCHEC'); ok &= bool(good)
+    # N voyageurs : le champ passagers (8) se répète une fois par adulte ; 1 adulte reste identique à l'ancien lien ; la page fait de même (gfx)
+    import base64, urllib.parse as up
+    tfs = lambda a: base64.b64decode(up.unquote(up.parse_qs(up.urlparse(gflink.url([('2027-01-14', 'YUL', 'PAR')], adults=a)).query)['tfs'][0]))
+    good = tfs(1).endswith(b'\x40\x01\x48\x01\x98\x01\x02') and tfs(2).endswith(b'\x40\x01\x40\x01\x48\x01\x98\x01\x02') and tfs(4).count(b'\x40\x01') == 4 and tfs(99).count(b'\x40\x01') == 9 and gflink.url([('2027-01-14', 'YUL', 'PAR')]) == gflink.url([('2027-01-14', 'YUL', 'PAR')], adults=1)
+    good &= 'function gfx(legs,trip,n)' in h and 'gfx(lg,null,n)' in h and 'pxHtml(d)' in h
+    print('Prix pour plusieurs voyageurs (liens à N adultes) :', 'OK' if good else 'ÉCHEC'); ok &= bool(good)
 except Exception as ex:
     print('gflink / fetch_live : ÉCHEC', ex); ok = False
 # Relais SerpApi exécuté hors ligne (Google simulé) : une variable non définie (NameError le 7 déc., relevés de 9 h 53 et 13 h 53 UTC en échec) doit bloquer la publication, pas casser le relevé.
@@ -194,6 +200,24 @@ try:
     print('titres périmés retirés (apply_veille) :', 'OK' if _ok else 'ÉCHEC ' + repr(_a)); ok &= _ok
 except Exception as ex:
     print('titres périmés retirés (apply_veille) : ÉCHEC', ex); ok = False
+try:
+    # apply_veille : « demain », « ce soir », « cette fin de semaine » retirés quand la date a changé ; aucune fenêtre de validité étiquetée « itinéraire »
+    import datetime as _dt
+    _f, _t = _av.titre_sans_mot_relatif, _dt.date
+    _ok = (_f('Paris demain : 611 $ A/R (4→10 déc.)', '2026-12-04', _t(2026, 12, 7)) == 'Paris : 611 $ A/R (4→10 déc.)'
+           and _f('Paris demain : 611 $', '2026-12-08', _t(2026, 12, 7)) == 'Paris demain : 611 $'
+           and _f('Ce soir : Paris à 400 $', '2026-12-07', _t(2026, 12, 9)) == 'Paris à 400 $'
+           and _f('Ce soir : Paris à 400 $', '2026-12-07', _t(2026, 12, 7)) == 'Ce soir : Paris à 400 $'
+           and _f('Escapade cette fin de semaine à Boston', '2026-12-12', _t(2026, 12, 7)) == 'Escapade cette fin de semaine à Boston'
+           and _f('Escapade cette fin de semaine à Boston', '2026-12-12', _t(2026, 12, 14)) == 'Escapade à Boston'
+           and _f('Boston demain', None, _t(2026, 12, 7)) == 'Boston' and _f('Paris', '2026-12-04', _t(2026, 12, 7)) == 'Paris' and _f(None, None) is None)
+    _pub = json.load(open(os.path.join(ROOT, 'data', 'public.json'), encoding='utf-8')).get('deals', [])
+    _long = [d.get('id') for d in _pub if d.get('dates_kind') == 'itinéraire' and d.get('date_start') and d.get('date_end')
+             and (_dt.date.fromisoformat(d['date_end'][:10]) - _dt.date.fromisoformat(d['date_start'][:10])).days > 45]
+    _ok &= not _long
+    print('mots relatifs des titres + dates_kind cohérent :', 'OK' if _ok else 'ÉCHEC ' + repr(_long)); ok &= _ok
+except Exception as ex:
+    print('mots relatifs des titres + dates_kind cohérent : ÉCHEC', ex); ok = False
 try:
     # build_auto : le titre d'un vol suit le prix vérifié sur Google Flights (jamais celui du cache)
     import build_auto as _ba

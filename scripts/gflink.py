@@ -49,14 +49,16 @@ def ap(code):
     return MAIN.get(code, code)
 
 
-def url(legs, trip=None):
-    """legs = [(date 'AAAA-MM-JJ', origine, destination), ...] ; trip 1 = aller-retour, 2 = aller simple, 3 = multi."""
+def url(legs, trip=None, adults=1):
+    """legs = [(date 'AAAA-MM-JJ', origine, destination), ...] ; trip 1 = aller-retour, 2 = aller simple, 3 = multi ;
+    adults = nombre d'adultes (1 à 9) : le champ passagers (8) se répète une fois par adulte."""
+    adults = max(1, min(9, int(adults or 1)))
     if trip is None:
         trip = 2 if len(legs) == 1 else 1 if len(legs) == 2 and legs[0][1] == legs[1][2] and legs[0][2] == legs[1][1] else 3
     b = b''
     for d, o, a in legs:
         b += _m(3, _s(2, d) + _m(13, _s(2, ap(o))) + _m(14, _s(2, ap(a))))
-    b += _i(8, 1) + _i(9, 1) + _i(19, trip)
+    b += _i(8, 1) * adults + _i(9, 1) + _i(19, trip)
     return 'https://www.google.com/travel/flights?' + urllib.parse.urlencode({'tfs': base64.b64encode(b).decode(), 'tfu': 'EgQIABABIgA', 'hl': 'fr', 'gl': 'ca', 'curr': 'CAD'})
 
 

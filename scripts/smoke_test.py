@@ -311,6 +311,12 @@ try:
 except Exception as ex:
     print('prix à plusieurs voyageurs relus (multi_pax) : ÉCHEC', ex); ok = False
 try:
+    _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    _ok = ('(ancienne : les offres vérifiées à la main sont à confirmer' in _h and '(ancien : prix à confirmer avant de réserver)' in _h)
+    print("mise en garde « veille ancienne » (accueil et pied de page) :", 'OK' if _ok else 'ÉCHEC : texte absent de index.html'); ok &= _ok
+except Exception as ex:
+    print('mise en garde « veille ancienne » : ÉCHEC', ex); ok = False
+try:
     import re as _re
     pats = [_re.compile(r"[\w.+-]+@[\w-]+\.[a-z]{2,}", _re.I), _re.compile(r"\b\d{3}[-. ]\d{3}[-. ]\d{4}\b")]
     if os.environ.get('PRIVATE_TERMS'):

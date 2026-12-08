@@ -161,6 +161,23 @@ try:
     ok &= r.returncode == 0
 except Exception as ex:
     print('plan() (recherche exhaustive) : ÉCHEC', ex); ok = False
+# « Jours de congé à poser » : calcul des fenêtres extrait de index.html, exécuté par node sur des jours fériés fictifs de 2099 ; sauté sans échec si node est absent.
+try:
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_conges.py')], capture_output=True, text=True, timeout=120)
+    lignes = r.stdout.strip().splitlines()
+    echecs = [l for l in lignes if l.startswith('ÉCHEC')]
+    print('jours à poser (fenêtres de congé) :', ('SAUTÉ (node absent)' if any(l.startswith('SAUTÉ') for l in lignes) else 'OK (%d contrôles)' % sum(l.startswith('OK') for l in lignes)) if r.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(echecs)[:500] + ' ' + r.stderr.strip()[-300:])
+    ok &= r.returncode == 0
+except Exception as ex:
+    print('jours à poser : ÉCHEC', ex); ok = False
+# data/feries.json : une année portant des jours doit avoir une adresse https et une date de lecture (jamais de date de mémoire)
+try:
+    fe = json.load(open(os.path.join(ROOT, 'data', 'feries.json'), encoding='utf-8'))
+    bad = [an for an, a in (fe.get('annees') or {}).items() if a.get('jours') and not (str(a.get('src') or '').startswith('https://') and a.get('lu'))]
+    print('feries.json :', 'OK' if not bad else 'ÉCHEC jours sans source ou sans date de lecture : ' + ', '.join(bad)); ok &= not bad
+except Exception as ex:
+    print('feries.json : ÉCHEC', ex); ok = False
 # calendriers aller simple : lecture d'un billet type et publication compacte (hors ligne, données factices)
 try:
     sys.path.insert(0, os.path.join(ROOT, 'scripts'))

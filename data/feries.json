@@ -1,0 +1,16 @@
+{
+  "maj": "2026-12-08",
+  "avertissement": "Jours fériés légaux du Québec. Jamais écrits de mémoire : une année n'est utilisée par la page que si elle porte une adresse officielle https (`src`), la date de lecture (`lu`) et au moins 8 jours (Jour de l'An, Vendredi saint ou lundi de Pâques, Journée nationale des patriotes, Fête nationale, Fête du Canada, Fête du Travail, Action de grâce, Noël). Une année absente ou incomplète ne produit aucune fenêtre.",
+  "sources_a_lire": [
+    "https://www.cnesst.gouv.qc.ca/en/working-conditions/leave/statutory-holidays/statutory-holidays",
+    "https://www.quebec.ca/"
+  ],
+  "annees": {
+    "2027": {
+      "src": null,
+      "lu": null,
+      "jours": [],
+      "note": "À lire sur la page officielle de la CNESST ; la lecture du 8 déc. n'a donné que des titres de pages, aucune date : rien n'est écrit. Format d'un jour : {\"date\": \"2027-01-01\", \"nom\": \"Jour de l'An\"}."
+    }
+  }
+}

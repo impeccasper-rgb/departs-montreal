@@ -61,6 +61,12 @@ jobs:
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
           EVENT: ${{ github.event_name }}
         run: python scripts/fetch_legs.py
+      - name: Prix pour plusieurs voyageurs (relecture à 1, 2 et 4 adultes, une fois par jour)
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          DATA_DIR: etat
+        run: python scripts/multi_pax.py
       - name: Sauver l'état (branche etat, un seul commit, sans gonfler l'historique)
         if: always() && steps.restore.outcome == 'success'
         run: |

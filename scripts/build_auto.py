@@ -22,10 +22,15 @@ HISTF = {}                # relevés par fenêtre (tp_fen.json), pour la norme d
 MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 
 
+def fmt_cad(n):
+    """Montant entier avec espace fine insécable pour les milliers (« 1\u202f559 »), comme le reste du site : un seul format pour tous les titres."""
+    return f'{round(n):,}'.replace(',', '\u202f')
+
+
 def titre_au_prix(titre, prix):
     """Remplace le montant « N $ » d'un titre de vol par `prix` (le prix vérifié sur Google Flights) : le titre ne doit jamais
     afficher le prix du cache quand price_cad a été remplacé par le prix vérifié (16 titres faux le 8 déc., ex. Phuket 1547 $ pour 2550 $)."""
-    return re.sub(r'\d[\d \u00a0\u202f]*\$', f'{round(prix)} $', titre or '', count=1)
+    return re.sub(r'\d[\d \u00a0\u202f]*\$', f'{fmt_cad(prix)} $', titre or '', count=1)
 
 REG = {}
 for region, codes in {
@@ -204,7 +209,7 @@ def sonde_deals(C, K, A, EXCL, hist=None, hints=()):
             w = wins.get(x.get('fen')) if est_grille else None
             d = {
                 'id': x.get('id') or f"sonde-yul-{dest.lower()}-{x['date_start']}-{x['date_end']}",
-                'category': 'vol', 'title': f"{name} en {mname} : {round(x['prix'])} $ aller-retour",
+                'category': 'vol', 'title': f"{name} en {mname} : {fmt_cad(x['prix'])} $ aller-retour",
                 'origin': 'YUL', 'destination': dest, 'destination_city': name, 'country': K.get(cc, cc), 'region': REG.get(cc, 'Asie' if cc else ''),
                 'lat': lat, 'lon': lon, 'trip_type': 'aller-retour', 'date_start': x['date_start'], 'date_end': x['date_end'],
                 'dates_kind': 'itinéraire', 'nights': (datetime.date.fromisoformat(x['date_end']) - datetime.date.fromisoformat(x['date_start'])).days,
@@ -215,10 +220,10 @@ def sonde_deals(C, K, A, EXCL, hist=None, hints=()):
                 'why': f"Prix lu sur Google Flights pour {name} (lecture du {jour}).",
             }
             if est_grille and w:
-                d['verification_notes'] = (f"Lecture directe de Google Flights le {jour} (valable 48 h) : {round(x['prix'])} $ ({al or 'compagnie inconnue'}{esc}) pour l'itinéraire type "
+                d['verification_notes'] = (f"Lecture directe de Google Flights le {jour} (valable 48 h) : {fmt_cad(x['prix'])} $ ({al or 'compagnie inconnue'}{esc}) pour l'itinéraire type "
                                            f"de la fenêtre « {w['label']} » ({F.libelle(x['date_start'], x['date_end'])}). Le prix change avec vos dates : à confirmer chez la compagnie avant de réserver.")
             else:
-                d['verification_notes'] = (f"Sondage direct de Google Flights le {jour} (valable 48 h) : {round(x['prix'])} $ ({al or 'compagnie inconnue'}{esc}). "
+                d['verification_notes'] = (f"Sondage direct de Google Flights le {jour} (valable 48 h) : {fmt_cad(x['prix'])} $ ({al or 'compagnie inconnue'}{esc}). "
                                            "Dates choisies par notre sonde pour mesurer la destination : le prix change avec vos dates, à confirmer chez la compagnie avant de réserver.")
             try:
                 d['source_url'] = d['booking_url'] = gflink.url([(x['date_start'], 'YUL', dest), (x['date_end'], dest, 'YUL')])
@@ -281,13 +286,13 @@ def explorer_deals(C, K, A, EXCL, hist=None, hints=()):
         al = A.get(x.get('cie') or '', x.get('cie') or '')
         d = {
             'id': f"ex-yul-{dest.lower()}-{x['a']}-{x['b']}",
-            'category': 'vol', 'title': f"{name} en {mname} : {round(p)} $ aller-retour",
+            'category': 'vol', 'title': f"{name} en {mname} : {fmt_cad(p)} $ aller-retour",
             'origin': 'YUL', 'destination': dest, 'destination_city': name, 'country': K.get(cc, cc), 'region': REG.get(cc, 'Asie' if cc else ''),
             'lat': lat, 'lon': lon, 'trip_type': 'aller-retour', 'date_start': x['a'], 'date_end': x['b'], 'dates_kind': 'itinéraire', 'nights': nights,
             'price_cad': round(p), 'price_basis': 'par personne, aller-retour, prix de l\'Explorer de Google Flights (dollars canadiens)',
             'stops': esc_n, 'airline': al, 'cabin': 'économique', 'source_name': 'Google Flights (Explorer)', 'booking_channel': 'métamoteur',
             'status': 'piste', 'confidence_tier': 'metamoteur-live', 'verified_at': x['vu'], 'tags': ['google-flights', 'explorer'],
-            'verification_notes': (f"Prix lu dans l'Explorer de Google Flights le {jour} (valable 72 h) : {round(p)} $ ({al or 'compagnie inconnue'}{esc}) "
+            'verification_notes': (f"Prix lu dans l'Explorer de Google Flights le {jour} (valable 72 h) : {fmt_cad(p)} $ ({al or 'compagnie inconnue'}{esc}) "
                                    f"pour {F.libelle(x['a'], x['b'])}. À confirmer chez la compagnie avant de réserver."),
             'why': f"Prix de l'Explorer de Google Flights pour {name} ({F.libelle(x['a'], x['b'])}).",
         }
@@ -418,7 +423,7 @@ def main():
                 continue                                   # prix trouvé il y a plus de 7 jours : trop vieux pour être montré
             d = {
                 'id': f"tp-yul-{dest.lower()}-{it['depart'][:10]}-{it['retour'][:10]}",
-                'category': 'vol', 'title': f"{name} en {mname} : {round(it['price_cad'])} $ aller-retour",
+                'category': 'vol', 'title': f"{name} en {mname} : {fmt_cad(it['price_cad'])} $ aller-retour",
                 'origin': 'YUL', 'destination': dest, 'destination_city': name, 'country': K.get(cc, cc), 'region': REG.get(cc, 'Asie' if cc else ''),
                 'lat': lat, 'lon': lon, 'trip_type': 'aller-retour', 'date_start': it['depart'][:10], 'date_end': it['retour'][:10],
                 'dates_kind': 'itinéraire', 'nights': (datetime.date.fromisoformat(it['retour'][:10]) - datetime.date.fromisoformat(it['depart'][:10])).days,

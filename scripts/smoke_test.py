@@ -108,7 +108,7 @@ try:
     print('déploiement des données :', 'OK' if not manq else 'ÉCHEC, absents de releve.yml : ' + ', '.join(manq)); ok &= not manq
 except Exception as e:
     print('déploiement des données : ÉCHEC', e); ok = False
-for s in ('fetch_signals.py', 'build_auto.py', 'alerts.py', 'apply_veille.py', 'fetch_legs.py', 'fetch_live.py', 'gflink.py', 'build_pages.py', 'fetch_packages.py', 'gfdirect.py', 'veille_points.py', 'fenetres.py', 'balayage.py', 'couverture.py', 'test_balayage.py'):
+for s in ('fetch_signals.py', 'build_auto.py', 'alerts.py', 'apply_veille.py', 'fetch_legs.py', 'fetch_live.py', 'gflink.py', 'build_pages.py', 'fetch_packages.py', 'gfdirect.py', 'veille_points.py', 'fenetres.py', 'balayage.py', 'couverture.py', 'test_balayage.py', 'multi_pax.py'):
     r = subprocess.run([sys.executable, '-m', 'py_compile', os.path.join(ROOT, 'scripts', s)], capture_output=True, text=True)
     print(s, ':', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr[:300]); ok &= r.returncode == 0
 t = tempfile.mkdtemp()
@@ -230,10 +230,11 @@ try:
     # build_auto : le titre d'un vol suit le prix vérifié sur Google Flights (jamais celui du cache)
     import build_auto as _ba
     _t = _ba.titre_au_prix
-    _ok = (_t('Phuket en janvier : 1547 $ aller-retour', 2550) == 'Phuket en janvier : 2550 $ aller-retour'
+    _ok = (_t('Phuket en janvier : 1547 $ aller-retour', 2550) == 'Phuket en janvier : 2\u202f550 $ aller-retour'
            and _t('Rome en février : 763 $ aller-retour', 746.4) == 'Rome en février : 746 $ aller-retour'
            and _t('Paris en février : 1 090 $ aller-retour', 736) == 'Paris en février : 736 $ aller-retour'
-           and _t('Paris', 500) == 'Paris' and _t(None, 500) == '')
+           and _t('Paris', 500) == 'Paris' and _t(None, 500) == ''
+           and _ba.fmt_cad(1559.4) == '1\u202f559' and _ba.fmt_cad(746.4) == '746' and _ba.fmt_cad(12345) == '12\u202f345')
     print('titre = prix vérifié (build_auto) :', 'OK' if _ok else 'ÉCHEC ' + repr(_t('Phuket en janvier : 1547 $ aller-retour', 2550))); ok &= _ok
 except Exception as ex:
     print('titre = prix vérifié (build_auto) : ÉCHEC', ex); ok = False
@@ -256,6 +257,37 @@ except ModuleNotFoundError as ex:
     print('historique : un relevé par date de découverte : ignoré (module absent :', ex, ')')
 except Exception as ex:
     print('historique : un relevé par date de découverte : ÉCHEC', ex); ok = False
+try:
+    # multi_pax : relecture à 1, 2 et 4 adultes ; prix lus seulement (null si la lecture échoue), arrêt au refus, un passage par jour
+    import datetime as _d2, multi_pax as _mp
+    _aj = _d2.date(2026, 12, 8)
+    _deals = [{'id': f'x{i}', 'category': 'vol', 'confidence_tier': 'metamoteur-live', 'dates_kind': 'itinéraire', 'origin': 'YUL', 'destination': 'CDG',
+               'price_cad': 700, 'date_start': '2026-12-20', 'date_end': '2027-01-03'} for i in range(3)]
+    _deals += [dict(_deals[0], id='passe', date_start='2026-12-09'), dict(_deals[0], id='cache', confidence_tier='marche'), dict(_deals[0], id='fenetre', dates_kind='validité')]
+    _c = _mp.candidats(_deals, _aj)
+    class _Ref(Exception):
+        pass
+    _lus = []
+    def _fake(legs, adults=1):
+        _lus.append(adults)
+        if adults == 4:
+            raise ValueError('page vide')
+        return [{'prix': 400.0 * adults, 'cies': ['AC']}]
+    _b, _arret = _mp.mesurer(_c[:1], _fake, pause=0, sleep=lambda s: None, Refused=_Ref)
+    def _refus(legs, adults=1):
+        raise _Ref('HTTP 429')
+    _b2, _arret2 = _mp.mesurer(_c, _refus, pause=0, sleep=lambda s: None, Refused=_Ref)
+    _r = _mp.resume([{'billets': _b}])
+    _ok = (sorted(x['id'] for x in _c) == ['x0', 'x1', 'x2'] and _lus == [1, 2, 4] and _arret is None
+           and _b[0]['rapport_2'] == 2.0 and _b[0]['rapport_4'] is None and _b[0]['lu'][2]['prix'] is None and 'erreur' in _b[0]['lu'][2]
+           and _b2 == [] and _arret2 and _r['2']['comparaisons'] == 1 and _r['4']['comparaisons'] == 0
+           and _mp.a_relire({}, _d2.datetime(2026, 12, 8, tzinfo=_d2.timezone.utc))
+           and not _mp.a_relire({'lu_le': '2026-12-08T01:00:00+00:00'}, _d2.datetime(2026, 12, 8, 20, tzinfo=_d2.timezone.utc))
+           and _mp.candidats([], _aj) == [])
+    print('prix à plusieurs voyageurs relus (multi_pax) :', 'OK' if _ok else 'ÉCHEC ' + repr((_c, _b, _arret, _b2, _arret2)))
+    ok &= _ok
+except Exception as ex:
+    print('prix à plusieurs voyageurs relus (multi_pax) : ÉCHEC', ex); ok = False
 try:
     import re as _re
     pats = [_re.compile(r"[\w.+-]+@[\w-]+\.[a-z]{2,}", _re.I), _re.compile(r"\b\d{3}[-. ]\d{3}[-. ]\d{4}\b")]

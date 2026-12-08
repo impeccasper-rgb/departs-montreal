@@ -1,6 +1,7 @@
 {
  "base": null,
+ "essai": "2026-12-08",
  "note": "Veille hebdomadaire de l'en-tête du PDF public d'Air Canada (date de modification + taille), jamais son contenu. `base` = signature à la dernière lecture du tableau, fixée au premier contrôle réussi (écart éventuel avant cette date non détectable) ; `ecart_depuis` = date du premier écart vu. Voir scripts/veille_points.py.",
  "src": "https://www.aircanada.com/content/dam/aircanada/loyalty-content/documents/flight-rewards-chart-en.pdf",
- "statut": "en_attente"
+ "statut": "inaccessible"
 }

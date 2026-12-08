@@ -37,6 +37,28 @@ try:
     print('entree.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
 except Exception as e:
     print('entree.json : ÉCHEC', e); ok = False
+# Frais de change : un taux seulement avec source publique (https) et date de lecture ; sinon null (la page dit seulement « à vérifier »).
+try:
+    fx = json.load(open(os.path.join(ROOT, 'data', 'frais_change.json'), encoding='utf-8'))
+    bad = []
+    if fx.get('taux_pct') is not None and not (isinstance(fx['taux_pct'], (int, float)) and 0 < fx['taux_pct'] < 20 and str(fx.get('src', '')).startswith('https://') and re.match(r'^\d{4}-\d{2}-\d{2}$', str(fx.get('lu')))):
+        bad.append('taux_pct')
+    print('frais_change.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+except Exception as e:
+    print('frais_change.json : ÉCHEC', e); ok = False
+# Annulation sous 24 h : une règle seulement lue (statut « lu » + phrase + source https + date) ; sinon « à lire » et rien d'affirmé.
+try:
+    an = json.load(open(os.path.join(ROOT, 'data', 'annulation.json'), encoding='utf-8'))
+    bad = []
+    for k, e in an['transporteurs'].items():
+        if e.get('statut') == 'lu':
+            if not (isinstance(e.get('regle'), str) and e['regle'] and str(e.get('src', '')).startswith('https://') and re.match(r'^\d{4}-\d{2}-\d{2}$', str(e.get('lu')))):
+                bad.append(k)
+        elif e.get('statut') != 'à lire' or e.get('regle') is not None:
+            bad.append(k)
+    print('annulation.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+except Exception as e:
+    print('annulation.json : ÉCHEC', e); ok = False
 # Frais de bagages : seulement des nombres lus sur une page officielle (https) avec une date, sinon null ; jamais de valeur inventée.
 try:
     bg = json.load(open(os.path.join(ROOT, 'data', 'bagages.json'), encoding='utf-8'))

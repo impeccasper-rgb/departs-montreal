@@ -1,0 +1,14 @@
+{
+  "maj": "2026-12-08",
+  "avertissement": "Annulation gratuite après l'achat (fenêtre de 24 h), par transporteur. Jamais écrite de mémoire : une règle n'apparaît ici qu'avec `statut: \"lu\"`, la phrase exacte de la page officielle de la compagnie (`regle`), son adresse https (`src`) et la date de lecture (`lu`). Tant que le statut est « à lire », la page affiche seulement « à vérifier chez la compagnie ». Rien n'est ajouté au prix ni à la note.",
+  "piste": "https://milesopedia.com/guides/strategies/annulation-24-heures-billets-avion/ (résumé non vérifié : à confirmer sur les pages officielles ci-dessous avant toute ligne)",
+  "transporteurs": {
+    "Air Canada": {"statut": "à lire", "regle": null, "src": null, "lu": null},
+    "WestJet": {"statut": "à lire", "regle": null, "src": null, "lu": null},
+    "Porter": {"statut": "à lire", "regle": null, "src": null, "lu": null},
+    "Flair": {"statut": "à lire", "regle": null, "src": null, "lu": null},
+    "Transat": {"statut": "à lire", "regle": null, "src": null, "lu": null},
+    "Sunwing": {"statut": "à lire", "regle": null, "src": null, "lu": null}
+  },
+  "note": "Lecture des pages officielles refusée le 8 déc. (permission d'accès web sans réponse) : aucune règle écrite."
+}

@@ -838,6 +838,20 @@ function enHtml(d){if(!d||!d.country||d.country==='Canada')return'';loadEN();con
 /* prix pour plusieurs voyageurs : le tarif affiché vaut pour 1 siège ; on n'estime rien, on renvoie vers la même recherche à N adultes */
 function pxHtml(d){if(d.category!=='vol'||!/^[A-Z]{3}$/.test(d.destination||'')||!pd(d.date_start))return'';const o=d.origin||'YUL',lg=d.trip_type==='aller simple'||!pd(d.date_end)?[[d.date_start,o,d.destination]]:[[d.date_start,o,d.destination],[d.date_end,d.destination,o]];
   return`<p class="note">👥 <b>Voyager à plusieurs ?</b> Le prix affiché est par personne, pour un seul siège. S'il en reste peu à ce tarif, le total peut monter (et chez certains transporteurs, parfois, baisser) : relisez la même recherche pour ${[2,3,4].map(n=>`<a href="${esc(gfx(lg,null,n))}" target="_blank" rel="noopener">${n} voyageurs ↗</a>`).join(' · ')} · rien n'est estimé ni ajouté au prix affiché</p>`}
+/* frais de change : devise de facturation à vérifier ; le taux n'est affiché que s'il est lu (data/frais_change.json : taux_pct + src https + lu), jamais ajouté au prix */
+const FX={d:null,l:false};
+function loadFX(){if(FX.d||FX.l)return;FX.l=true;fetch('data/frais_change.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{FX.d=j&&typeof j==='object'?j:{}}).catch(()=>{FX.d={err:1}}).finally(()=>{FX.l=false;fxDw()})}
+function fxHtml(d){if(!d||!(+d.price_cad>0)||d.country==='Canada')return'';loadFX();const f=FX.d||{},t=f.taux_pct,ok=typeof t==='number'&&t>0&&t<20&&url(f.src)&&pd(f.lu),
+  x=ok?`, et une carte sans frais de change évite jusqu'à ${esc($$(Math.round(+d.price_cad*t/100)))} (${esc(String(t).replace('.',','))} % de frais de conversion, <a href="${esc(url(f.src))}" target="_blank" rel="noopener">source lue le ${esc(fmtD.format(pd(f.lu)))} ↗</a>)`:'';
+  return`<p class="note">💳 <b>Devise de facturation :</b> à vérifier à la dernière étape (un vendeur peut facturer dans une autre devise que celle affichée)${x} · rien n'est ajouté au prix affiché</p>`}
+function fxDw(){const q=$('#dwfx');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.fx);if(d)q.innerHTML=fxHtml(d)}
+/* annulation sous 24 h par transporteur : data/annulation.json ; une règle n'est affichée que lue (statut « lu » + phrase + source https + date), sinon « à vérifier » ; jamais ajoutée au prix ni à la note */
+const AN={d:null,l:false};
+function loadAN(){if(AN.d||AN.l)return;AN.l=true;fetch('data/annulation.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{AN.d=j&&typeof j==='object'?j:{}}).catch(()=>{AN.d={err:1}}).finally(()=>{AN.l=false;anDw()})}
+function anHtml(d){if(!d||d.category!=='vol')return'';loadAN();const T=(AN.d&&AN.d.transporteurs)||{},a=String(d.airline||'').toLowerCase(),ks=Object.keys(T).filter(k=>a.includes(k.toLowerCase())),e=ks.length===1?T[ks[0]]:null;
+  if(e&&e.statut==='lu'&&typeof e.regle==='string'&&e.regle&&url(e.src)&&pd(e.lu))return`<p class="note">↩ <b>Annulation sous 24 h (${esc(ks[0])}) :</b> ${esc(e.regle)} · <a href="${esc(url(e.src))}" target="_blank" rel="noopener">source officielle, lue le ${esc(fmtD.format(pd(e.lu)))} ↗</a> · rien n'est ajouté au prix ni à la note</p>`;
+  return`<p class="note">↩ <b>Annulation sous 24 h :</b> à vérifier chez la compagnie avant d'acheter · rien n'est ajouté au prix ni à la note</p>`}
+function anDw(){const q=$('#dwan');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.an);if(d)q.innerHTML=anHtml(d)}
 function enDw(){const q=$('#dwen');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.en);if(d)q.innerHTML=enHtml(d)}
 function uCard(r){return`<article class="ur"><div class="uh">${ring(r.t)}<div><h3>${esc(r.title)}</h3><div class="where">${esc([r.kind,r.sub].filter(Boolean).join(' · '))}</div></div><div class="price">${esc($$(r.price))}<small>${esc(r.pn||'par personne')}</small></div></div>
   <p class="why">${esc(r.why)}</p><p class="note">${r.metaH}</p><p class="note">${r.confH}${r.gf?' '+r.gf:''}</p>${bgLine(r)}${ptLine(r)}
@@ -1278,6 +1292,8 @@ function openD(id){const d=S.deals.find(x=>x.id===id);if(!d)return;openId=id;if(
   <p class="note">${esc(TIER[sc.tier][1])} (confiance ${Math.round(sc.C*100)} %)${pt(d.verified_at)?', vu le '+esc((pt(d.verified_at).day?fmtDay:fmtDT).format(pt(d.verified_at))):''}${d.verification_notes?' · '+esc(d.verification_notes):''}. Aucune réservation n'est faite par le système.</p>
   <div id="dwpt" data-pt="${esc(d.id)}">${ptDr(d)}</div>
   <div id="dwen" data-en="${esc(d.id)}">${enHtml(d)}</div>
+  <div id="dwfx" data-fx="${esc(d.id)}">${fxHtml(d)}</div>
+  <div id="dwan" data-an="${esc(d.id)}">${anHtml(d)}</div>
   ${pxHtml(d)}
   ${others.length?`<div class="lvc" style="margin:10px 0"><b>Autres dates et sources pour ${esc(d.destination_city||'cette destination')}</b>${others.map(x=>{const dd=x.p-sc.tot;return`<div class="alt"><span>${x.id?`<button class="btn" style="min-height:34px;padding:2px 8px" data-id="${esc(x.id)}">`:''}${x.ds?esc(fmtD.format(pd(x.ds))):'?'} → ${x.de?esc(fmtD.format(pd(x.de))):'?'}${x.id?'</button>':''} <span class="note">${esc(x.src)}</span></span><span class="num">${$$(x.p)} <span class="note">(${dd>0?'+':''}${$$(dd)})</span></span></div>`}).join('')}</div>`:''}
   ${(d.alt_sources||[]).length?`<div class="lvc" style="margin:10px 0"><b>Même voyage ailleurs</b>${d.alt_sources.map(a=>`<div class="alt"><span>${url(a.url)?`<a href="${esc(url(a.url))}" target="_blank" rel="noopener">${esc(a.name||'source')}</a>`:esc(a.name||'')} · ${esc(a.s||'')}</span><span class="num">${$$(+a.p)} affiché</span></div>`).join('')}</div>`:''}

@@ -1,0 +1,13 @@
+{
+  "maj": "2026-12-08",
+  "avertissement": "Frais de conversion de devise d'une carte de crédit canadienne sur un achat facturé en devise étrangère. Jamais écrit de mémoire : un taux n'apparaît ici que lu sur une page publique (https) avec la date de lecture ; null = non lu, la page affiche alors seulement « à vérifier à la dernière étape ». Le montant n'est jamais ajouté au prix affiché.",
+  "taux_pct": null,
+  "src": null,
+  "lu": null,
+  "sources_a_lire": [
+    "https://www.wealthsimple.com/en-ca/learn/avoid-foreign-transaction-fees-travel",
+    "https://www.moneysense.ca/save/banking/top-ways-that-credit-card-fees-sneak-into-your-trip/",
+    "https://www.ctvnews.ca/toronto/consumer-alert/article/paying-for-a-flight-rental-car-or-hotel-online-dont-accidentally-pay-in-us-funds"
+  ],
+  "note": "Lecture refusée le 8 déc. (permission d'accès web sans réponse) : aucun taux écrit."
+}

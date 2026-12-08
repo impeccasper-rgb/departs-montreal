@@ -59,6 +59,16 @@ def save(name, obj):
     json.dump(obj, open(os.path.join(DATA, name), 'w'), ensure_ascii=False, separators=(',', ':'))
 
 
+# Noms de ville du fournisseur trop bruts pour un titre (« Ville de Madrid en janvier : 680 $ ») : mêmes noms que les pages de destination (build_pages.NOMS).
+NOMS_VILLES = {'Ville de Madrid': 'Madrid', 'Mahe Ile': 'Mahé (Seychelles)', 'Teneriffe': 'Tenerife', 'Los Ángeles': 'Los Angeles',
+               'Fort De France': 'Fort-de-France', 'Île Grand Cayman': 'Grand Caïman', 'Bombay': 'Mumbai'}
+
+
+def noms_naturels(cities):
+    """Renvoie une copie du dictionnaire de villes avec les noms de NOMS_VILLES corrigés (le cache ref.json garde les noms d'origine)."""
+    return {k: ([NOMS_VILLES.get(v[0], v[0])] + list(v[1:])) if isinstance(v, (list, tuple)) and v else v for k, v in (cities or {}).items()}
+
+
 def reference():
     """Villes, pays et compagnies (données publiques Travelpayouts), mises en cache une semaine."""
     ref = load('ref.json', {})
@@ -327,7 +337,7 @@ def main():
         EXCL = set(json.load(open(os.path.join(ROOT, 'data', 'exclusions.json'))).get('countries', []))
     except Exception:
         EXCL = set()
-    C, K, A = ref.get('cities', {}), ref.get('countries', {}), ref.get('airlines', {})
+    C, K, A = noms_naturels(ref.get('cities', {})), ref.get('countries', {}), ref.get('airlines', {})
     vl = load('balayage.json', {}).get('veille') or []        # annonces des publicateurs d'aubaines dont on lit destination et prix
     hint_map = B.indices(vl, NOW)                              # destination -> annonce la plus récente (7 derniers jours)
     hints = set(hint_map)

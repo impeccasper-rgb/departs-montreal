@@ -219,6 +219,14 @@ try:
 except Exception as ex:
     print('mots relatifs des titres + dates_kind cohérent : ÉCHEC', ex); ok = False
 try:
+    # build_auto : les noms de ville bruts du fournisseur (« Ville de Madrid », « Mahe Ile ») sont corrigés pour les titres
+    import build_auto as _bn
+    _c = _bn.noms_naturels({'MAD': ['Ville de Madrid', 'ES', 40.4, -3.7], 'SEZ': ['Mahe Ile', 'SC', -4.6, 55.5], 'LIS': ['Lisbonne', 'PT', 38.7, -9.1]})
+    _ok = _c['MAD'][0] == 'Madrid' and _c['SEZ'][0] == 'Mahé (Seychelles)' and _c['LIS'] == ['Lisbonne', 'PT', 38.7, -9.1] and _c['MAD'][1:] == ['ES', 40.4, -3.7]
+    print('noms de ville naturels (build_auto) :', 'OK' if _ok else 'ÉCHEC ' + repr(_c)); ok &= _ok
+except Exception as ex:
+    print('noms de ville naturels (build_auto) : ÉCHEC', ex); ok = False
+try:
     # build_auto : le titre d'un vol suit le prix vérifié sur Google Flights (jamais celui du cache)
     import build_auto as _ba
     _t = _ba.titre_au_prix

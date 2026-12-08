@@ -150,6 +150,17 @@ try:
     ok &= r.returncode == 0
 except Exception as ex:
     print('balayage (tests hors ligne) : ÉCHEC', ex); ok = False
+# Planificateur : plan() extrait de index.html, exécuté par node sur un jeu de tronçons fixe et comparé à une recherche exhaustive (ordre fixe ou libre,
+# durée, budget, fenêtre dans le passé, aller-retour simple avec « vol avec escale »). Sauté sans échec si node est absent.
+try:
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_plan.py')], capture_output=True, text=True, timeout=180)
+    lignes = r.stdout.strip().splitlines()
+    echecs = [l for l in lignes if l.startswith('ÉCHEC')]
+    print('plan() (recherche exhaustive) :', ('SAUTÉ (node absent)' if any(l.startswith('SAUTÉ') for l in lignes) else 'OK (%d contrôles)' % sum(l.startswith('OK') for l in lignes)) if r.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(echecs)[:500] + ' ' + r.stderr.strip()[-300:])
+    ok &= r.returncode == 0
+except Exception as ex:
+    print('plan() (recherche exhaustive) : ÉCHEC', ex); ok = False
 # calendriers aller simple : lecture d'un billet type et publication compacte (hors ligne, données factices)
 try:
     sys.path.insert(0, os.path.join(ROOT, 'scripts'))

@@ -21,6 +21,12 @@ INS = {}
 HISTF = {}                # relevés par fenêtre (tp_fen.json), pour la norme de la saison
 MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 
+
+def titre_au_prix(titre, prix):
+    """Remplace le montant « N $ » d'un titre de vol par `prix` (le prix vérifié sur Google Flights) : le titre ne doit jamais
+    afficher le prix du cache quand price_cad a été remplacé par le prix vérifié (16 titres faux le 8 déc., ex. Phuket 1547 $ pour 2550 $)."""
+    return re.sub(r'\d[\d \u00a0\u202f]*\$', f'{round(prix)} $', titre or '', count=1)
+
 REG = {}
 for region, codes in {
     'Europe': 'AD AL AT BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GI GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SK SM UA VA XK TR GE AM AZ',
@@ -451,6 +457,7 @@ def main():
                 note = f"Vérifié en direct sur Google Flights le {jour} (valable 48 h) : {gp} $, même compagnie et mêmes escales (le cache indiquait {d['price_cad']} $)."
                 d.update({'price_cad': gp, 'gf_cache_price': g.get('cache_price'), 'verified_at': g['checked'], 'verification_notes': note,
                           'source_name': {'brightdata': 'Google Flights (vérifié en direct par Bright Data)', 'serpapi': 'Google Flights (vérifié en direct par SerpApi)'}.get(g.get('src'), 'Google Flights (vérifié en direct)'), 'confidence_tier': 'metamoteur-live'})
+                d['title'] = titre_au_prix(d.get('title'), gp)    # le titre suit le prix vérifié (et non celui du cache)
                 d['tags'] = [t for t in d.get('tags', []) if t != 'anomalie'] + ['google-flights']
                 ty = g.get('typical')
                 if isinstance(ty, list) and len(ty) == 2 and all(isinstance(x, (int, float)) for x in ty):

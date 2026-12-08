@@ -195,6 +195,17 @@ try:
 except Exception as ex:
     print('titres périmés retirés (apply_veille) : ÉCHEC', ex); ok = False
 try:
+    # build_auto : le titre d'un vol suit le prix vérifié sur Google Flights (jamais celui du cache)
+    import build_auto as _ba
+    _t = _ba.titre_au_prix
+    _ok = (_t('Phuket en janvier : 1547 $ aller-retour', 2550) == 'Phuket en janvier : 2550 $ aller-retour'
+           and _t('Rome en février : 763 $ aller-retour', 746.4) == 'Rome en février : 746 $ aller-retour'
+           and _t('Paris en février : 1 090 $ aller-retour', 736) == 'Paris en février : 736 $ aller-retour'
+           and _t('Paris', 500) == 'Paris' and _t(None, 500) == '')
+    print('titre = prix vérifié (build_auto) :', 'OK' if _ok else 'ÉCHEC ' + repr(_t('Phuket en janvier : 1547 $ aller-retour', 2550))); ok &= _ok
+except Exception as ex:
+    print('titre = prix vérifié (build_auto) : ÉCHEC', ex); ok = False
+try:
     # historique : un billet du cache revu plusieurs jours de suite (même search_date) ne donne qu'un relevé
     import datetime as _dt
     import fetch_signals as _fs

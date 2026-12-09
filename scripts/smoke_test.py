@@ -308,6 +308,28 @@ try:
         print('flux muet hors ligne :', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr.strip()[-200:]); ok &= r.returncode == 0
 except Exception as ex:
     print('flux muet hors ligne : ÉCHEC', ex); ok = False
+# Noms de villes d'europe.json (`names`, tirés de ref.json) : la page ne connaît que 70 codes (PN) et affichait « VCE → WAW » pour le reste (hors ligne).
+try:
+    d_nm = tempfile.mkdtemp()
+    json.dump({'cities': {'WAW': ['Varsovie', 'PL', 52.2, 21.0], 'BUD': ['Buda', 'HU', 47.5, 19.0], 'TCI': ['Teneriffe', 'ES', 28.3, -16.6],
+                          'XXX': ['XXX', 'ZZ', 0, 0], 'PAR': ['Paris', 'FR', 48.9, 2.3]}}, open(os.path.join(d_nm, 'ref.json'), 'w'))
+    code = ("import sys, json; sys.path.insert(0, %r)\nimport fetch_signals as f\n"
+            "it = [{'o': 'PAR', 'd': 'WAW'}, {'o': 'PAR', 'd': 'BUD'}, {'o': 'LON', 'd': 'TCI'}, {'o': 'LON', 'd': 'XXX'}, {'o': 'LON', 'd': 'QQQ'}, {'o': None, 'd': 5}]\n"
+            "ok = f.eu_names(it) == {'BUD': 'Budapest', 'PAR': 'Paris', 'TCI': 'Tenerife', 'WAW': 'Varsovie'}\n"
+            "json.dump({'updated': f.NOW.isoformat(), 'items': it}, open(f.os.path.join(f.DATA, 'europe.json'), 'w'))\n"
+            "r = f.europe()\nd = json.load(open(f.os.path.join(f.DATA, 'europe.json')))\n"
+            "ok = ok and r.startswith('relevé il y a moins de 6 h ; noms') and d['names']['WAW'] == 'Varsovie' and len(d['items']) == 6 and f.europe() == 'relevé il y a moins de 6 h'\n"
+            "sys.exit(0 if ok else 1)" % os.path.join(ROOT, 'scripts'))
+    r = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True, env={**os.environ, 'DATA_DIR': d_nm, 'TRAVELPAYOUTS_TOKEN': 'essai'})
+    if r.returncode != 0 and 'No module named' in r.stderr:
+        print('noms de villes d\'Europe hors ligne : ignoré (module absent :', r.stderr.strip().splitlines()[-1][:80] + ')')
+    else:
+        print('noms de villes d\'Europe hors ligne :', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr.strip()[-200:]); ok &= r.returncode == 0
+    _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    _o = 'euNm=c=>PN[c]||(EUD&&EUD.names' in _h and 'function euCard(x){const nm=euNm;' in _h and 'function europeView(){loadEU();const nm=euNm,' in _h
+    print('page : noms d\'Europe (euNm) branchés sur la carte et la vue :', 'OK' if _o else 'ÉCHEC'); ok &= _o
+except Exception as ex:
+    print('noms de villes d\'Europe : ÉCHEC', ex); ok = False
 # live() (index.html) : une offre « metamoteur-live » ou « marché » sans verified_at vieillit d'après first_seen (7 jours), au lieu de rester affichée indéfiniment.
 try:
     if not shutil.which('node'):

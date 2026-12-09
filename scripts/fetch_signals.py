@@ -336,12 +336,32 @@ def travelpayouts():
 EU_ORIGINS = 'PAR LON AMS BCN MAD LIS ROM MIL BRU DUB FRA IST'.split()
 
 
+EU_NOMS = {'Ville de Madrid': 'Madrid', 'Teneriffe': 'Tenerife', 'Buda': 'Budapest'}     # noms bruts du fournisseur à corriger
+
+
+def eu_names(items):
+    """Noms de villes (ref.json, données publiques Travelpayouts) des codes d'europe.json : la page n'en connaît que 70 (table PN)
+    et affichait « VCE → WAW » pour le reste. Un code sans nom connu reste absent (la page garde alors le code)."""
+    cities, out = load('ref.json', {}).get('cities', {}), {}
+    for x in items:
+        for c in (x.get('o'), x.get('d')):
+            v = cities.get(c) if isinstance(c, str) else None
+            n = str(v[0]).strip() if isinstance(v, (list, tuple)) and v and v[0] else ''
+            if n and n != c:
+                out[c] = EU_NOMS.get(n, n)[:40]
+    return dict(sorted(out.items()))
+
+
 def europe():
     tok = os.environ.get('TRAVELPAYOUTS_TOKEN')
     if not tok:
         return 'absent'
     prev = load('europe.json', {})
     if prev.get('updated', '') > (NOW - datetime.timedelta(hours=5.5)).isoformat():
+        if prev.get('items') and not prev.get('names'):      # relevé récent sans noms : on les ajoute sans refaire d'appels
+            prev['names'] = eu_names(prev['items'])
+            save('europe.json', prev)
+            return 'relevé il y a moins de 6 h ; noms de villes ajoutés (%d)' % len(prev['names'])
         return 'relevé il y a moins de 6 h'
     hist = load('eu_history.json', {})                 # route|mois -> [[jour, prix], ...] (minimum du jour)
     best, calls, errs = {}, 0, 0
@@ -403,7 +423,7 @@ def europe():
     save('europe.json', {'updated': NOW.isoformat(), 'origins': EU_ORIGINS,
                          'note': "Allers simples au départ de l'Europe, prix en cache Aviasales (2 à 7 jours) en CAD, à confirmer chez le vendeur ; "
                                  "un prix par route et par mois (le moins cher relevé) ; an = nettement sous la médiane de nos relevés.",
-                         'items': items})
+                         'names': eu_names(items), 'items': items})
     return f'{len(items)} routes-mois depuis {len(EU_ORIGINS)} villes européennes ({calls} appels), {n_an} anomalies'
 
 

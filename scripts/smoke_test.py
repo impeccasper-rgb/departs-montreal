@@ -59,6 +59,43 @@ try:
     print('annulation.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
 except Exception as e:
     print('annulation.json : ÉCHEC', e); ok = False
+# Assurance maladie en voyage : une règle seulement lue (texte + source https + date) ; sinon null et la page dit « à vérifier ». Ligne de la page : test_assurance.py.
+try:
+    asu = json.load(open(os.path.join(ROOT, 'data', 'assurance.json'), encoding='utf-8'))
+    bad = []
+    r = asu.get('regle') or {}
+    if not (isinstance(asu.get('seuil_nuits'), int) and 1 <= asu['seuil_nuits'] <= 60):
+        bad.append('seuil_nuits')
+    if not str(asu.get('ramq', '')).startswith('https://'):
+        bad.append('ramq')
+    if any(r.get(k) is not None for k in ('texte', 'jours_absence')) and not (isinstance(r.get('texte'), str) and r['texte'] and str(r.get('src', '')).startswith('https://') and re.match(r'^\d{4}-\d{2}-\d{2}$', str(r.get('lu')))):
+        bad.append('regle')
+    hh = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    if not ('id="dwas"' in hh and 'asHtml(d)' in hh):
+        bad.append('page')
+    print('assurance.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+    rr = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_assurance.py')], capture_output=True, text=True, timeout=120)
+    lignes = rr.stdout.strip().splitlines()
+    print('ligne assurance (14 nuits, hors Canada) :', ('SAUTÉ (node absent)' if any(l.startswith('SAUTÉ') for l in lignes) else 'OK (%d contrôles)' % sum(l.startswith('OK') for l in lignes)) if rr.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(l for l in lignes if l.startswith('ÉCHEC'))[:500] + ' ' + rr.stderr.strip()[-300:])
+    ok &= rr.returncode == 0
+except Exception as ex:
+    print('assurance.json : ÉCHEC', ex); ok = False
+# Heure creuse de la lecture directe (fetch_signals.heure_creuse, extraite sans importer le module) : 30 recherches et moins de 10 % de fiches, ou 16 sans aucune fiche.
+try:
+    import ast
+    src = open(os.path.join(ROOT, 'scripts', 'fetch_signals.py'), encoding='utf-8').read()
+    fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == 'heure_creuse')
+    ns = {}
+    exec(compile(ast.Module([fn], []), 'heure_creuse', 'exec'), ns)
+    hc = ns['heure_creuse']
+    cas = [({'ok': 0, 'vide': 16, 'err': 0}, True), ({'ok': 0, 'vide': 8, 'err': 7}, False), ({'ok': 1, 'vide': 15, 'err': 0}, False),
+           ({'ok': 5, 'vide': 22, 'err': 0}, False), ({'ok': 2, 'vide': 28, 'err': 0}, True), ({'ok': 3, 'vide': 27, 'err': 0}, False),
+           ({'ok': 24, 'vide': 13, 'err': 0}, False), ({'ok': 0, 'vide': 0, 'err': 16}, True), ({'ok': 0, 'vide': 0, 'err': 0}, False)]
+    bad = [str(h) for h, att in cas if hc(h) is not att]
+    print('heure creuse (lecture directe) :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+except Exception as ex:
+    print('heure creuse : ÉCHEC', ex); ok = False
 # Frais de bagages : seulement des nombres lus sur une page officielle (https) avec une date, sinon null ; jamais de valeur inventée.
 try:
     bg = json.load(open(os.path.join(ROOT, 'data', 'bagages.json'), encoding='utf-8'))

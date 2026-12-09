@@ -854,6 +854,13 @@ function anHtml(d){if(!d||d.category!=='vol')return'';loadAN();const T=(AN.d&&AN
   return`<p class="note">↩ <b>Annulation sous 24 h :</b> à vérifier chez la compagnie avant d'acheter · rien n'est ajouté au prix ni à la note</p>`}
 function anDw(){const q=$('#dwan');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.an);if(d)q.innerHTML=anHtml(d)}
 function enDw(){const q=$('#dwen');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.en);if(d)q.innerHTML=enHtml(d)}
+/* assurance maladie en voyage et absence du Québec : data/assurance.json ; la règle n'est affichée que lue (texte + source https + date), sinon « à vérifier » ; aucun prix d'assurance, rien n'est ajouté au prix */
+const AS={d:null,l:false};
+function loadAS(){if(AS.d||AS.l)return;AS.l=true;fetch('data/assurance.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{AS.d=j&&typeof j==='object'?j:{}}).catch(()=>{AS.d={err:1}}).finally(()=>{AS.l=false;asDw()})}
+function asHtml(d){if(!d||!d.country||d.country==='Canada')return'';loadAS();const a=AS.d||{},s=+a.seuil_nuits>0?+a.seuil_nuits:14,n=nightsOf(d);if(!(n>=s))return'';
+  const r=a.regle||{},ok=typeof r.texte==='string'&&r.texte&&url(r.src)&&pd(r.lu),x=ok?` · ${esc(r.texte)} (<a href="${esc(url(r.src))}" target="_blank" rel="noopener">source officielle, lue le ${esc(fmtD.format(pd(r.lu)))} ↗</a>)`:'';
+  return`<p class="note">🏥 <b>Assurance maladie voyage et absence du Québec :</b> à vérifier avant de réserver (ce que la RAMQ couvre hors du Québec, et combien de jours d'absence on peut cumuler sans perdre la couverture) · <a href="${esc(url(a.ramq)||'https://www.ramq.gouv.qc.ca/')}" target="_blank" rel="noopener">RAMQ ↗</a>${x} · aucun prix d'assurance, rien n'est ajouté au prix affiché</p>`}
+function asDw(){const q=$('#dwas');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.as);if(d)q.innerHTML=asHtml(d)}
 function uCard(r){return`<article class="ur"><div class="uh">${ring(r.t)}<div><h3>${esc(r.title)}</h3><div class="where">${esc([r.kind,r.sub].filter(Boolean).join(' · '))}</div></div><div class="price">${esc($$(r.price))}<small>${esc(r.pn||'par personne')}</small></div></div>
   <p class="why">${esc(r.why)}</p><p class="note">${r.metaH}</p><p class="note">${r.confH}${r.gf?' '+r.gf:''}</p>${bgLine(r)}${ptLine(r)}
   <p class="note">⏱ ${esc(r.dur)} · ${r.risk.length?'⚠ '+r.risk.map(esc).join(' · '):'✔ aucun risque signalé'}</p>
@@ -1308,6 +1315,7 @@ function openD(id){const d=S.deals.find(x=>x.id===id);if(!d)return;openId=id;if(
   <div id="dwen" data-en="${esc(d.id)}">${enHtml(d)}</div>
   <div id="dwfx" data-fx="${esc(d.id)}">${fxHtml(d)}</div>
   <div id="dwan" data-an="${esc(d.id)}">${anHtml(d)}</div>
+  <div id="dwas" data-as="${esc(d.id)}">${asHtml(d)}</div>
   ${pxHtml(d)}
   ${others.length?`<div class="lvc" style="margin:10px 0"><b>Autres dates et sources pour ${esc(d.destination_city||'cette destination')}</b>${others.map(x=>{const dd=x.p-sc.tot;return`<div class="alt"><span>${x.id?`<button class="btn" style="min-height:34px;padding:2px 8px" data-id="${esc(x.id)}">`:''}${x.ds?esc(fmtD.format(pd(x.ds))):'?'} → ${x.de?esc(fmtD.format(pd(x.de))):'?'}${x.id?'</button>':''} <span class="note">${esc(x.src)}</span></span><span class="num">${$$(x.p)} <span class="note">(${dd>0?'+':''}${$$(dd)})</span></span></div>`}).join('')}</div>`:''}
   ${(d.alt_sources||[]).length?`<div class="lvc" style="margin:10px 0"><b>Même voyage ailleurs</b>${d.alt_sources.map(a=>`<div class="alt"><span>${url(a.url)?`<a href="${esc(url(a.url))}" target="_blank" rel="noopener">${esc(a.name||'source')}</a>`:esc(a.name||'')} · ${esc(a.s||'')}</span><span class="num">${$$(+a.p)} affiché</span></div>`).join('')}</div>`:''}

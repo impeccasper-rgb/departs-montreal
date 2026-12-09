@@ -1,0 +1,14 @@
+{
+  "maj": "2026-12-08",
+  "avertissement": "Assurance maladie en voyage et absence du Québec, pour un séjour long hors du Canada. Jamais écrit de mémoire : une règle (jours d'absence, couverture hors Québec) n'apparaît ici que lue sur une page officielle (https) avec la date de lecture ; null = non lu, la page dit alors seulement « à vérifier avant de réserver ». Aucun prix d'assurance, rien n'est ajouté au prix affiché.",
+  "seuil_nuits": 14,
+  "ramq": "https://www.ramq.gouv.qc.ca/",
+  "ramq_note": "Adresse de l'accueil du site officiel de la RAMQ (domaine nommé au carnet), non lue : elle ne sert que de lien.",
+  "regle": {"texte": null, "jours_absence": null, "src": null, "lu": null},
+  "sources_a_lire": [
+    "https://www.ramq.gouv.qc.ca/",
+    "https://www.caaquebec.com/fr/pour-vos-assurances/conseils/conseil/sujet/assurance-voyage-quelles-protections-choisir",
+    "https://milesopedia.com/guides/voyages-regie-assurance-maladie-quebec-ramq/"
+  ],
+  "note": "Lecture refusée le 8 déc. (PROVENANCE_REQUIRED, permission d'accès web sans réponse) : aucune règle écrite. Format d'une règle lue : {\"texte\": \"phrase exacte de la page\", \"jours_absence\": nombre ou null, \"src\": \"https://…\", \"lu\": \"AAAA-MM-JJ\"}."
+}

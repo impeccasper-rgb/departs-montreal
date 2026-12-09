@@ -523,6 +523,14 @@ def build_queue(ins, budget, eu=False, sd=None):
     return queue
 
 
+
+def heure_creuse(hh):
+    """Heure UTC où Google ne calcule presque rien : au moins 30 recherches et moins de 10 % de fiches, OU au moins 16 recherches sans aucune fiche
+    (chaque passage s'arrête après 8 pages vides : à 07 h et 09 h UTC le seuil de 30 n'était jamais atteint, constat du 8 déc.)."""
+    n = hh['ok'] + hh['vide'] + hh['err']
+    return (n >= 30 and hh['ok'] < 0.10 * n) or (n >= 16 and hh['ok'] == 0)
+
+
 def direct():
     """Vérifie EN DIRECT sur la page publique de Google Flights (scripts/gfdirect.py), sans intermédiaire payant.
     Même file et même format de résultat que serpapi() (insights.json). Garde-fous : « palier » recherches par passage
@@ -553,7 +561,7 @@ def direct():
         return 'plafond du jour atteint'
     hh = st.setdefault('heures', {}).setdefault(f'{NOW.hour:02d}', {'ok': 0, 'vide': 0, 'err': 0})   # rendement par heure UTC (cumul réduit de moitié au-delà de 200)
     h_tot = hh['ok'] + hh['vide'] + hh['err']
-    if h_tot >= 30 and hh['ok'] < 0.10 * h_tot and budget > 4:
+    if heure_creuse(hh) and budget > 4:
         budget = 4                                         # heure où Google ne calcule presque rien : 4 recherches de contrôle seulement, sans contournement
         st['heure_creuse'] = f'{NOW.hour:02d} h UTC : {hh["ok"]} fiche(s) sur {h_tot} recherche(s), passage réduit à 4'
     else:

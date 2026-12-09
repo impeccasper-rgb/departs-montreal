@@ -916,7 +916,7 @@ function head(){const f2=$('#foot2');if(f2)f2.textContent=(S.autoAt&&pt(S.autoAt
   else{const sc=top._s;$('#headline').textContent=`${top.destination_city||top.title} à ${$$(sc.tot)}${BK[sc.kind]>=.9&&sc.sav>.05?`, ${Math.round(sc.sav*100)} % sous le prix habituel`:''}`}
   {const fr=document.getElementById('fresh'),at=pt(S.autoAt);if(fr&&at){const h=(now-at)/36e5;fr.textContent=h<1?'mis à jour il y a moins d\'une heure':`mis à jour il y a ${Math.round(h)} h`;fr.classList.toggle('late',h>5)}}
   const exc=L.filter(d=>d._s.t>=70&&d._s.C>=.6).length,ver=L.filter(d=>d._s.C>=.8).length,comp=L.filter(d=>d._s.best===2).length;
-  const fe=R.filter(d=>d._s.fw.some(x=>x[1]===2&&x[0].id==='fetes')).sort((a,b)=>a._s.tot-b._s.tot)[0];
+  const fe=R.filter(d=>d._s.fw.some(x=>x[1]===2&&x[0].id==='fetes')&&pt(d.verified_at)&&(now-pt(d.verified_at))<72*36e5).sort((a,b)=>a._s.tot-b._s.tot)[0];
   const lt=lr&&pt(lr.finished_at||lr.started_at);
   const cw=STATIC?(LS('tdi-cfg')||{}).windows:S.cfg.windows,hasW=Array.isArray(cw)&&cw.length>0&&!Array.isArray(cw[0]),addW='<a class="kpi kpil" href="#dispos">Ajoute tes congés : on te montre ce qui tient dedans →</a>';
   $('#meta').textContent=S.err||(L.length?`${lr&&lr.verdict&&lt&&(now-lt)<=72*36e5?lr.verdict+' · ':''}${L.length} occasions suivies${hasW?` · ${comp} compatibles avec tes congés`:''} · dernière veille ${lt?fmtDT.format(lt):'—'}${lt&&(now-lt)>72*36e5?' (ancienne : les offres vérifiées à la main sont à confirmer avant de réserver)':''} · prix en dollars canadiens`:S.ready?'La base est vide : la première veille va la remplir.':'Connexion à la base de données de la veille.');

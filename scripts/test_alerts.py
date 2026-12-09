@@ -4,8 +4,8 @@ import alerts
 
 deals = [
     {"id": "a1", "title": "Vol <Paris> & retour", "destination_city": "Paris", "country": "France",
-     "price_cad": 400, "baseline_cad": 900, "baseline_kind": "démontré", "date_start": "2027-03-01",
-     "date_end": "2027-03-10", "nights": 9, "verified_at": "2026-12-01T10:00:00Z", "tags": []},
+     "price_cad": 400, "baseline_cad": 900, "baseline_kind": "démontré", "date_start": "2099-03-01",
+     "date_end": "2099-03-10", "nights": 9, "verified_at": "2026-12-01T10:00:00Z", "tags": []},
     {"id": "b2", "destination_city": "Lisbonne", "price_cad": 300, "baseline_cad": 320,
      "baseline_kind": "estimé", "tags": ["error-fare"], "verified_at": "2026-12-02T10:00:00Z"},
 ]
@@ -19,10 +19,34 @@ with tempfile.TemporaryDirectory() as d:
     root = ET.parse(os.path.join(d, "feed.xml")).getroot()
     assert len(root.findall("./channel/item")) == 2
     ics = open(os.path.join(d, "calendar.ics"), encoding="utf-8").read()
-    assert ics.startswith("BEGIN:VCALENDAR") and "DTSTART;VALUE=DATE:20270301" in ics
+    assert ics.startswith("BEGIN:VCALENDAR") and "DTSTART;VALUE=DATE:20990301" in ics
     assert not os.path.exists(os.path.join(d, "alerts_sent.json"))
     calls = []
     n = alerts.alerts(d, alerts.collect(d), "T", "C", sender=lambda *a: calls.append(a) or True)
     assert n == 2 and len(calls) == 2
     assert alerts.alerts(d, alerts.collect(d), "T", "C", sender=lambda *a: calls.append(a) or True) == 0
+# offres périmées : ni flux, ni agenda, ni alerte (même règle que la page) ; vieux prix : mise en garde
+from datetime import datetime, timezone
+NOW = datetime(2026, 12, 9, 13, 0, tzinfo=timezone.utc)
+base = {"price_cad": 300, "baseline_cad": 900, "baseline_kind": "démontré", "tags": [], "verified_at": "2026-12-08T10:00:00Z"}
+cas = {
+    "ok": dict(base, id="ok", date_start="2027-01-10", date_end="2027-01-17"),
+    "depart_passe": dict(base, id="p1", date_start="2026-12-04", date_end="2026-12-11", dates_kind="itinéraire"),
+    "fin_passee": dict(base, id="p2", date_start="2026-11-20", date_end="2026-12-08"),
+    "sans_fin_passe": dict(base, id="p3", date_start="2026-12-08"),
+    "expire": dict(base, id="p4", expires_at="2026-12-09T08:00:00Z"),
+    "disparu": dict(base, id="p5", life="disparu"),
+    "live_8j": dict(base, id="p6", confidence_tier="metamoteur-live", verified_at="2026-12-01T10:00:00Z"),
+    "marche_8j": dict(base, id="p7", confidence_tier="marche", verified_at="2026-12-01T10:00:00Z"),
+    "marche_3j": dict(base, id="p8", confidence_tier="marche", verified_at="2026-12-06T10:00:00Z", date_start="2027-02-01", date_end="2027-02-08"),
+    "validite_commencee": dict(base, id="p9", date_start="2026-12-01", date_end="2027-03-31", dates_kind="validité"),
+}
+gardes = {k for k, v in cas.items() if alerts.actuelle(v, NOW)}
+assert gardes == {"ok", "marche_3j", "validite_commencee"}, gardes
+assert alerts.actuelle(dict(base, id="x", date_start="2026-12-09", date_end="2026-12-16", dates_kind="itinéraire"), NOW)   # part aujourd'hui
+assert "plus de 72 h" not in alerts.desc_of(cas["ok"], NOW)
+assert "prix à confirmer" in alerts.desc_of(dict(cas["ok"], verified_at="2026-12-03T10:00:00Z"), NOW)
+with tempfile.TemporaryDirectory() as d:
+    json.dump({"deals": [cas["ok"], cas["depart_passe"], cas["live_8j"]]}, open(os.path.join(d, "auto.json"), "w"))
+    assert [x["id"] for x in alerts.collect(d, NOW)] == ["ok"]
 print("OK")

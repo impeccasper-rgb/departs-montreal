@@ -208,6 +208,13 @@ try:
     ok &= r.returncode == 0
 except Exception as ex:
     print('jours à poser : ÉCHEC', ex); ok = False
+# Flux RSS, agenda et alertes : une offre expirée, au départ passé ou au prix trop vieux n'en sort pas (même règle que la page) ; test_alerts.py, dates fixes.
+try:
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_alerts.py')], capture_output=True, text=True, timeout=120)
+    print('flux RSS, agenda, alertes (offres périmées exclues) :', 'OK' if r.returncode == 0 and r.stdout.strip().endswith('OK') else 'ÉCHEC ' + (r.stderr.strip()[-300:] or r.stdout.strip()[-300:]))
+    ok &= r.returncode == 0 and r.stdout.strip().endswith('OK')
+except Exception as ex:
+    print('flux RSS, agenda, alertes : ÉCHEC', ex); ok = False
 # data/feries.json : une année portant des jours doit avoir une adresse https et une date de lecture (jamais de date de mémoire)
 try:
     fe = json.load(open(os.path.join(ROOT, 'data', 'feries.json'), encoding='utf-8'))

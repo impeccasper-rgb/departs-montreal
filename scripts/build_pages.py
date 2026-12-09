@@ -24,6 +24,9 @@ import argparse, html, json, os, re, sys, unicodedata, urllib.parse
 from collections import defaultdict
 from datetime import datetime, timezone
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from alerts import actuelle      # règle de fraîcheur unique (flux RSS, agenda, pages de destination)
+
 try:
     from zoneinfo import ZoneInfo
     TZ = ZoneInfo('America/Toronto')  # même fuseau que Montréal
@@ -247,7 +250,7 @@ def collect(args):
         bl = [v for k, v in base.items() if k.split('|')[0] == f'YUL-{c}' and isinstance(v, dict) and v.get('median')]
         x['baselines'] = {k.split('|')[1]: v for k, v in base.items() if k.split('|')[0] == f'YUL-{c}' and isinstance(v, dict)} if bl else {}
         today = gen.astimezone(TZ).strftime('%Y-%m-%d')
-        x['offers'] = [o for o in x['offers'] if not o.get('date_start') or o['date_start'] >= today]  # départs passés retirés
+        x['offers'] = [o for o in x['offers'] if (not o.get('date_start') or o['date_start'] >= today) and actuelle(o)]  # départs passés, offres expirées et vieux prix retirés (même règle que la page)
         x['offers'].sort(key=lambda o: (not o.get('date_start'), float(o['price_cad'])))  # offres datées d'abord
         x['index'] = bool(x['offers']) or len(x['hist_days']) >= MIN_DAYS_INDEX
 

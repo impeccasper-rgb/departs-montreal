@@ -4,6 +4,10 @@ import json, os, sys, urllib.parse, urllib.request
 from datetime import datetime, timezone, date, timedelta
 from email.utils import format_datetime
 from xml.sax.saxutils import escape
+try:
+    from zoneinfo import ZoneInfo
+except Exception:                                   # pragma: no cover
+    ZoneInfo = None
 
 SITE = "https://impeccasper-rgb.github.io/departs-montreal/"
 SOLID = {"démontré", "croisé", "historique", "demontre", "croise"}
@@ -57,11 +61,55 @@ def is_remarkable(d):
     return (solid(d) and r is not None and r >= 35) or "error-fare" in tags(d)
 
 
-def collect(data_dir):
+def _dt(s):
+    """Date ISO (avec ou sans heure) en datetime UTC, ou None si illisible (jamais « maintenant » par défaut)."""
+    try:
+        x = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+        return x if x.tzinfo else x.replace(tzinfo=timezone.utc)
+    except Exception:
+        return None
+
+
+def _jour(s):
+    try:
+        return date.fromisoformat(str(s)[:10])
+    except Exception:
+        return None
+
+
+def actuelle(d, now=None):
+    """Même règle que life() et live() de la page : une offre expirée, au départ passé ou dont le prix est trop vieux
+    (« metamoteur-live » : 7 jours, « marché » : 7 jours) ne sort ni dans le flux RSS, ni dans l'agenda, ni en alerte."""
+    now = now or datetime.now(timezone.utc)
+    try:
+        today = now.astimezone(ZoneInfo("America/Toronto")).date()
+    except Exception:
+        today = now.date()
+    if d.get("life") in ("disparu", "expiré"):
+        return False
+    ex = _dt(d.get("expires_at")) if d.get("expires_at") else None
+    if ex and ex < now:
+        return False
+    a = _jour(d.get("date_start"))
+    b = _jour(d.get("date_end")) or a
+    if b and b < today:
+        return False
+    if d.get("dates_kind") == "itinéraire" and a and b and a < today and (b - a).days <= 21:
+        return False
+    v = _dt(d.get("verified_at") or d.get("first_seen"))
+    tier = d.get("confidence_tier")
+    if v and ((tier == "metamoteur-live" and now - v > timedelta(hours=168)) or (tier == "marche" and now - v > timedelta(days=7))):
+        return False
+    return True
+
+
+def collect(data_dir, now=None):
     seen, out = set(), []
     for fn in ("public.json", "auto.json"):
         for d in load(os.path.join(data_dir, fn)):
             if not isinstance(d, dict) or not d.get("id") or d["id"] in seen:
+                continue
+            if not actuelle(d, now):
                 continue
             seen.add(d["id"])
             out.append(d)
@@ -94,7 +142,7 @@ def link_of(d):
     return f"{SITE}#o-{urllib.parse.quote(str(d['id']), safe='')}"
 
 
-def desc_of(d):
+def desc_of(d, now=None):
     parts = [d.get("title") or ""]
     if d.get("country"):
         parts.append(str(d["country"]))
@@ -106,6 +154,9 @@ def desc_of(d):
         parts.append(f"Source : {d['source_name']}")
     if d.get("why"):
         parts.append(str(d["why"]))
+    v = _dt(d.get("verified_at"))
+    if v and (now or datetime.now(timezone.utc)) - v > timedelta(hours=72):     # même mise en garde que la page (plus de 72 h)
+        parts.append("Vérifié le %s, il y a plus de 72 h : prix à confirmer avant de réserver" % v.strftime("%Y-%m-%d"))
     return " · ".join(str(p) for p in parts if p)
 
 

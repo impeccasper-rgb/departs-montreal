@@ -861,6 +861,15 @@ function asHtml(d){if(!d||!d.country||d.country==='Canada')return'';loadAS();con
   const r=a.regle||{},ok=typeof r.texte==='string'&&r.texte&&url(r.src)&&pd(r.lu),x=ok?` · ${esc(r.texte)} (<a href="${esc(url(r.src))}" target="_blank" rel="noopener">source officielle, lue le ${esc(fmtD.format(pd(r.lu)))} ↗</a>)`:'';
   return`<p class="note">🏥 <b>Assurance maladie voyage et absence du Québec :</b> à vérifier avant de réserver (ce que la RAMQ couvre hors du Québec, et combien de jours d'absence on peut cumuler sans perdre la couverture) · <a href="${esc(url(a.ramq)||'https://www.ramq.gouv.qc.ca/')}" target="_blank" rel="noopener">RAMQ ↗</a>${x} · aucun prix d'assurance, rien n'est ajouté au prix affiché</p>`}
 function asDw(){const q=$('#dwas');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.as);if(d)q.innerHTML=asHtml(d)}
+/* grèves annoncées : data/greves.json ; une grève n'est affichée que lue (résumé + aéroports + dates + source https + date de lecture) ET si elle recoupe les dates et un aéroport du vol ; jamais « aucune grève » (absence de preuve) ; rien n'est ajouté au prix ni à la note */
+const GR={d:null,l:false};
+function loadGR(){if(GR.d||GR.l)return;GR.l=true;fetch('data/greves.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{GR.d=j&&typeof j==='object'?j:{}}).catch(()=>{GR.d={err:1}}).finally(()=>{GR.l=false;grDw()})}
+function grHtml(d){if(!d||d.category!=='vol')return'';loadGR();const L=GR.d&&Array.isArray(GR.d.avis)?GR.d.avis:[],a0=pd(d.date_start);if(!L.length||!a0)return'';
+  const a1=pd(d.date_end)||a0,ap=[d.origin,d.destination].filter(x=>/^[A-Z]{3}$/.test(x||''));
+  return L.slice(0,40).map(a=>{if(!a||typeof a.resume!=='string'||!a.resume||!url(a.src)||!pd(a.lu)||!Array.isArray(a.aeroports))return'';const du=pd(a.du),au=pd(a.au),hit=a.aeroports.filter(x=>ap.includes(x));
+    if(!du||!au||!hit.length||du>a1||au<a0)return'';
+    return`<p class="note">⚠ <b>Grève annoncée (${esc(hit.join(' · '))}, ${esc(fmtD.format(du))}${+au!==+du?' au '+esc(fmtD.format(au)):''}) :</b> ${esc(a.resume)} · <a href="${esc(url(a.src))}" target="_blank" rel="noopener">source officielle, lue le ${esc(fmtD.format(pd(a.lu)))} ↗</a> · à vérifier auprès de la compagnie avant de réserver · rien n'est ajouté au prix ni à la note</p>`}).filter(Boolean).slice(0,3).join('')}
+function grDw(){const q=$('#dwgr');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.gr);if(d)q.innerHTML=grHtml(d)}
 function uCard(r){return`<article class="ur"><div class="uh">${ring(r.t)}<div><h3>${esc(r.title)}</h3><div class="where">${esc([r.kind,r.sub].filter(Boolean).join(' · '))}</div></div><div class="price">${esc($$(r.price))}<small>${esc(r.pn||'par personne')}</small></div></div>
   <p class="why">${esc(r.why)}</p><p class="note">${r.metaH}</p><p class="note">${r.confH}${r.gf?' '+r.gf:''}</p>${bgLine(r)}${ptLine(r)}
   <p class="note">⏱ ${esc(r.dur)} · ${r.risk.length?'⚠ '+r.risk.map(esc).join(' · '):'✔ aucun risque signalé'}</p>
@@ -1316,6 +1325,7 @@ function openD(id){const d=S.deals.find(x=>x.id===id);if(!d)return;openId=id;if(
   <div id="dwfx" data-fx="${esc(d.id)}">${fxHtml(d)}</div>
   <div id="dwan" data-an="${esc(d.id)}">${anHtml(d)}</div>
   <div id="dwas" data-as="${esc(d.id)}">${asHtml(d)}</div>
+  <div id="dwgr" data-gr="${esc(d.id)}">${grHtml(d)}</div>
   ${pxHtml(d)}
   ${others.length?`<div class="lvc" style="margin:10px 0"><b>Autres dates et sources pour ${esc(d.destination_city||'cette destination')}</b>${others.map(x=>{const dd=x.p-sc.tot;return`<div class="alt"><span>${x.id?`<button class="btn" style="min-height:34px;padding:2px 8px" data-id="${esc(x.id)}">`:''}${x.ds?esc(fmtD.format(pd(x.ds))):'?'} → ${x.de?esc(fmtD.format(pd(x.de))):'?'}${x.id?'</button>':''} <span class="note">${esc(x.src)}</span></span><span class="num">${$$(x.p)} <span class="note">(${dd>0?'+':''}${$$(dd)})</span></span></div>`}).join('')}</div>`:''}
   ${(d.alt_sources||[]).length?`<div class="lvc" style="margin:10px 0"><b>Même voyage ailleurs</b>${d.alt_sources.map(a=>`<div class="alt"><span>${url(a.url)?`<a href="${esc(url(a.url))}" target="_blank" rel="noopener">${esc(a.name||'source')}</a>`:esc(a.name||'')} · ${esc(a.s||'')}</span><span class="num">${$$(+a.p)} affiché</span></div>`).join('')}</div>`:''}

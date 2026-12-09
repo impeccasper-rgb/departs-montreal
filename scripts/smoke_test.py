@@ -81,6 +81,29 @@ try:
     ok &= rr.returncode == 0
 except Exception as ex:
     print('assurance.json : ÉCHEC', ex); ok = False
+# Grèves annoncées : un avis seulement lu (aéroports, dates, résumé, source https, date de lecture) ; sinon la liste reste vide et la page n'affiche rien. Ligne de la page : test_greves.py.
+try:
+    gv = json.load(open(os.path.join(ROOT, 'data', 'greves.json'), encoding='utf-8'))
+    bad = []
+    dre = r'^\d{4}-\d{2}-\d{2}$'
+    if not isinstance(gv.get('avis'), list):
+        bad.append('avis')
+    for i, a in enumerate(gv.get('avis') or []):
+        if not (isinstance(a, dict) and isinstance(a.get('resume'), str) and a['resume'] and str(a.get('src', '')).startswith('https://')
+                and re.match(dre, str(a.get('lu'))) and re.match(dre, str(a.get('du'))) and re.match(dre, str(a.get('au'))) and a['du'] <= a['au']
+                and isinstance(a.get('aeroports'), list) and a['aeroports'] and all(re.match(r'^[A-Z]{3}$', str(x)) for x in a['aeroports'])):
+            bad.append('avis[%d]' % i)
+    hh = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    if not ('id="dwgr"' in hh and 'grHtml(d)' in hh):
+        bad.append('page')
+    print('greves.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+    rr = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_greves.py')], capture_output=True, text=True, timeout=120)
+    lignes = rr.stdout.strip().splitlines()
+    print('ligne grève (dates et aéroport du vol) :', ('SAUTÉ (node absent)' if any(l.startswith('SAUTÉ') for l in lignes) else 'OK (%d contrôles)' % sum(l.startswith('OK') for l in lignes)) if rr.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(l for l in lignes if l.startswith('ÉCHEC'))[:500] + ' ' + rr.stderr.strip()[-300:])
+    ok &= rr.returncode == 0
+except Exception as ex:
+    print('greves.json : ÉCHEC', ex); ok = False
 # Heure creuse de la lecture directe (fetch_signals.heure_creuse, extraite sans importer le module) : 30 recherches et moins de 10 % de fiches, ou 16 sans aucune fiche.
 try:
     import ast
@@ -274,7 +297,10 @@ try:
     code = ("import sys; sys.path.insert(0, %r)\nimport fetch_signals as f\nf.time.sleep = lambda s: None\nf.FEEDS = [('Faux flux', 'https://exemple.invalid/feed')]\n"
             "def boom(*a, **k): raise OSError('The read operation timed out')\nf.get = boom\n"
             "st = f.feeds()\nm = f.flux_muets(st)\nok = len(m) == 1 and m[0] == 'flux muet depuis 8 jours : Faux flux' and st[0]['fails'] == 7 and st[0]['depuis'].startswith(%r)\n"
-            "st[0]['fails'] = 6\nok = ok and f.flux_muets(st) == [] and f.flux_muets([{'source': 'A', 'ok': True}]) == []\nsys.exit(0 if ok else 1)" % (os.path.join(ROOT, 'scripts'), _il[:19]))
+            "st[0]['fails'] = 6\nok = ok and f.flux_muets(st) == [] and f.flux_muets([{'source': 'A', 'ok': True}]) == []\n"
+            "ok = ok and f.flux_muets([{'source': 'B', 'ok': False, 'fails': 7, 't': 'x'}]) == [\"flux muet : 7 échecs d'affilée : B\"]\n"
+            "import json as _j\n_j.dump({'items': [], 'status': [{'source': 'Faux flux', 'ok': False, 'error': 'x', 'fails': 6, 't': %r}]}, open(f.os.path.join(f.DATA, 'signals.json'), 'w'))\n"
+            "st = f.feeds()\nok = ok and st[0]['fails'] == 7 and 'depuis' not in st[0] and f.flux_muets(st) == [\"flux muet : 7 échecs d'affilée : Faux flux\"]\nsys.exit(0 if ok else 1)" % (os.path.join(ROOT, 'scripts'), _il[:19], _il))
     r = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True, env={**os.environ, 'DATA_DIR': d_fl})
     if r.returncode != 0 and 'No module named' in r.stderr:
         print('flux muet hors ligne : ignoré (module absent :', r.stderr.strip().splitlines()[-1][:80] + ')')

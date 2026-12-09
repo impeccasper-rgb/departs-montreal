@@ -1,0 +1,17 @@
+{
+  "maj": "2026-12-09",
+  "avertissement": "Grèves et perturbations annoncées dans un aéroport de départ ou d'arrivée. Une grève n'est écrite ici que LUE sur une page officielle (aéroport, syndicat, autorité, avis aux voyageurs du Canada), avec l'adresse exacte, les dates et la date de lecture ; jamais copiée d'un site commercial. La page n'affiche une ligne que si une grève lue recoupe les dates ET un aéroport du vol ; elle n'écrit jamais « aucune grève » (l'absence de preuve n'est pas une preuve). Rien n'est ajouté au prix ni à la note.",
+  "avis": [],
+  "format_d_un_avis": {
+    "aeroports": ["BCN"],
+    "du": "AAAA-MM-JJ",
+    "au": "AAAA-MM-JJ",
+    "resume": "phrase courte, fidèle à la page officielle",
+    "src": "https://adresse-exacte-de-la-page",
+    "lu": "AAAA-MM-JJ"
+  },
+  "sources_a_lire": [
+    "https://voyage.gc.ca/destinations"
+  ],
+  "note": "Structure seulement (9 déc.) : aucune grève lue sur une page officielle, donc aucune ligne affichée."
+}

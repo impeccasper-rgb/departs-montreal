@@ -89,12 +89,29 @@ def feeds():
                     n += 1
             status.append({'source': src, 'ok': True, 'new': n, 't': NOW.isoformat()})
         except Exception as ex:
-            status.append({'source': src, 'ok': False, 'error': str(ex)[:120], 'fails': fails + 1, 't': NOW.isoformat()})
+            status.append({'source': src, 'ok': False, 'error': str(ex)[:120], 'fails': fails + 1, 't': NOW.isoformat(),
+                           'depuis': (p.get('depuis') or p.get('t') or NOW.isoformat()) if fails else NOW.isoformat()})   # 1er échec de la série
         time.sleep(1)
     cutoff = (NOW - datetime.timedelta(days=21)).isoformat()
     items = sorted((x for x in old.values() if (x.get('t') or '') >= cutoff), key=lambda x: x.get('t') or '', reverse=True)[:200]
     save('signals.json', {'updated': NOW.isoformat(), 'items': items, 'status': status})
     return status
+
+
+def flux_muets(status, now=None):
+    """Lignes « flux muet depuis N jours : <nom> » pour chaque flux en échec depuis 7 passages ou plus (constat visible, rien n'est retiré ni contourné)."""
+    now = now or NOW
+    out = []
+    for x in status or []:
+        if x.get('ok', True) or x.get('fails', 0) < 7:
+            continue
+        try:
+            d0 = datetime.datetime.fromisoformat(x.get('depuis') or x.get('t'))
+            n = max(1, (now - d0).days)
+        except Exception:
+            n = 1
+        out.append('flux muet depuis %d jour%s : %s' % (n, 's' if n > 1 else '', x.get('source', '?')))
+    return out
 
 
 def veille():
@@ -824,6 +841,8 @@ if __name__ == '__main__':
         report = {'run': NOW.isoformat(), 'push': True, 'serpapi': 'aucun appel'}
     else:
         report = {'run': NOW.isoformat(), 'feeds': feeds()}
+        if flux_muets(report['feeds']):
+            report['flux_muets'] = flux_muets(report['feeds'])      # à retirer de FEEDS si le silence dure (voir BACKLOG.md)
         try:
             report['veille'] = veille()
         except Exception as ex:

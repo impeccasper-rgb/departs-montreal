@@ -1,6 +1,6 @@
 """Test rapide avant toute publication : JavaScript de la page valide, JSON valides, construction des offres sans erreur.
 Usage : python3 scripts/smoke_test.py   (nécessite node pour la vérification JavaScript ; sinon l'étape est sautée)"""
-import json, os, re, shutil, subprocess, sys, tempfile
+import datetime, json, os, re, shutil, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ok = True
 h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
@@ -259,6 +259,40 @@ try:
         print('relais SerpApi hors ligne :', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr.strip()[-200:]); ok &= r.returncode == 0
 except Exception as ex:
     print('relais SerpApi hors ligne : ÉCHEC', ex); ok = False
+# Flux muet : un flux en échec depuis 7 passages ou plus est signalé « flux muet depuis N jours » dans le verdict du relevé (flux fictif, hors ligne).
+try:
+    d_fl = tempfile.mkdtemp()
+    _il = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=8)).isoformat()
+    json.dump({'items': [], 'status': [{'source': 'Faux flux', 'ok': False, 'error': 'timed out', 'fails': 6, 't': _il, 'depuis': _il}]}, open(os.path.join(d_fl, 'signals.json'), 'w'))
+    code = ("import sys; sys.path.insert(0, %r)\nimport fetch_signals as f\nf.time.sleep = lambda s: None\nf.FEEDS = [('Faux flux', 'https://exemple.invalid/feed')]\n"
+            "def boom(*a, **k): raise OSError('The read operation timed out')\nf.get = boom\n"
+            "st = f.feeds()\nm = f.flux_muets(st)\nok = len(m) == 1 and m[0] == 'flux muet depuis 8 jours : Faux flux' and st[0]['fails'] == 7 and st[0]['depuis'].startswith(%r)\n"
+            "st[0]['fails'] = 6\nok = ok and f.flux_muets(st) == [] and f.flux_muets([{'source': 'A', 'ok': True}]) == []\nsys.exit(0 if ok else 1)" % (os.path.join(ROOT, 'scripts'), _il[:19]))
+    r = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True, env={**os.environ, 'DATA_DIR': d_fl})
+    if r.returncode != 0 and 'No module named' in r.stderr:
+        print('flux muet hors ligne : ignoré (module absent :', r.stderr.strip().splitlines()[-1][:80] + ')')
+    else:
+        print('flux muet hors ligne :', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr.strip()[-200:]); ok &= r.returncode == 0
+except Exception as ex:
+    print('flux muet hors ligne : ÉCHEC', ex); ok = False
+# live() (index.html) : une offre « metamoteur-live » ou « marché » sans verified_at vieillit d'après first_seen (7 jours), au lieu de rester affichée indéfiniment.
+try:
+    if not shutil.which('node'):
+        print('live() sans verified_at : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _pt = re.search(r'^const pt=.*$', _h, re.M).group(0)
+        _lv = re.search(r'^const live=.*$', _h, re.M).group(0)
+        _js = (_pt + '\nconst now=new Date("2026-12-08T12:00:00Z");const life=d=>d.vie||"ok";\n' + _lv + '\n'
+               'const R=[live({confidence_tier:"metamoteur-live",first_seen:"2026-11-30T12:00:00Z"}),live({confidence_tier:"metamoteur-live",first_seen:"2026-12-05T12:00:00Z"}),'
+               'live({confidence_tier:"marche",first_seen:"2026-11-30T12:00:00Z"}),live({confidence_tier:"marche",verified_at:"2026-12-07T12:00:00Z",first_seen:"2026-11-01T12:00:00Z"}),'
+               'live({confidence_tier:"metamoteur-live"}),live({confidence_tier:"metamoteur-live",first_seen:"2026-12-05T12:00:00Z",vie:"expiré"})];'
+               'console.log(JSON.stringify(R));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _ok = _r.returncode == 0 and _r.stdout.strip() == '[false,true,false,true,true,false]' and 'd.verified_at||d.first_seen' in _lv
+        print('live() sans verified_at (first_seen, 7 jours) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-200:]); ok &= _ok
+except Exception as ex:
+    print('live() sans verified_at : ÉCHEC', ex); ok = False
 # Données personnelles : le dépôt est PUBLIC. Motifs génériques ici (courriels, numéros de téléphone) ; les termes
 # privés propres au voyageur ne sont JAMAIS écrits dans le dépôt : ils arrivent par la variable PRIVATE_TERMS.
 try:

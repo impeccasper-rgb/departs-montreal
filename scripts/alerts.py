@@ -131,7 +131,7 @@ def parse_dt(s):
 def title_of(d):
     city = d.get("destination_city") or d.get("title") or "Destination"
     p = num(d.get("price_cad"))
-    s = f"{city} à {int(round(p))} $" if p is not None else str(city)
+    s = f"{city} à {int(round(p)):,} $".replace(",", " ") if p is not None else str(city)   # même format que le site : « 1 547 $ » (espace fine insécable)
     r = discount(d)
     if r is not None and r > 0:
         s += f" (−{r} % vs habituel)"
@@ -148,8 +148,9 @@ def desc_of(d, now=None):
         parts.append(str(d["country"]))
     if d.get("date_start"):
         parts.append(f"{d['date_start']} → {d.get('date_end') or '?'}")
-    if d.get("nights"):
-        parts.append(f"{d['nights']} nuits")
+    nn = num(d.get("nights"))
+    if nn:
+        parts.append(f"{int(nn) if nn == int(nn) else nn} nuits")     # « 8 nuits », pas « 8.0 nuits » (nombre lu en JSON flottant)
     if d.get("source_name"):
         parts.append(f"Source : {d['source_name']}")
     if d.get("why"):

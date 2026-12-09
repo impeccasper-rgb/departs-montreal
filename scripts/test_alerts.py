@@ -44,6 +44,9 @@ cas = {
 gardes = {k for k, v in cas.items() if alerts.actuelle(v, NOW)}
 assert gardes == {"ok", "marche_3j", "validite_commencee"}, gardes
 assert alerts.actuelle(dict(base, id="x", date_start="2026-12-09", date_end="2026-12-16", dates_kind="itinéraire"), NOW)   # part aujourd'hui
+assert "8 nuits" in alerts.desc_of(dict(cas["ok"], nights=8.0), NOW) and "8.0" not in alerts.desc_of(dict(cas["ok"], nights=8.0), NOW)   # pas de « 8.0 nuits »
+assert alerts.title_of(dict(cas["ok"], destination_city="Phuket", price_cad=1547, baseline_cad=None)).startswith("Phuket à 1 547 $")   # espace des milliers comme le site
+assert alerts.title_of(dict(cas["ok"], destination_city="Lima", price_cad=621.4, baseline_cad=None)).startswith("Lima à 621 $")
 assert "plus de 72 h" not in alerts.desc_of(cas["ok"], NOW)
 assert "prix à confirmer" in alerts.desc_of(dict(cas["ok"], verified_at="2026-12-03T10:00:00Z"), NOW)
 with tempfile.TemporaryDirectory() as d:

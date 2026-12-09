@@ -377,7 +377,8 @@ except Exception as ex:
     print('prix à plusieurs voyageurs relus (multi_pax) : ÉCHEC', ex); ok = False
 try:
     _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
-    _ok = ('(ancienne : les offres vérifiées à la main sont à confirmer' in _h and '(ancien : prix à confirmer avant de réserver)' in _h)
+    _ok = ('(ancienne : les offres vérifiées à la main sont à confirmer' in _h and '(ancien : prix à confirmer avant de réserver)' in _h
+           and "lr&&lr.verdict&&lt&&(now-lt)<=72*36e5" in _h)   # le verdict de la veille (prix, conseils) disparaît quand elle a plus de 72 h
     print("mise en garde « veille ancienne » (accueil et pied de page) :", 'OK' if _ok else 'ÉCHEC : texte absent de index.html'); ok &= _ok
 except Exception as ex:
     print('mise en garde « veille ancienne » : ÉCHEC', ex); ok = False

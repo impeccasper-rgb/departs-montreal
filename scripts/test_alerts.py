@@ -52,4 +52,13 @@ assert "prix à confirmer" in alerts.desc_of(dict(cas["ok"], verified_at="2026-1
 with tempfile.TemporaryDirectory() as d:
     json.dump({"deals": [cas["ok"], cas["depart_passe"], cas["live_8j"]]}, open(os.path.join(d, "auto.json"), "w"))
     assert [x["id"] for x in alerts.collect(d, NOW)] == ["ok"]
+# agenda : une fenêtre de validité déjà ouverte commence aujourd'hui (pas le 1er déc.) ; un itinéraire garde ses dates
+ics = alerts.build_ics([cas["validite_commencee"], cas["ok"]], NOW)
+assert "DTSTART;VALUE=DATE:20261209" in ics and "DTSTART;VALUE=DATE:20261201" not in ics and "DTEND;VALUE=DATE:20270401" in ics
+assert "DTSTART;VALUE=DATE:20270110" in ics
+# flux : sans date de lecture ni première date, pas de pubDate ; avec first_seen, c'est elle qui sert
+sans = dict(cas["ok"], id="s1"); sans.pop("verified_at")
+assert "<pubDate>" not in alerts.build_feed([sans])
+assert "<pubDate>Tue, 08 Dec 2026" in alerts.build_feed([dict(sans, first_seen="2026-12-08T09:00:00Z")])
+assert "<pubDate>Tue, 08 Dec 2026" in alerts.build_feed([cas["ok"]])
 print("OK")

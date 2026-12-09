@@ -121,11 +121,17 @@ def rank(deals):
 
 
 def parse_dt(s):
+    """Date ISO en datetime UTC, ou None si absente ou illisible (jamais « maintenant » : une offre sans date de lecture n'a pas de pubDate)."""
+    return _dt(s)
+
+
+def aujourdhui(now=None):
+    """Date du jour à Montréal (fuseau de la page)."""
+    now = now or datetime.now(timezone.utc)
     try:
-        dt = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
-        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        return now.astimezone(ZoneInfo("America/Toronto")).date()
     except Exception:
-        return datetime.now(timezone.utc)
+        return now.date()
 
 
 def title_of(d):
@@ -164,10 +170,11 @@ def desc_of(d, now=None):
 def build_feed(deals):
     items = []
     for d in rank(deals)[:40]:
-        pub = format_datetime(parse_dt(d.get("verified_at")))
+        dt = parse_dt(d.get("verified_at")) or parse_dt(d.get("first_seen"))     # sans aucune date : pas de pubDate (jamais l'heure du passage)
+        pub = "<pubDate>%s</pubDate>" % format_datetime(dt) if dt else ""
         items.append(
             "<item><title>%s</title><link>%s</link><guid isPermaLink=\"true\">%s</guid>"
-            "<pubDate>%s</pubDate><description>%s</description></item>"
+            "%s<description>%s</description></item>"
             % (escape(title_of(d)), escape(link_of(d)), escape(link_of(d)), pub, escape(desc_of(d))))
     now = format_datetime(datetime.now(timezone.utc))
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
@@ -194,8 +201,9 @@ def fold(line):
     return "\r\n".join(out)
 
 
-def build_ics(deals):
+def build_ics(deals, now=None):
     dated = []
+    today = aujourdhui(now)
     for d in rank(deals):
         try:
             s = date.fromisoformat(str(d.get("date_start"))[:10])
@@ -203,6 +211,8 @@ def build_ics(deals):
                 e = date.fromisoformat(str(d.get("date_end"))[:10])
             except Exception:
                 e = s
+            if d.get("dates_kind") == "validité" and s < today:
+                s = today                       # fenêtre de validité déjà ouverte : l'événement commence aujourd'hui, pas dans le passé
             if e < s:
                 e = s
             dated.append((d, s, e))

@@ -63,6 +63,7 @@ h1{font-size:clamp(32px,4.6vw,52px);text-wrap:balance;max-width:22ch}
 .hmeta{color:var(--onsea2);margin:6px 0 0;font-size:14px;max-width:80ch}
 .kpi.kpil{align-self:center;color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px;max-width:30ch}.kpi.kpil:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
 .kpis{display:flex;flex-wrap:wrap;gap:10px 28px;margin:18px 0 0}
+.howto{margin:14px 0 0;max-width:64ch;font-size:14px;color:var(--onsea2)}.howto summary{cursor:pointer;color:#fff;font-weight:600;padding:4px 0}.howto summary:focus-visible{outline:2px solid var(--sun);outline-offset:3px}.howto ul{margin:6px 0 0;padding-left:18px}.howto li{margin:4px 0}.howto b{color:#fff}
 .kpi b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif;color:#fff}
 .kpi span{font-size:14px;color:var(--onsea2)}
 .hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;margin-top:26px;align-items:start}
@@ -454,6 +455,10 @@ label.tg input,.pp input[type=checkbox],.wed input[type=checkbox]{width:22px;hei
     <p class="sub" id="sub">Où partir de Montréal pour ton budget ? Le vrai prix, avec la fiabilité de chaque prix.</p>
     <p class="hmeta" id="meta" aria-live="polite"></p>
     <div class="kpis" id="kpis"></div>
+    <details class="howto" id="howto" open><summary>Comment lire ce site</summary>
+      <ul><li><b>La note sur 100</b> combine l'économie (par rapport au prix habituel) et la confiance dans ce prix : un prix sans référence solide pèse peu.</li>
+      <li><b>Le prix total</b> compte les frais connus (bagages) ; tant qu'ils ne sont pas lus, la fiche dit « non confirmé », jamais un chiffre inventé.</li>
+      <li><b>Vérifié</b> : prix relu chez le vendeur ou sur Google Flights depuis moins de 48 h. <b>Piste</b> : prix d'un site d'aubaines ou estimation, à confirmer avant de réserver.</li></ul></details>
     <form class="search" id="search" role="search" aria-label="Trouver mon meilleur voyage" autocomplete="off">
       <div class="seg" role="group" aria-label="Type de voyage"><button type="button" data-mode="tout" aria-pressed="true">Tout</button><button type="button" data-mode="vols" aria-pressed="false">Vols</button><button type="button" data-mode="forfaits" aria-pressed="false">Tout-inclus et forfaits</button><button type="button" data-mode="croisieres" aria-pressed="false">Croisières</button></div>
       <div class="sf">
@@ -526,6 +531,8 @@ const DEFW=[{id:'fetes',label:'Temps des Fêtes',start:'2026-12-20',end:'2027-01
 const DEFFLEX={anytime:true,notice_days:7,max_nights:21};
 const DEFTRAV={age:null,student:false,travelers:1};
 let STATIC=false;const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+// Bandeau « Comment lire ce site » : ouvert pour un premier visiteur sur grand écran (replié sur mobile), replié et mémorisé dès qu'il le ferme.
+{const hw=document.getElementById('howto');if(hw){if(LS('tdi-howto')||matchMedia('(max-width:600px)').matches)hw.open=false;hw.querySelector('summary').addEventListener('click',()=>setTimeout(()=>LS('tdi-howto',hw.open?null:1)))}}
 const hav=(a,b,c,d)=>{const r=Math.PI/180,R=6371,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const S={deals:[],levers:[],runs:[],fb:{},cfg:{},alerts:[],obs:{},ready:false,err:'',budget:0,month:null,draft:null};
 try{const f=JSON.parse(localStorage.getItem('tdi-f')||'{}');S.budget=+f.budget||0;S.month=f.month||null}catch(e){}
@@ -534,6 +541,8 @@ const span=d=>{const a=pd(d.date_start),b=pd(d.date_end)||a;return[a,b]};
 const dk=d=>{if(d.dates_kind)return d.dates_kind;const[a,b]=span(d);if(!a)return'inconnu';return(b-a)/864e5<=24?'itinéraire':'validité'};
 const life=d=>{const[a,b]=span(d);const ex=pt(d.expires_at);if(d.life==='disparu')return'disparu';if((b&&b<today)||(ex&&ex<now)||(d.dates_kind==='itinéraire'&&a&&b&&a<today&&(b-a)<=21*864e5))return'expiré';return d.life||'actif'};
 const live=d=>{if(['disparu','expiré'].includes(life(d)))return false;if(d.confidence_tier==='metamoteur-live'){const v=pt(d.verified_at||d.first_seen);if(v&&(now-v)>168*36e5)return false}if(d.confidence_tier==='marche'){const v=pt(d.verified_at||d.first_seen);if(v&&(now-v)>7*864e5)return false}return true};
+// Prix relu chez le vendeur ou sur Google Flights depuis moins de 48 h (même fraîcheur que HV) ; un prix « metamoteur-live » compte même sans frais de bagages connus (confiance .76, sous le seuil .8).
+const relu48=d=>{const v=pt(d.verified_at);return!!v&&(now-v)<48*36e5&&!d._s.solo&&(d._s.C>=.8||['metamoteur-live','vendeur'].includes(d.confidence_tier))};
 const wins=()=>{const w=S.cfg.windows;return(Array.isArray(w)&&w.length&&!Array.isArray(w[0])?w:DEFW)};
 const flex=()=>Object.assign({},DEFFLEX,S.cfg.flex||{});
 const trav=()=>Object.assign({},DEFTRAV,S.cfg.traveler||{});
@@ -915,7 +924,7 @@ function head(){const f2=$('#foot2');if(f2)f2.textContent=(S.autoAt&&pt(S.autoAt
   if(!L.length){$('#headline').textContent=S.ready?'Aucune occasion active pour le moment':'Les occasions se chargent…'}
   else{const sc=top._s;$('#headline').textContent=`${top.destination_city||top.title} à ${$$(sc.tot)}${BK[sc.kind]>=.9&&sc.sav>.05?`, ${Math.round(sc.sav*100)} % sous le prix habituel`:''}`}
   {const fr=document.getElementById('fresh'),at=pt(S.autoAt);if(fr&&at){const h=(now-at)/36e5;fr.textContent=h<1?'mis à jour il y a moins d\'une heure':`mis à jour il y a ${Math.round(h)} h`;fr.classList.toggle('late',h>5)}}
-  const exc=L.filter(d=>d._s.t>=70&&d._s.C>=.6).length,ver=L.filter(d=>d._s.C>=.8).length,comp=L.filter(d=>d._s.best===2).length;
+  const exc=L.filter(d=>d._s.t>=70&&d._s.C>=.6).length,ver=L.filter(relu48).length,comp=L.filter(d=>d._s.best===2).length;
   const fe=R.filter(d=>d._s.fw.some(x=>x[1]===2&&x[0].id==='fetes')&&pt(d.verified_at)&&(now-pt(d.verified_at))<72*36e5).sort((a,b)=>a._s.tot-b._s.tot)[0];
   const lt=lr&&pt(lr.finished_at||lr.started_at);
   const cw=STATIC?(LS('tdi-cfg')||{}).windows:S.cfg.windows,hasW=Array.isArray(cw)&&cw.length>0&&!Array.isArray(cw[0]),addW='<a class="kpi kpil" href="#dispos">Ajoute tes congés : on te montre ce qui tient dedans →</a>';

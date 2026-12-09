@@ -348,6 +348,34 @@ try:
         print('live() sans verified_at (first_seen, 7 jours) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-200:]); ok &= _ok
 except Exception as ex:
     print('live() sans verified_at : ÉCHEC', ex); ok = False
+# Compteur « prix vérifiés » de l'accueil (relu48, index.html) : un prix « metamoteur-live » relu il y a moins de 48 h compte même à confiance .76 (frais de bagages inconnus) ; trop ancien, seul ou sans date : non.
+try:
+    if not shutil.which('node'):
+        print('compteur prix vérifiés : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _pt = re.search(r'^const pt=.*$', _h, re.M).group(0)
+        _rv = re.search(r'^const relu48=.*$', _h, re.M).group(0)
+        _js = (_pt + '\nconst now=new Date("2026-12-09T12:00:00Z");\n' + _rv + '\n'
+               'const o=(t,C,v,solo)=>({confidence_tier:t,verified_at:v,_s:{C:C,solo:solo}});'
+               'console.log(JSON.stringify([relu48(o("metamoteur-live",.76,"2026-12-08T10:00:00Z")),relu48(o("metamoteur-live",.76,"2026-12-06T10:00:00Z")),'
+               'relu48(o("vendeur",.9,"2026-12-09T08:00:00Z")),relu48(o("marche",.5,"2026-12-09T08:00:00Z")),relu48(o("metamoteur-live",.76,"2026-12-09T08:00:00Z",true)),'
+               'relu48(o("metamoteur-live",.76,null))]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _ok = _r.returncode == 0 and _r.stdout.strip() == '[true,false,true,false,false,false]' and 'ver=L.filter(relu48)' in _h
+        print('compteur prix vérifiés (relu < 48 h) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-200:]); ok &= _ok
+except Exception as ex:
+    print('compteur prix vérifiés : ÉCHEC', ex); ok = False
+
+# Bandeau « Comment lire ce site » : présent dans l'en-tête, replié et mémorisé (LS) une fois fermé, sans chiffre inventé.
+try:
+    _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    _b = re.search(r'<details class="howto" id="howto" open>.*?</details>', _h, re.S)
+    _ok = bool(_b) and "LS('tdi-howto'" in _h and "hw.open=false" in _h and not re.search(r'\d\s*\$', _b.group(0))
+    print('bandeau « Comment lire ce site » :', 'OK' if _ok else 'ÉCHEC'); ok &= _ok
+except Exception as ex:
+    print('bandeau « Comment lire ce site » : ÉCHEC', ex); ok = False
+
 # Données personnelles : le dépôt est PUBLIC. Motifs génériques ici (courriels, numéros de téléphone) ; les termes
 # privés propres au voyageur ne sont JAMAIS écrits dans le dépôt : ils arrivent par la variable PRIVATE_TERMS.
 try:

@@ -800,7 +800,19 @@ def direct():
                 break
             continue
         st['err_streak'] = 0
+        if fl:
+            st['vides_suite'] = 0
         if not fl:
+            st['vides_suite'] = st.get('vides_suite', 0) + 1
+            if st['vides_suite'] >= 6 and done == 0:
+                # 6 pages vides de suite sans aucun vol lu : Google sert des pages sans résultats (refus discret,
+                # constaté le 10 déc. après ~350 recherches en 3 h) : traité comme un refus.
+                st['pause_until'] = (NOW + datetime.timedelta(hours=12)).isoformat()
+                st['refused_day'] = True
+                st['refus'] = (st.get('refus', []) + [{'t': NOW.isoformat(), 'palier': st['level'], 'lus_du_jour': st['used_day'], 'motif': 'pages vides en série'}])[-20:]
+                st['level'] = max(5, int(st['level'] * 0.7))
+                st['last_error'] = 'pages vides en série (refus discret)'
+                break
             # Page sans vols lisibles (None) ou « aucun résultat » de Google ([]) : ce n'est PAS la preuve qu'aucun vol
             # n'existe. On n'écrit rien : SerpApi ou un passage suivant tranchera.
             hh['vide'] += 1

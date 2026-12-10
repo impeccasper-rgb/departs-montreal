@@ -45,7 +45,26 @@ def tp(**q):
         time.sleep(0.4)
 
 
+def plan_cible():
+    """Recherche ciblée : meilleures destinations connues × dates précises × YUL, YOW, YQB (sans découverte par le cache)."""
+    import itertools
+    sud = 'AUA PLS PVR NAS CUN SJD CUR SXM PUJ SDQ POP MBJ'.split()
+    autres = 'BZE LIR SJO BGI ANU AMS LIS KEF PAR'.split()
+    pairs = [('2026-12-23', '2026-12-28'), ('2026-12-23', '2026-12-30'), ('2026-12-24', '2026-12-29'), ('2026-12-24', '2026-12-31'),
+             ('2026-12-26', '2026-12-31'), ('2026-12-27', '2027-01-02'), ('2026-12-28', '2027-01-03')]
+    todo = []
+    for d, (dep, ret) in itertools.product(sud + autres, pairs):
+        todo.append({'o': 'YUL', 'd': d, 'dep': dep, 'ret': ret, 'cache': None})
+    for o, d, (dep, ret) in itertools.product(('YOW', 'YQB'), sud[:10], (pairs[1], pairs[3], pairs[5])):
+        todo.append({'o': o, 'd': d, 'dep': dep, 'ret': ret, 'cache': None})
+    for c in todo:
+        c['n'] = (datetime.date.fromisoformat(c['ret']) - datetime.date.fromisoformat(c['dep'])).days
+    return todo
+
+
 def plan():
+    if os.environ.get('FETES_MODE') == 'cible':
+        return plan_cible()
     cc = {}
     try:
         for c in get('https://api.travelpayouts.com/data/en/cities.json'):

@@ -1,6 +1,10 @@
 name: Recherche Fêtes (ponctuelle)
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'decouverte ou cible'
+        default: 'decouverte'
 permissions:
   contents: read
 jobs:
@@ -14,6 +18,7 @@ jobs:
           python-version: '3.12'
       - run: python scripts/fetes.py plan
         env:
+          FETES_MODE: ${{ inputs.mode }}
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
       - uses: actions/upload-artifact@v4
         with:

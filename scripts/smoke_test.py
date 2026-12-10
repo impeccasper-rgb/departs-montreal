@@ -509,6 +509,19 @@ try:
 except Exception as ex:
     print('mise en garde « veille ancienne » : ÉCHEC', ex); ok = False
 try:
+    import re as _re2
+    _pj = json.load(open(os.path.join(ROOT, 'data/public.json'), encoding='utf-8'))
+    _ecarts = []
+    for _d in (_pj.get('deals') if isinstance(_pj, dict) else _pj):                 # le prix du titre = le prix relu (un titre gardé après une revérification dit faux)
+        _m = _re2.search(r'(\d[\d\s\u202f\u00a0]*(?:[,.]\d+)?)\s*\$', _d.get('title') or '')
+        if _m and _d.get('price_cad'):
+            _tv = float(_re2.sub(r'[\s\u202f\u00a0]', '', _m.group(1)).replace(',', '.'))
+            if abs(_tv - float(_d['price_cad'])) >= 1:
+                _ecarts.append(f"{_d.get('id')}: titre {_tv:g} / prix {_d['price_cad']}")
+    print('titre = prix (data/public.json) :', 'OK' if not _ecarts else 'ÉCHEC ' + '; '.join(_ecarts[:4])); ok &= not _ecarts
+except Exception as ex:
+    print('titre = prix (data/public.json) : ÉCHEC', ex); ok = False
+try:
     import re as _re
     pats = [_re.compile(r"[\w.+-]+@[\w-]+\.[a-z]{2,}", _re.I), _re.compile(r"\b\d{3}[-. ]\d{3}[-. ]\d{4}\b")]
     if os.environ.get('PRIVATE_TERMS'):

@@ -441,6 +441,53 @@ try:
 except Exception as ex:
     print('valeur du temps : ÉCHEC', ex); ok = False
 
+# Vérification en direct des tronçons du planificateur (fetch_signals.legs_candidates / annotate_legs, hors ligne, données factices) : les 2 moins chers de chaque paire,
+# départ dans 3 à 120 jours, rien de revérifié avant 48 h ; legs_live.json ne garde que le vérifié de moins de 48 h, au prix vraisemblable, au départ futur.
+try:
+    d_lg = tempfile.mkdtemp()
+    _t = datetime.date.today()
+    _iso = lambda n: (_t + datetime.timedelta(days=n)).isoformat()
+    _now = datetime.datetime.now(datetime.timezone.utc)
+    _e = lambda off, p: [off, p, 'TS', 0, 420, 600, 0, 700, 0, 1, 0, None, 0]
+    json.dump({'b': _t.isoformat(), 'p': {'YUL-LIS': {'h': 5, 'ap': ['YUL', 'LIS'], 'd': [_e(10, 300), _e(12, 250), _e(14, 500), _e(2, 100), _e(200, 90)]},
+                                          'LIS-PAR': {'h': 5, 'ap': ['LIS', 'ORY'], 'd': [_e(20, 60)]}}}, open(os.path.join(d_lg, 'legs.json'), 'w'))
+    _g = lambda day, p, hrs, kind='leg': {'checked': (_now - datetime.timedelta(hours=hrs)).isoformat(), 'src': 'google-direct', 'cache_price': 250, 'gf_min': p, 'n': 3,
+                                          'airline': 'Air Transat', 'stops': 0, 'kind': kind, 'o': 'YUL', 'd': 'LIS', 'day': day}
+    json.dump({'items': {'a': _g(_iso(12), 262, 3), 'b': _g(_iso(13), 1000, 3), 'c': _g(_iso(14), 262, 60), 'd': _g(_iso(15), 262, 3, 'rt'), 'e': _g(_iso(-1), 262, 3),
+                         'leg-lis-par-' + _iso(20): {'checked': _now.isoformat()}}}, open(os.path.join(d_lg, 'insights.json'), 'w'))
+    code = ("import sys, json; sys.path.insert(0, %r)\nimport fetch_signals as f\nitems = json.load(open(%r))['items']\nold = (f.NOW - f.datetime.timedelta(hours=48)).isoformat()\n"
+            "c = [x['id'] for x in f.legs_candidates({}, set(), old, 10)]\nc1 = [x['id'] for x in f.legs_candidates(items, set(), old, 10)]\nc2 = len(f.legs_candidates({}, set(), old, 1))\n"
+            "r = f.annotate_legs()\nv = json.load(open(%r))\nprint(json.dumps([c, c1, c2, sorted(v['legs']), [x['p'] for x in v['legs'].values()], r]))"
+            % (os.path.join(ROOT, 'scripts'), os.path.join(d_lg, 'insights.json'), os.path.join(d_lg, 'legs_live.json')))
+    r = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True, env={**os.environ, 'DATA_DIR': d_lg})
+    if r.returncode != 0 and 'No module named' in r.stderr:
+        print('tronçons vérifiés en direct : ignoré (module absent :', r.stderr.strip().splitlines()[-1][:80] + ')')
+    else:
+        _exp = [['leg-yul-lis-' + _iso(12), 'leg-lis-par-' + _iso(20), 'leg-yul-lis-' + _iso(10)], ['leg-yul-lis-' + _iso(12), 'leg-yul-lis-' + _iso(10)], 1,
+                ['YUL-LIS-' + _iso(12)], [262], '1 tronçon(s) vérifié(s) sur Google Flights']
+        _ok = r.returncode == 0 and json.loads(r.stdout.strip().splitlines()[-1]) == _exp
+        print('tronçons vérifiés en direct (file et legs_live.json) :', 'OK' if _ok else 'ÉCHEC ' + (r.stdout + r.stderr).strip()[-300:]); ok &= _ok
+    _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    if not shutil.which('node'):
+        print('ligne « ◐ Google Flights » d\'un tronçon : SAUTÉ (node absent)')
+    else:
+        _fn = '\n'.join(re.search(r'^const ' + re.escape(n) + r'=.*$', _h, re.M).group(0) for n in ('esc', '$$'))
+        _fl = re.search(r'^function liveLeg\(.*?^  return`.*?\n', _h, re.M | re.S).group(0)
+        _js = ('const money={format:n=>Math.round(n)+" $"};\n' + _fn + '\nconst ago=t=>"vu il y a 5 h";\nlet PS={live:{}};\n' + _fl + '\n'
+               'const f0=new Date(Date.now()-5*36e5).toISOString(),k="YUL-LIS-2099-01-05",u={ds:"2099-01-05",gf:"https://x/?a=1&b=2"},l={o:"YUL",d:"LIS",e:[0,250]};\n'
+               'const t=(v,x)=>{PS.live=v?{[k]:v}:null;return liveLeg(x||l,u)};\n'
+               'console.log(JSON.stringify([t({t:f0,p:262,al:"Air Transat",st:0}),t({t:f0,p:240,al:"<b>X</b>",st:2}),t({t:f0,p:250,st:null}),t(null),t({t:f0,p:0}),'
+               't({t:new Date(Date.now()-50*36e5).toISOString(),p:262}),t({t:f0,p:262},{o:"YUL",d:"LIS",e:[0,250],rt:{}}),t({t:"pas une date",p:262}),t({t:f0,p:262},{o:"YUL",d:"PAR",e:[0,250]})]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _o = json.loads(_r.stdout.strip()) if _r.returncode == 0 and _r.stdout.strip() else []
+        _ok = (len(_o) == 9 and 'vérifié il y a 5 h' in _o[0] and '262 $' in _o[0] and '(Air Transat, direct)' in _o[0] and '12 $ de plus que le cache' in _o[0]
+               and 'href="https://x/?a=1&amp;b=2"' in _o[0] and '10 $ de moins que le cache' in _o[1] and '&lt;b&gt;X&lt;/b&gt;, 2 escales' in _o[1] and '<b>X</b>' not in _o[1]
+               and 'au même prix que le cache' in _o[2] and '(' not in _o[2].split('<b>')[1] and _o[3:] == [''] * 6
+               and 'PS.live=j&&typeof j.legs===\'object\'' in _h and '${liveLeg(l,u)}${strip(l)}' in _h)
+        print('ligne « ◐ Google Flights » d\'un tronçon (9 contrôles) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-400:]); ok &= _ok
+except Exception as ex:
+    print('tronçons vérifiés en direct : ÉCHEC', ex); ok = False
+
 # Bandeau « Comment lire ce site » : présent dans l'en-tête, replié et mémorisé (LS) une fois fermé, sans chiffre inventé.
 try:
     _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()

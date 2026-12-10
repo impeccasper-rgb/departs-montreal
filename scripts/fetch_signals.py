@@ -606,12 +606,60 @@ def grille_candidates(sd, n):
     return B.grille(NOW, sd.get('items', []), n, set(B.indices(stb.get('veille'), NOW)), cov)
 
 
-def build_queue(ins, budget, eu=False, sd=None):
+def leg_id(o, d, day):
+    return f'leg-{o}-{d}-{day}'.lower()
+
+
+def legs_candidates(items, pend, old, n):
+    """Tronçons (aller simple) de legs.json, ceux que le planificateur multi-destination additionne : pour chaque paire, les 2 moins chers
+    des 4 prochains mois, départ dans plus de 3 jours, pas vérifiés depuis 48 h ; d'abord le moins cher de chaque paire, puis les prix les plus
+    bas par rapport à la médiane de la paire (les plus douteux). Aucun appel : lecture locale de legs.json (publié par fetch_legs.py)."""
+    lg = load('legs.json', {})
+    try:
+        base = datetime.date.fromisoformat(lg.get('b') or '')
+    except ValueError:
+        return []
+    rows = []
+    for k, v in (lg.get('p') or {}).items():
+        o, _, d = k.partition('-')
+        ent = [e for e in v.get('d', []) if len(e) > 1 and e[1] and 3 <= (base + datetime.timedelta(days=e[0]) - NOW.date()).days <= 120]
+        if not o or not d or not ent:
+            continue
+        med = statistics.median(e[1] for e in ent)
+        for r, e in enumerate(sorted(ent, key=lambda e: e[1])[:2]):
+            day = (base + datetime.timedelta(days=e[0])).isoformat()
+            i = leg_id(o, d, day)
+            if i in pend or items.get(i, {}).get('checked', '') >= old:
+                continue
+            rows.append(((r, e[1] / med), {'id': i, 'kind': 'leg', 'origin': o, 'destination': d, 'date_start': day, 'price_cad': e[1]}))
+    return [c for _, c in sorted(rows, key=lambda t: t[0])][:n]
+
+
+def annotate_legs():
+    """data/legs_live.json : {'legs': {'ORI-DES-AAAA-MM-JJ': {t, p, al, st}}} = vérification Google Flights de moins de 48 h d'un tronçon du planificateur
+    (heure, prix, compagnie et escales du vol Google le moins cher, pas forcément celui du cache). La page l'affiche À CÔTÉ du prix du cache, jamais à sa place."""
+    ins = load('insights.json', {}).get('items') or {}
+    lim = (NOW - datetime.timedelta(hours=48)).isoformat()
+    today = NOW.strftime('%Y-%m-%d')
+    out = {}
+    for g in ins.values():
+        if g.get('kind') != 'leg' or g.get('checked', '') < lim or g.get('error') or not g.get('o') or (g.get('day') or '') < today:
+            continue
+        c, p = g.get('cache_price') or 0, g.get('gf_min')
+        if not (g.get('n') and p and c and 0.5 * c <= p <= 3 * c):
+            continue                                       # prix lu invraisemblable : on n'affiche rien
+        out[f"{g['o']}-{g['d']}-{g['day']}"] = {'t': g['checked'], 'p': round(p), 'al': g.get('airline') or '', 'st': g.get('stops')}
+    save('legs_live.json', {'updated': NOW.isoformat(), 'legs': out})
+    return f'{len(out)} tronçon(s) vérifié(s) sur Google Flights'
+
+
+def build_queue(ins, budget, eu=False, sd=None, lg=False):
     """File des vérifications Google Flights : une sur deux pour les billets aller-retour du planificateur
     (rt_candidates), une sur deux pour les offres automatiques les plus prometteuses ; rien de revérifié avant 72 h.
     eu=True (lecture directe seulement) : une vérification sur huit est un aller simple « anomalie » au départ de l'Europe (europe.json).
     sd (lecture directe seulement) : état de sondes.json ; une recherche sur quatre est une sonde long-courrier (sonde_candidates) et une sur
-    quatre une lecture de la grille des fenêtres (grille_candidates) ; le reste vérifie les billets et offres les plus prometteurs."""
+    quatre une lecture de la grille des fenêtres (grille_candidates) ; le reste vérifie les billets et offres les plus prometteurs.
+    lg=True (lecture directe seulement) : une vérification sur cinq est un tronçon aller simple du planificateur multi-destination (legs_candidates)."""
     items = ins['items']
     old = (NOW - datetime.timedelta(hours=48)).isoformat()      # même fraîcheur que build_auto (FRESH_H) et annotate_rt
     soon = (NOW + datetime.timedelta(days=3)).strftime('%Y-%m-%d')
@@ -627,8 +675,9 @@ def build_queue(ins, budget, eu=False, sd=None):
     euc = eu_candidates(items, pend, old)[:budget // 8] if eu else []
     soc = sonde_candidates(sd, budget // 4) if sd is not None else []
     grc = grille_candidates(sd, budget // 4) if sd is not None else []
+    lgc = legs_candidates(items, pend, old, budget // 5) if lg else []
     queue, seen, turn = [], set(), ins.get('turn', 'rt')
-    while len(queue) < budget - len(euc) - len(soc) - len(grc) and (autoc or rtc):
+    while len(queue) < budget - len(euc) - len(soc) - len(grc) - len(lgc) and (autoc or rtc):
         src = rtc if (turn == 'rt' and rtc) or not autoc else autoc
         d = src.pop(0)
         turn = 'auto' if src is rtc else 'rt'
@@ -642,6 +691,8 @@ def build_queue(ins, budget, eu=False, sd=None):
         queue.insert(min(2 + 4 * j, len(queue)), c)         # une sur quatre, répartie dans la file
     for j, c in enumerate(euc):
         queue.insert(min(3 + 8 * j, len(queue)), c)         # une sur huit, répartie dans la file
+    for j, c in enumerate(lgc):
+        queue.insert(min(4 + 5 * j, len(queue)), c)         # une sur cinq, répartie dans la file
     return queue
 
 
@@ -708,8 +759,8 @@ def direct():
     vk = {k: v for k, v in st.get('vk', {}).items() if v['t'] >= (NOW - datetime.timedelta(hours=72)).isoformat()}
     st['vk'] = vk
     skip = {k for k, v in vk.items() if v['t'] >= (NOW - datetime.timedelta(hours=24 if v['n'] < 2 else 72)).isoformat()}
-    queue = [d for d in build_queue(ins, budget + len(skip), eu=True, sd=sd) if d['id'] not in skip][:budget]
-    done = nrt = neu = nso = ngr = serie = 0              # serie : pages vides d'affilée dans ce passage
+    queue = [d for d in build_queue(ins, budget + len(skip), eu=True, sd=sd, lg=True) if d['id'] not in skip][:budget]
+    done = nrt = neu = nso = ngr = nlg = serie = 0              # serie : pages vides d'affilée dans ce passage
 
     def ask(legs):
         st['used_day'] += 1                                # chaque requête HTTP compte, nouvel essai compris
@@ -725,7 +776,7 @@ def direct():
             e = sd.setdefault('essais', {}).setdefault(dest, {'n': 0, 'ko': 0})
             e['n'], e['t'] = e.get('n', 0) + 1, NOW.isoformat()
         try:
-            legs = [(d['date_start'], d['origin'], dest)] if d.get('kind') == 'eu' else [(d['date_start'], 'YUL', dest), (d['date_end'], dest, 'YUL')]
+            legs = [(d['date_start'], d['origin'], dest)] if d.get('kind') in ('eu', 'leg') else [(d['date_start'], 'YUL', dest), (d['date_end'], dest, 'YUL')]
             fl = ask(legs)
             if fl is None and st['used_day'] < cap and not (st['used_day'] >= 15 and st.get('vides', 0) > 0.6 * st['used_day']):         # page arrivée sans résultats calculés : un seul nouvel essai
                 time.sleep(10)
@@ -769,6 +820,7 @@ def direct():
         done += 1
         nrt += d.get('kind') == 'rt'
         neu += d.get('kind') == 'eu'
+        nlg += d.get('kind') == 'leg'
         b = fl[0]
         if d.get('kind') == 'grille':
             if 200 <= b['prix'] <= 9000:                # même garde-fou que les sondes ; le prix lu vaut pour l'itinéraire type de la fenêtre
@@ -789,6 +841,8 @@ def direct():
         items[d['id']] = {'checked': NOW.isoformat(), 'src': 'google-direct', 'cache_price': d['price_cad'], 'gf_min': b['prix'], 'n': len(fl),
                           'airline': (b['cies'] or [None])[0], 'stops': b['escales'], 'via': b['via'][:4], 'dur': b['duree_min'],
                           'kind': d.get('kind', 'auto')}
+        if d.get('kind') == 'leg':
+            items[d['id']].update({'o': d['origin'], 'd': dest, 'day': d['date_start']})     # pour annotate_legs
     cut = (NOW - datetime.timedelta(days=10)).isoformat()
     ins['items'] = {k: v for k, v in items.items() if v.get('checked', '') >= cut}
     if hh['ok'] + hh['vide'] + hh['err'] > 200:
@@ -805,7 +859,7 @@ def direct():
     sd['updated'] = NOW.isoformat()
     save('sondes.json', sd)
     msg = (f"palier {st['level']} : {done} fiche(s) écrite(s) par lecture directe de Google Flights sur {len(queue)} recherche(s), dont {nrt} billet(s) du planificateur, "
-           f"{neu} aller(s) simple(s) d'Europe, {nso} sonde(s) long-courrier et {ngr} lecture(s) de la grille des fenêtres")
+           f"{neu} aller(s) simple(s) d'Europe, {nlg} tronçon(s) du planificateur, {nso} sonde(s) long-courrier et {ngr} lecture(s) de la grille des fenêtres")
     if st.get('heure_creuse'):
         msg += f" ; heure creuse ({st['heure_creuse']})"
     if st.get('pause_until', '') > NOW.isoformat():
@@ -987,6 +1041,10 @@ if __name__ == '__main__':
         report['billets_verifies'] = annotate_rt()          # fichiers locaux seulement, aucun appel
     except Exception as ex:
         report['billets_verifies'] = 'échec : ' + str(ex)[:80]
+    try:
+        report['troncons_verifies'] = annotate_legs()       # fichiers locaux seulement, aucun appel
+    except Exception as ex:
+        report['troncons_verifies'] = 'échec : ' + str(ex)[:80]
     log = load('runs_log.json', [])
     log = (log + [report])[-100:]
     save('runs_log.json', log)

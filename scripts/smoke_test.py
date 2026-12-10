@@ -69,6 +69,15 @@ try:
     ok &= rr.returncode == 0
 except Exception as ex:
     print('taxes_destination.json : ÉCHEC', ex); ok = False
+# Recherche ponctuelle des Fêtes (scripts/fetes.py) : une page Google vide n'est jamais notée « aucun résultat » (faux Google, hors ligne).
+try:
+    rr = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_fetes.py')], capture_output=True, text=True, timeout=120)
+    lignes = rr.stdout.strip().splitlines()
+    print('recherche des Fêtes : page vide ≠ aucun vol :', 'OK (%d contrôles)' % sum(l.startswith('OK') for l in lignes) if rr.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(l for l in lignes if l.startswith('ÉCHEC'))[:400] + ' ' + rr.stderr.strip()[-300:])
+    ok &= rr.returncode == 0
+except Exception as ex:
+    print('recherche des Fêtes : ÉCHEC', ex); ok = False
 # Annulation sous 24 h : une règle seulement lue (statut « lu » + phrase + source https + date) ; sinon « à lire » et rien d'affirmé.
 try:
     an = json.load(open(os.path.join(ROOT, 'data', 'annulation.json'), encoding='utf-8'))

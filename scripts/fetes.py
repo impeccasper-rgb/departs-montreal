@@ -119,11 +119,15 @@ def main():
         r = dict(c, t=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes'), url=gflink.url(legs))
         if fl:
             b = fl[0]
-            r.update(gf=b['prix'], al=(b['cies'] or [None])[0], st=b['escales'], via=b['via'][:3], dur=b['duree_min'], nb=len(fl))
+            r.update(gf=b['prix'], al=(b['cies'] or [None])[0], st=b['escales'], via=b['via'][:3], dur=b['duree_min'], nb=len(fl), lecture='prix')
         else:
             vides += 1
+            # [] = Google répond « aucun résultat » ; None = page arrivée sans résultats calculés, redemandée sans succès :
+            # jamais à lire comme « aucun vol » (garde-fou de gfdirect.py), d'où un statut distinct dans chaque fiche
+            r['lecture'] = 'aucun résultat' if fl == [] else 'page vide, non lue'
         out.append(r)
-    json.dump({'shard': SHARD, 'candidats': len(todo), 'faits': len(out), 'vides': vides, 'refus': refused, 'items': out},
+    non_lues = sum(1 for i in out if i.get('lecture') == 'page vide, non lue')
+    json.dump({'shard': SHARD, 'candidats': len(todo), 'faits': len(out), 'vides': vides, 'non_lues': non_lues, 'refus': refused, 'items': out},
               open(f'fetes_{SHARD}.json', 'w'), ensure_ascii=False)
     print(f'tranche {SHARD} : {len(out)} recherches, {vides} vides, refus : {refused or "aucun"} (candidats au total : {len(todo)})')
 

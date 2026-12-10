@@ -76,3 +76,16 @@ r_ = alerts.rank([dict(cas["ok"], id="mk", baseline_kind="marketing", baseline_c
                   dict(cas["ok"], id="ds", baseline_kind="démontré", baseline_cad=1500)])
 assert [x["id"] for x in r_] == ["ds", "so", "mk"], [x["id"] for x in r_]
 print("OK")
+
+# prix de plus de 72 h (verified_at du 3 déc., relu le 10 déc.) : après les prix frais dans le flux, jamais d'alerte Telegram
+from datetime import timedelta
+N10 = datetime(2026, 12, 10, 15, 0, tzinfo=timezone.utc)
+vx = dict(cas["ok"], id="vx", confidence_tier="metamoteur-live", verified_at="2026-12-03T18:23:00Z", baseline_kind="historique", baseline_cad=2000, price_cad=300)
+fr = dict(cas["ok"], id="fr", confidence_tier="metamoteur-live", verified_at="2026-12-10T10:00:00Z", baseline_kind="historique", baseline_cad=380, price_cad=339)
+assert alerts.vieille(vx, N10) and not alerts.vieille(fr, N10) and not alerts.vieille(dict(vx, confidence_tier="publicateur"), N10)
+assert [x["id"] for x in alerts.rank([vx, fr], N10)] == ["fr", "vx"]
+with tempfile.TemporaryDirectory() as d2:
+    sent = []
+    n2 = alerts.alerts(d2, [vx, dict(fr, tags=["error-fare"])], "T", "C", sender=lambda *a: sent.append(a) or True, now=N10)
+    assert n2 == 1 and "339" in sent[0][2] and "300" not in sent[0][2], sent
+print("OK")

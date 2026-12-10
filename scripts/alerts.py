@@ -116,9 +116,18 @@ def collect(data_dir, now=None):
     return out
 
 
-def rank(deals):
-    # d'abord les meilleures aubaines à référence solide, puis les autres références solides, puis les rabais non vérifiés (prix barré, estimation)
-    return sorted(deals, key=lambda d: (not is_best(d), not solid(d), -(discount(d) if discount(d) is not None else -1000)))
+def vieille(d, now=None):
+    """Prix relevé ou vérifié il y a plus de 72 h (« metamoteur-live », « marché », « vendeur ») : même seuil que la mise en garde de la page.
+    Il reste dans le flux et l'agenda, étiqueté (desc_of), mais passe après les prix frais et ne déclenche aucune alerte Telegram."""
+    if d.get("confidence_tier") not in ("metamoteur-live", "marche", "vendeur"):
+        return False
+    v = _dt(d.get("verified_at") or d.get("first_seen"))
+    return bool(v) and (now or datetime.now(timezone.utc)) - v > timedelta(hours=72)
+
+
+def rank(deals, now=None):
+    # d'abord les prix frais (≤ 72 h), puis les meilleures aubaines à référence solide, les autres références solides, enfin les rabais non vérifiés (prix barré, estimation)
+    return sorted(deals, key=lambda d: (vieille(d, now), not is_best(d), not solid(d), -(discount(d) if discount(d) is not None else -1000)))
 
 
 def parse_dt(s):
@@ -249,16 +258,16 @@ def send_telegram(token, chat, text, opener=urllib.request.urlopen):
         return r.status == 200
 
 
-def alerts(data_dir, deals, token, chat, sender=send_telegram):
+def alerts(data_dir, deals, token, chat, sender=send_telegram, now=None):
     if not token or not chat:
         return 0
     path = os.path.join(data_dir, "alerts_sent.json")
     sent = load(path, "ids") if os.path.exists(path) else []
     sentset, n = set(sent), 0
-    for d in rank(deals):
+    for d in rank(deals, now):
         if n >= 5:
             break
-        if d["id"] in sentset or not is_remarkable(d):
+        if d["id"] in sentset or not is_remarkable(d) or vieille(d, now):    # jamais d'alerte pour un prix de plus de 72 h
             continue
         msg = "<b>%s</b>\n%s\n<a href=\"%s\">Voir l'offre</a>" % (
             escape(title_of(d)), escape(desc_of(d)), escape(link_of(d), {'"': "&quot;"}))

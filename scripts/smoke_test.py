@@ -419,6 +419,28 @@ try:
 except Exception as ex:
     print('compteur prix vérifiés : ÉCHEC', ex); ok = False
 
+# Valeur du temps (Explorer, index.html) : « une heure de trajet en plus vaut N $ » (saisie facultative, aucun défaut) ; classement = prix + N × heures au-delà du trajet le plus court connu de la même route ; sans saisie (vide ou 0), durée inconnue ou forfait : aucun ajustement.
+try:
+    if not shutil.which('node'):
+        print('valeur du temps : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _fn = '\n'.join(re.search(r'^const ' + n + r'=.*$', _h, re.M).group(0) for n in ('tripMin', 'timeKey', 'timeBase', 'timeAdj', 'setVt'))
+        _js = (_fn + '\nlet X={vt:"",sort:"price"};'
+               'const o=(a,b,t,c)=>({origin:"YUL",destination:"LIS",category:c||"vol",trip_type:t||"aller-retour",dur_to:a,dur_back:b});'
+               'const A=o(480,500),B=o(540,600),C=o(500,null),D=o(480,500,null,"forfait"),E=o(600,null,"aller simple");'
+               'const m=timeBase([A,B,C,D,E]);const r=x=>x&&{h:Math.round(x.h*60),c:Math.round(x.cost)};'
+               'const s=(v,so)=>{X={vt:"",sort:so||"price"};setVt(v);return X.vt+"/"+X.sort};'
+               'console.log(JSON.stringify([m["YUL>LIS|2"],m["YUL>LIS|1"],r(timeAdj(A,m,20)),r(timeAdj(B,m,20)),timeAdj(C,m,20),timeAdj(B,m,0),timeAdj(B,m,""),timeAdj(D,m,20),r(timeAdj(E,m,20)),'
+               's("20"),s(""),s("0"),s("5000"),s("15","date"),s("","vt")]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _exp = '[980,600,{"h":0,"c":0},{"h":160,"c":53},null,null,null,null,{"h":0,"c":0},"20/vt","/price","/price","1000/vt","15/date","/price"]'
+        _ok = (_r.returncode == 0 and _r.stdout.strip() == _exp and 'Prix + valeur de mon temps' in _h and 'id="xvt"' in _h
+               and 'vt:(x,y)=>x._s.tot+(x._vt?x._vt.cost:0)-y._s.tot-(y._vt?y._vt.cost:0)' in _h and "vt:''" in _h)
+        print('valeur du temps (prix + N × heures de trajet en plus) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-300:]); ok &= _ok
+except Exception as ex:
+    print('valeur du temps : ÉCHEC', ex); ok = False
+
 # Bandeau « Comment lire ce site » : présent dans l'en-tête, replié et mémorisé (LS) une fois fermé, sans chiffre inventé.
 try:
     _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()

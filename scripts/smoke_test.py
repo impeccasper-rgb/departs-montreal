@@ -330,6 +330,15 @@ try:
     print('page : noms d\'Europe (euNm) branchés sur la carte et la vue :', 'OK' if _o else 'ÉCHEC'); ok &= _o
 except Exception as ex:
     print('noms de villes d\'Europe : ÉCHEC', ex); ok = False
+# Long-courrier au départ de l'Europe (rotation de paires, un prix par route et par mois, état eu_lh.json, arrêt après 3 échecs, péremption 72 h) : test_eu_lh.py, hors ligne.
+try:
+    r = subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'scripts', 'test_eu_lh.py')], capture_output=True, text=True, timeout=120)
+    if r.returncode != 0 and 'No module named' in r.stderr:
+        print('long-courrier d\'Europe hors ligne : ignoré (module absent :', r.stderr.strip().splitlines()[-1][:80] + ')')
+    else:
+        print('long-courrier d\'Europe hors ligne :', 'OK (%d contrôles)' % r.stdout.count('OK ') if r.returncode == 0 else 'ÉCHEC ' + (r.stdout + r.stderr).strip()[-300:]); ok &= r.returncode == 0
+except Exception as ex:
+    print('long-courrier d\'Europe : ÉCHEC', ex); ok = False
 # live() (index.html) : une offre « metamoteur-live » ou « marché » sans verified_at vieillit d'après first_seen (7 jours), au lieu de rester affichée indéfiniment.
 try:
     if not shutil.which('node'):

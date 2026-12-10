@@ -338,6 +338,83 @@ EU_ORIGINS = 'PAR LON AMS BCN MAD LIS ROM MIL BRU DUB FRA IST'.split()
 
 EU_NOMS = {'Ville de Madrid': 'Madrid', 'Teneriffe': 'Tenerife', 'Buda': 'Budapest'}     # noms bruts du fournisseur à corriger
 
+# LONG-COURRIER AU DÉPART DE L'EUROPE : la requête par mois et par ville ne rend que les 1 000 billets les moins chers, donc du court-courrier.
+# On interroge aussi, une paire (ville, destination lointaine) à la fois, les plus longtemps non lues d'abord, à chaque relevé d'Europe
+# (toutes les 6 h : 60 paires par passage, tout le tour en ~34 h) ; l'état et les prix lus restent dans `eu_lh.json` (72 h au plus), jamais de prix estimé.
+EU_LH_ORIGINS = 'PAR LON AMS FRA MAD'.split()
+_EU_LH = [d for d in LONGHAUL if d != 'IST']
+EU_LH_DESTS = [d for d in SONDE_PRIO if d in _EU_LH] + [d for d in _EU_LH if d not in SONDE_PRIO] + 'YUL YTO NYC MIA LAX CUN PUJ'.split()
+EU_LH_PER_RUN = 60          # paires lues par passage
+EU_LH_MONTHS = 2            # mois les moins chers gardés par paire (un prix par route et par mois, comme le reste du fichier)
+EU_LH_KEEP_H = 72           # un prix long-courrier non relu depuis 72 h sort du fichier
+
+
+def eu_item(r, o, d, m):
+    """Une ligne `europe.json` (prix, date, compagnie, escales, durée, lien Aviasales) à partir d'une rangée de prices_for_dates."""
+    lk = r.get('link') or ''
+    sd = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', lk)
+    return {'o': o, 'd': d, 'm': m, 'p': r.get('price'), 'ds': (r.get('departure_at') or '')[:10], 'al': r.get('airline'),
+            'st': r.get('transfers'), 'du': r.get('duration_to') or r.get('duration'),
+            'f': f'{sd.group(3)}-{sd.group(2)}-{sd.group(1)}' if sd else None,
+            'l': 'https://www.aviasales.com' + lk.split('?')[0] if lk else None}
+
+
+def eu_lh_pairs(seen, n):
+    """Les n paires (ville d'Europe, destination lointaine) les plus longtemps non lues : jamais lues d'abord ; à égalité, les destinations
+    citées par l'utilisateur (SONDE_PRIO) d'abord, toutes les villes d'une même destination ensemble."""
+    pairs = [(o, d) for d in EU_LH_DESTS for o in EU_LH_ORIGINS if o != d]
+    rang = {p: i for i, p in enumerate(pairs)}
+    return sorted(pairs, key=lambda p: (seen.get(f'{p[0]}-{p[1]}', ''), rang[p]))[:n]
+
+
+def eu_lh_rows(rows, o, d, today):
+    """Un prix par mois (le moins cher, départ aujourd'hui ou plus tard) parmi les rangées d'une paire ; les EU_LH_MONTHS mois les moins chers."""
+    best = {}
+    for r in rows:
+        p, ds = r.get('price'), (r.get('departure_at') or '')[:10]
+        if not isinstance(p, (int, float)) or p <= 0 or len(ds) != 10 or ds < today:
+            continue
+        if ds[:7] not in best or p < best[ds[:7]]['p']:
+            best[ds[:7]] = eu_item(r, o, d, ds[:7])
+    return sorted(best.values(), key=lambda x: x['p'])[:EU_LH_MONTHS]
+
+
+def eu_longhaul(tok, per_run=EU_LH_PER_RUN, fetch=None):
+    """Lit `per_run` paires long-courrier (rotation dans `eu_lh.json`) ; rend ({'PAR-BKK|2027-02': ligne}, appels, erreurs). Trois échecs d'affilée
+    (quota, panne) arrêtent le passage sans marquer les paires restantes comme lues ; une paire lue sans résultat n'a simplement aucun prix."""
+    def lire(o, d):
+        q = urllib.parse.urlencode({'origin': o, 'destination': d, 'one_way': 'true', 'sorting': 'price', 'direct': 'false',
+                                    'currency': 'cad', 'limit': 30, 'page': 1, 'unique': 'false', 'token': tok})
+        return json.loads(get('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?' + q)).get('data', [])
+    fetch = fetch or lire
+    st = load('eu_lh.json', {})
+    seen, items = dict(st.get('seen') or {}), dict(st.get('items') or {})
+    now_s, today = NOW.isoformat(), NOW.strftime('%Y-%m-%d')
+    calls = errs = ko = 0
+    for o, d in eu_lh_pairs(seen, per_run):
+        try:
+            rows = fetch(o, d)
+            calls += 1
+            ko = 0
+        except Exception:
+            errs += 1
+            ko += 1
+            if ko >= 3:
+                break
+            continue
+        pair = f'{o}-{d}'
+        seen[pair] = now_s
+        items = {k: x for k, x in items.items() if not k.startswith(pair + '|')}
+        for x in eu_lh_rows(rows, o, d, today):
+            items[f"{pair}|{x['m']}"] = x
+        time.sleep(0.6)
+    cut = (NOW - datetime.timedelta(hours=EU_LH_KEEP_H)).isoformat()
+    seen = {k: v for k, v in seen.items() if v >= cut}
+    items = {k: x for k, x in items.items() if k.split('|')[0] in seen and (x.get('ds') or '') >= today}
+    if calls:
+        save('eu_lh.json', {'at': now_s, 'seen': seen, 'items': items})
+    return items, calls, errs
+
 
 def eu_names(items):
     """Noms de villes (ref.json, données publiques Travelpayouts) des codes d'europe.json : la page n'en connaît que 70 (table PN)
@@ -384,15 +461,18 @@ def europe():
                     continue
                 k = f'{o}-{d}|{m}'
                 if k not in best or p < best[k]['p']:
-                    lk = r.get('link') or ''
-                    sd = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', lk)
-                    best[k] = {'o': o, 'd': d, 'm': m, 'p': p, 'ds': (r.get('departure_at') or '')[:10], 'al': r.get('airline'),
-                               'st': r.get('transfers'), 'du': r.get('duration_to') or r.get('duration'),
-                               'f': f'{sd.group(3)}-{sd.group(2)}-{sd.group(1)}' if sd else None,
-                               'l': 'https://www.aviasales.com' + lk.split('?')[0] if lk else None}
+                    best[k] = eu_item(r, o, d, m)
             time.sleep(0.6)
         if errs >= 3:
             break
+    lh_n = 0
+    if errs < 3:                                       # long-courrier : destinations lointaines, une paire à la fois, en rotation (eu_longhaul)
+        lh, lh_calls, lh_errs = eu_longhaul(tok)
+        calls += lh_calls
+        for k, x in lh.items():
+            if k not in best or x['p'] < best[k]['p']:
+                best[k] = dict(x)
+                lh_n += 1
     if not best:
         return f'aucun prix ({errs} erreurs)'
     day = NOW.strftime('%Y-%m-%d')
@@ -424,7 +504,7 @@ def europe():
                          'note': "Allers simples au départ de l'Europe, prix en cache Aviasales (2 à 7 jours) en CAD, à confirmer chez le vendeur ; "
                                  "un prix par route et par mois (le moins cher relevé) ; an = nettement sous la médiane de nos relevés.",
                          'names': eu_names(items), 'items': items})
-    return f'{len(items)} routes-mois depuis {len(EU_ORIGINS)} villes européennes ({calls} appels), {n_an} anomalies'
+    return f'{len(items)} routes-mois depuis {len(EU_ORIGINS)} villes européennes ({calls} appels, dont {lh_n} routes long-courrier), {n_an} anomalies'
 
 
 # grands hubs long-courriers : le planificateur bâtit ses combinaisons sur un billet aller-retour Montréal ⇄ hub

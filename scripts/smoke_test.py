@@ -261,6 +261,13 @@ try:
     ok &= r.returncode == 0 and r.stdout.strip().endswith('OK')
 except Exception as ex:
     print('flux RSS, agenda, alertes : ÉCHEC', ex); ok = False
+# Lecture des flux de veille : 30 s d'attente pour un flux sain, 10 s après un échec, aucun essai pour un flux muet essayé il y a moins de 24 h ; test_flux.py (flux fictifs, hors ligne).
+try:
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_flux.py')], capture_output=True, text=True, timeout=120)
+    print('lecture des flux de veille (flux muets) :', ('SAUTÉ (feedparser absent)' if 'ignoré' in r.stdout else 'OK') if r.returncode == 0 else 'ÉCHEC ' + (r.stderr.strip()[-300:] or r.stdout.strip()[-300:]))
+    ok &= r.returncode == 0
+except Exception as ex:
+    print('lecture des flux de veille : ÉCHEC', ex); ok = False
 # data/feries.json : une année portant des jours doit avoir une adresse https et une date de lecture (jamais de date de mémoire)
 try:
     fe = json.load(open(os.path.join(ROOT, 'data', 'feries.json'), encoding='utf-8'))

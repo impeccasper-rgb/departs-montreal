@@ -68,7 +68,7 @@ def feeds():
             status.append(dict(p))                          # source muette depuis 6 passages : un seul essai par 24 h (30 s d'attente de moins par passage)
             continue
         try:
-            d = feedparser.parse(get(url))
+            d = feedparser.parse(get(url, timeout=10 if fails else 30))        # un flux déjà en échec n'a droit qu'à 10 s d'attente
             n = 0
             for e in d.entries[:40]:
                 title = re.sub(r'\s+', ' ', e.get('title', '')).strip()

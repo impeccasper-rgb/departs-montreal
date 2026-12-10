@@ -89,3 +89,14 @@ with tempfile.TemporaryDirectory() as d2:
     n2 = alerts.alerts(d2, [vx, dict(fr, tags=["error-fare"])], "T", "C", sender=lambda *a: sent.append(a) or True, now=N10)
     assert n2 == 1 and "339" in sent[0][2] and "300" not in sent[0][2], sent
 print("OK")
+
+# pistes de la veille tierce (« publicateur ») : 8 jours = hors du flux, de l'agenda et des alertes ; 2 jours = reste ; autres paliers inchangés
+pv = dict(cas["ok"], id="pv", confidence_tier="publicateur", status="piste")
+assert not alerts.actuelle(dict(pv, verified_at="2026-12-02T10:00:00Z"), N10)
+assert alerts.actuelle(dict(pv, verified_at="2026-12-08T10:00:00Z"), N10)
+assert not alerts.actuelle(dict(pv, verified_at=None, first_seen="2026-12-02T10:00:00Z"), N10)
+assert alerts.actuelle(dict(pv, confidence_tier="vendeur", verified_at="2026-12-02T10:00:00Z"), N10)
+with tempfile.TemporaryDirectory() as d3:
+    json.dump({"deals": [dict(pv, verified_at="2026-12-02T10:00:00Z"), dict(pv, id="pv2", verified_at="2026-12-08T10:00:00Z")]}, open(os.path.join(d3, "public.json"), "w"))
+    assert [q["id"] for q in alerts.collect(d3, N10)] == ["pv2"]
+print("OK")

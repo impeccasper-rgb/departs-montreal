@@ -79,7 +79,8 @@ def _jour(s):
 
 def actuelle(d, now=None):
     """Même règle que life() et live() de la page : une offre expirée, au départ passé ou dont le prix est trop vieux
-    (« metamoteur-live » : 7 jours, « marché » : 7 jours) ne sort ni dans le flux RSS, ni dans l'agenda, ni en alerte."""
+    (« metamoteur-live » : 7 jours, « marché » : 7 jours) ne sort ni dans le flux RSS, ni dans l'agenda, ni en alerte.
+    Une piste de la veille tierce (« publicateur ») n'a aucune limite d'âge sur la page, mais un flux annonce du frais : au-delà de 7 jours, elle en sort aussi."""
     now = now or datetime.now(timezone.utc)
     try:
         today = now.astimezone(ZoneInfo("America/Toronto")).date()
@@ -98,7 +99,7 @@ def actuelle(d, now=None):
         return False
     v = _dt(d.get("verified_at") or d.get("first_seen"))
     tier = d.get("confidence_tier")
-    if v and ((tier == "metamoteur-live" and now - v > timedelta(hours=168)) or (tier == "marche" and now - v > timedelta(days=7))):
+    if v and ((tier == "metamoteur-live" and now - v > timedelta(hours=168)) or (tier in ("marche", "publicateur") and now - v > timedelta(days=7))):
         return False
     return True
 

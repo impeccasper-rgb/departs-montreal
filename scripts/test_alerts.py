@@ -61,4 +61,18 @@ sans = dict(cas["ok"], id="s1"); sans.pop("verified_at")
 assert "<pubDate>" not in alerts.build_feed([sans])
 assert "<pubDate>Tue, 08 Dec 2026" in alerts.build_feed([dict(sans, first_seen="2026-12-08T09:00:00Z")])
 assert "<pubDate>Tue, 08 Dec 2026" in alerts.build_feed([cas["ok"]])
+# « vs habituel » seulement pour une référence relevée ; prix barré du vendeur ou estimation dits comme tels (comme la page) ; autre référence : aucun rabais écrit
+t_sol = alerts.title_of(dict(cas["ok"], baseline_kind="historique"))
+assert t_sol.endswith("(−67 % vs habituel)"), t_sol
+t_mk = alerts.title_of(dict(cas["ok"], baseline_kind="marketing"))
+assert "rabais affiché −67 %, non vérifié" in t_mk and "habituel" not in t_mk, t_mk
+t_es = alerts.title_of(dict(cas["ok"], baseline_kind="estimé"))
+assert t_es.endswith("vs habituel estimé)"), t_es
+for k in ("inconnu", "modèle", "", None):
+    assert "%" not in alerts.title_of(dict(cas["ok"], baseline_kind=k)), k
+# classement : une référence solide passe avant un rabais non vérifié, même plus gros
+r_ = alerts.rank([dict(cas["ok"], id="mk", baseline_kind="marketing", baseline_cad=2000),
+                  dict(cas["ok"], id="so", baseline_kind="historique", baseline_cad=380),
+                  dict(cas["ok"], id="ds", baseline_kind="démontré", baseline_cad=1500)])
+assert [x["id"] for x in r_] == ["ds", "so", "mk"], [x["id"] for x in r_]
 print("OK")

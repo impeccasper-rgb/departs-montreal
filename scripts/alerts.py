@@ -117,7 +117,8 @@ def collect(data_dir, now=None):
 
 
 def rank(deals):
-    return sorted(deals, key=lambda d: (not is_best(d), -(discount(d) if discount(d) is not None else -1000)))
+    # d'abord les meilleures aubaines à référence solide, puis les autres références solides, puis les rabais non vérifiés (prix barré, estimation)
+    return sorted(deals, key=lambda d: (not is_best(d), not solid(d), -(discount(d) if discount(d) is not None else -1000)))
 
 
 def parse_dt(s):
@@ -140,7 +141,14 @@ def title_of(d):
     s = f"{city} à {int(round(p)):,} $".replace(",", " ") if p is not None else str(city)   # même format que le site : « 1 547 $ » (espace fine insécable)
     r = discount(d)
     if r is not None and r > 0:
-        s += f" (−{r} % vs habituel)"
+        # même honnêteté que la page : « habituel » seulement pour une référence relevée ; prix barré du vendeur ou estimation = dit comme tel
+        k = str(d.get("baseline_kind", "")).lower()
+        if solid(d):
+            s += f" (−{r} % vs habituel)"
+        elif k == "marketing":
+            s += f" (rabais affiché −{r} %, non vérifié)"
+        elif k in ("estimé", "estime"):
+            s += f" (−{r} % vs habituel estimé)"
     return s
 
 

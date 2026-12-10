@@ -1,0 +1,44 @@
+name: Recherche Fêtes (ponctuelle)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/fetes.py plan
+        env:
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fetes-plan
+          path: fetes_plan.json
+          retention-days: 1
+  recherche:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: fetes-plan
+      - run: python scripts/fetes.py ${{ matrix.shard }} 6
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fetes-${{ matrix.shard }}
+          path: fetes_${{ matrix.shard }}.json
+          retention-days: 1

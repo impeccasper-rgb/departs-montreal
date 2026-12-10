@@ -48,10 +48,10 @@ def tp(**q):
 def plan_cible():
     """Recherche ciblée : meilleures destinations connues × dates précises × YUL, YOW, YQB (sans découverte par le cache)."""
     import itertools
-    sud = 'AUA PLS PVR NAS CUN SJD CUR SXM PUJ SDQ POP MBJ'.split()
-    autres = 'BZE LIR SJO BGI ANU AMS LIS KEF PAR'.split()
-    pairs = [('2026-12-23', '2026-12-28'), ('2026-12-23', '2026-12-30'), ('2026-12-24', '2026-12-29'), ('2026-12-24', '2026-12-31'),
-             ('2026-12-26', '2026-12-31'), ('2026-12-27', '2027-01-02'), ('2026-12-28', '2027-01-03')]
+    sud = 'AUA PLS NAS BZE GUA CUR SXM LIR SJO PUJ POP SDQ'.split()
+    autres = 'MBJ BGI ANU LPA TFS ACE FUE RAK PVR CUN'.split()
+    pairs = [('2026-12-17', '2026-12-24'), ('2026-12-17', '2026-12-31'), ('2026-12-18', '2027-01-01'), ('2026-12-19', '2026-12-28'),
+             ('2026-12-20', '2027-01-03'), ('2026-12-21', '2026-12-28'), ('2026-12-23', '2026-12-30')]
     todo = []
     for d, (dep, ret) in itertools.product(sud + autres, pairs):
         todo.append({'o': 'YUL', 'd': d, 'dep': dep, 'ret': ret, 'cache': None})

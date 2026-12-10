@@ -10,7 +10,9 @@ import datetime, json, os, sys, time, urllib.parse, urllib.request
 
 sys.path.insert(0, os.path.dirname(__file__))
 import gflink, gfdirect
-from fetch_signals import LONGHAUL
+import re as _re
+_src = open(os.path.join(os.path.dirname(__file__), 'fetch_signals.py'), encoding='utf-8').read()
+LONGHAUL = ' '.join(_re.findall(r"'([A-Z ]+)'", _re.search(r"LONGHAUL = \((.*?)\)\.split\(\)", _src, _re.S).group(1))).split()
 
 PLAN = len(sys.argv) > 1 and sys.argv[1] == 'plan'
 SHARD, NSH = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)

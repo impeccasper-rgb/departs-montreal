@@ -6,7 +6,7 @@ au départ de Montréal (YUL), Ottawa (YOW) et Québec (YQB), hors Canada et Ét
    client HTTP ordinaire, arrêt au premier refus, page vide jamais lue comme « aucun vol »), répartie en
    tranches (une par machine GitHub) : python scripts/fetes.py <tranche> <nb_tranches> → fetes_<tranche>.json
 """
-import datetime, json, os, sys, time, urllib.parse, urllib.request
+import datetime, glob, json, os, sys, time, urllib.parse, urllib.request
 
 sys.path.insert(0, os.path.dirname(__file__))
 import gflink, gfdirect
@@ -15,7 +15,9 @@ _src = open(os.path.join(os.path.dirname(__file__), 'fetch_signals.py'), encodin
 LONGHAUL = ' '.join(_re.findall(r"'([A-Z ]+)'", _re.search(r"LONGHAUL = \((.*?)\)\.split\(\)", _src, _re.S).group(1))).split()
 
 PLAN = len(sys.argv) > 1 and sys.argv[1] == 'plan'
-SHARD, NSH = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
+RESUME = len(sys.argv) > 1 and sys.argv[1] == 'resume'      # python scripts/fetes.py resume <dossier des tranches> <dossier de l'état>
+SHARD, NSH = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 and not RESUME else (0, 1)
+INS = os.environ.get('FETES_INSIGHTS', 'insights_etat.json')   # copie d'insights.json (branche etat) posée par le workflow
 TOK = os.environ.get('TRAVELPAYOUTS_TOKEN', '')
 ORIG = ('YUL', 'YOW', 'YQB')
 DEP0, DEP1, RET_MAX = '2026-12-20', '2026-12-26', '2027-01-04'
@@ -93,7 +95,63 @@ def plan():
     return todo
 
 
+def pause_google(chemin, maintenant=None):
+    """Fin (ISO) de la pause Google du relevé régulier (insights.json, gfd.pause_until) si elle court encore, sinon ''.
+    Fichier absent ou illisible = aucune pause connue (le workflow s'arrête lui-même s'il ne peut pas lire la branche etat)."""
+    try:
+        p = (json.load(open(chemin, encoding='utf-8')).get('gfd') or {}).get('pause_until') or ''
+    except Exception:
+        return ''
+    return p if p > (maintenant or datetime.datetime.now(datetime.timezone.utc)).isoformat() else ''
+
+
+def appliquer_pause(ins, refus, maintenant):
+    """Recopie un refus de Google dans l'état du relevé régulier, mêmes règles que fetch_signals : pause de 12 h et palier
+    ramené à 70 % (une seule fois si une pause court déjà). Rend True si l'état a changé."""
+    if not refus:
+        return False
+    st = ins.setdefault('gfd', {})
+    palier = st.get('level', 15)
+    if st.get('pause_until', '') <= maintenant.isoformat():
+        st['pause_until'] = (maintenant + datetime.timedelta(hours=12)).isoformat()
+        st['level'] = max(5, int(palier * 0.7))
+    st['refused_day'] = True
+    st['refus'] = (st.get('refus', []) + [{'t': maintenant.isoformat(), 'palier': palier, 'lus_du_jour': st.get('used_day', 0),
+                                           'motif': ('Fêtes : ' + refus[0])[:60]}])[-20:]
+    st['last_error'] = ('Fêtes : ' + refus[0])[:80]
+    return True
+
+
+def resume(dossier_tranches, dossier_etat):
+    """Résumé court des tranches (fetes_resume.json, pour la branche etat : les artefacts ne se lisent pas depuis une session
+    planifiée) ; un refus de Google y est recopié dans la pause du relevé régulier (etat/insights.json)."""
+    tr = [json.load(open(f, encoding='utf-8')) for f in sorted(glob.glob(os.path.join(dossier_tranches, 'fetes_[0-9].json')))]
+    if not tr:
+        print('aucune tranche lue : rien à résumer')
+        return None
+    maintenant = datetime.datetime.now(datetime.timezone.utc)
+    items = [i for t in tr for i in t.get('items', [])]
+    avec = sorted((i for i in items if i.get('lecture') == 'prix' and i.get('gf')), key=lambda i: (i['gf'], i['d'], i['o'], i['dep']))
+    refus = [t['refus'] for t in tr if t.get('refus')]
+    pauses = [t['pause'] for t in tr if t.get('pause')]
+    res = {'genere': maintenant.isoformat(timespec='minutes'), 'tranches_lues': len(tr), 'candidats': max(t.get('candidats', 0) for t in tr),
+           'faits': len(items), 'avec_prix': len(avec), 'vides': sum(t.get('vides', 0) for t in tr), 'non_lues': sum(t.get('non_lues', 0) for t in tr),
+           'refus': refus, 'pause_google': max(pauses) if pauses else '',
+           'meilleurs': [{k: i.get(k) for k in ('o', 'd', 'dep', 'ret', 'n', 'gf', 'al', 'st', 'cache', 't', 'url')} for i in avec[:25]]}
+    json.dump(res, open(os.path.join(dossier_etat, 'fetes_resume.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    chemin = os.path.join(dossier_etat, 'insights.json')
+    if refus and os.path.exists(chemin):
+        ins = json.load(open(chemin, encoding='utf-8'))
+        if appliquer_pause(ins, refus, maintenant):
+            json.dump(ins, open(chemin, 'w', encoding='utf-8'), ensure_ascii=False)
+    print(f"résumé : {res['faits']} recherches, {res['avec_prix']} prix, refus : {len(refus)}, pause : {res['pause_google'] or 'aucune'}")
+    return res
+
+
 def main():
+    if RESUME:
+        resume(sys.argv[2], sys.argv[3])
+        return
     if PLAN:
         todo = plan()
         json.dump(todo, open('fetes_plan.json', 'w'), ensure_ascii=False)
@@ -101,6 +159,12 @@ def main():
         return
     todo = json.load(open('fetes_plan.json'))
     mine = [c for i, c in enumerate(todo) if i % NSH == SHARD]
+    pause = pause_google(INS)
+    if pause:    # le relevé régulier a une pause Google en cours (refus récent) : on ne sollicite pas Google
+        json.dump({'shard': SHARD, 'candidats': len(todo), 'faits': 0, 'vides': 0, 'non_lues': 0, 'refus': None, 'pause': pause, 'items': []},
+                  open(f'fetes_{SHARD}.json', 'w'), ensure_ascii=False)
+        print(f"tranche {SHARD} : aucune recherche, pause Google du relevé régulier jusqu'à {pause[:16]} UTC")
+        return
     out, refused, vides = [], None, 0
     for i, c in enumerate(mine):
         if i:

@@ -36,9 +36,58 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: fetes-plan
+      - name: Lire la pause Google du relevé régulier (branche etat)
+        run: |
+          heads=$(git ls-remote --heads origin etat) || { echo "GitHub injoignable : on s'arrête plutôt que de solliciter Google sans connaître sa pause."; exit 1; }
+          if [ -n "$heads" ]; then
+            git fetch -q --depth=1 origin etat || { echo "Branche etat illisible : on s'arrête."; exit 1; }
+            if git cat-file -e FETCH_HEAD:insights.json 2>/dev/null; then git show FETCH_HEAD:insights.json > insights_etat.json; else echo "Pas d'insights.json sur la branche etat : aucune pause connue."; fi
+          fi
       - run: python scripts/fetes.py ${{ matrix.shard }} 6
       - uses: actions/upload-artifact@v4
         with:
           name: fetes-${{ matrix.shard }}
           path: fetes_${{ matrix.shard }}.json
           retention-days: 1
+  resume:
+    # Résumé court des tranches publié sur la branche etat (les artefacts ne se lisent pas depuis une session planifiée) ;
+    # un refus de Google y est recopié dans la pause de 12 h du relevé régulier. Même groupe que releve.yml : jamais deux écritures de la branche etat à la fois.
+    needs: recherche
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: releve
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: fetes-[0-9]
+          merge-multiple: true
+          path: tranches
+      - name: Récupérer l'état
+        if: ${{ hashFiles('tranches/fetes_*.json') != '' }}
+        run: |
+          mkdir -p etat
+          heads=$(git ls-remote --heads origin etat) || { echo "GitHub injoignable : rien n'est écrit."; exit 1; }
+          [ -n "$heads" ] || { echo "Pas de branche etat : rien n'est écrit."; exit 1; }
+          git fetch -q --depth=1 origin etat && git archive FETCH_HEAD | tar -x -C etat || { echo "État illisible : rien n'est écrit."; exit 1; }
+          ls etat/*.json >/dev/null 2>&1 || { echo "État vide : rien n'est écrit."; exit 1; }
+      - name: Résumer les tranches
+        if: ${{ hashFiles('tranches/fetes_*.json') != '' }}
+        run: python scripts/fetes.py resume tranches etat
+      - name: Publier le résumé (branche etat, un seul commit)
+        if: ${{ hashFiles('tranches/fetes_*.json') != '' }}
+        run: |
+          cd etat
+          git init -q -b etat
+          git add -A
+          git -c user.name="fetes-resume" -c user.email="fetes@users.noreply.github.com" commit -q -m "Résumé de la recherche des Fêtes du $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" etat

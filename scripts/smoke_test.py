@@ -46,6 +46,29 @@ try:
     print('frais_change.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
 except Exception as e:
     print('frais_change.json : ÉCHEC', e); ok = False
+# Taxes d'entrée ou de sortie hors billet : un pays seulement une fois lu ; un montant seulement avec devise, source https et date de lecture. Ligne de la page : test_taxes.py.
+try:
+    tx = json.load(open(os.path.join(ROOT, 'data', 'taxes_destination.json'), encoding='utf-8'))
+    bad = []
+    if not isinstance(tx.get('pays'), dict):
+        bad.append('pays')
+    for k, e in (tx.get('pays') or {}).items():
+        if not isinstance(e, dict):
+            bad.append(k); continue
+        if e.get('montant') is not None and not (isinstance(e['montant'], (int, float)) and e['montant'] > 0 and re.match(r'^[A-Z]{3}$', str(e.get('devise')))
+                                                 and str(e.get('src', '')).startswith('https://') and re.match(r'^\d{4}-\d{2}-\d{2}$', str(e.get('lu')))):
+            bad.append(k + '.montant')
+    hh = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    if not ('id="dwtx"' in hh and 'txHtml(d)' in hh):
+        bad.append('page')
+    print('taxes_destination.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+    rr = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_taxes.py')], capture_output=True, text=True, timeout=120)
+    lignes = rr.stdout.strip().splitlines()
+    print('ligne taxe d\'entrée ou de sortie :', ('SAUTÉ (node absent)' if any(l.startswith('SAUTÉ') for l in lignes) else 'OK (%d contrôles)' % sum(l.startswith('OK') for l in lignes)) if rr.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(l for l in lignes if l.startswith('ÉCHEC'))[:500] + ' ' + rr.stderr.strip()[-300:])
+    ok &= rr.returncode == 0
+except Exception as ex:
+    print('taxes_destination.json : ÉCHEC', ex); ok = False
 # Annulation sous 24 h : une règle seulement lue (statut « lu » + phrase + source https + date) ; sinon « à lire » et rien d'affirmé.
 try:
     an = json.load(open(os.path.join(ROOT, 'data', 'annulation.json'), encoding='utf-8'))
@@ -289,6 +312,26 @@ try:
         print('relais SerpApi hors ligne :', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr.strip()[-200:]); ok &= r.returncode == 0
 except Exception as ex:
     print('relais SerpApi hors ligne : ÉCHEC', ex); ok = False
+# Lecture directe Google : compteur d'erreurs par motif (fetch_signals.compter_motif_erreur) et garde de devise inchangée (28 CAD + 28 USD reste refusée).
+try:
+    code = ("import sys; sys.path.insert(0, %r)\nimport fetch_signals as f, gfdirect, urllib.request\n"
+            "st = {}\nm1 = 'devise inattendue (CAD 28, autres 28)'\nf.compter_motif_erreur(st, m1); f.compter_motif_erreur(st, 'devise inattendue (CAD 30, autres 31)'); f.compter_motif_erreur(st, 'bloc de données absent')\n"
+            "ok = st['erreurs_motif'] == {m1[:20]: 2, 'bloc de données absent'[:20]: 1}\n"
+            "for i in range(15): f.compter_motif_erreur(st, 'motif %%02d xxxxxxxxxxxxxxx' %% i)\n"
+            "ok = ok and len(st['erreurs_motif']) == 13 and st['erreurs_motif']['autres'] == 5 and sum(st['erreurs_motif'].values()) == 18\n"
+            "class R:\n    def __init__(s, h): s.h = h\n    def __enter__(s): return s\n    def __exit__(s, *a): return False\n    def read(s): return s.h.encode()\n    def geturl(s): return 'https://exemple.test/'\n"
+            "def page(cad, usd): return '<script class=\"ds:1\">AF({data:[[]], errorHasStatus: true});</script>' + ' CAD' * cad + ' USD' * usd\n"
+            "msgs = []\nfor cad, usd in ((28, 28), (28, 13), (2, 0)):\n    urllib.request.urlopen = lambda req, timeout=0, h=page(cad, usd): R(h)\n"
+            "    try: gfdirect.search([('2099-01-01', 'YUL', 'CDG')]); msgs.append('')\n    except Exception as e: msgs.append(str(e))\n"
+            "ok = ok and 'devise inattendue (CAD 28, autres 28)' in msgs[0] and 'devise' not in msgs[1] and 'devise inattendue (CAD 2, autres 0)' in msgs[2]\n"
+            "sys.exit(0 if ok else 1)" % os.path.join(ROOT, 'scripts'))
+    r = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True)
+    if r.returncode != 0 and 'No module named' in r.stderr:
+        print('erreurs de lecture Google par motif : ignoré (module absent :', r.stderr.strip().splitlines()[-1][:80] + ')')
+    else:
+        print('erreurs de lecture Google par motif + garde de devise :', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr.strip()[-300:]); ok &= r.returncode == 0
+except Exception as ex:
+    print('erreurs de lecture Google par motif : ÉCHEC', ex); ok = False
 # Flux muet : un flux en échec depuis 7 passages ou plus est signalé « flux muet depuis N jours » dans le verdict du relevé (flux fictif, hors ligne).
 try:
     d_fl = tempfile.mkdtemp()

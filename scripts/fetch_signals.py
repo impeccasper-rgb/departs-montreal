@@ -653,6 +653,16 @@ def heure_creuse(hh):
     return (n >= 30 and hh['ok'] < 0.10 * n) or (n >= 16 and hh['ok'] == 0)
 
 
+
+def compter_motif_erreur(st, message):
+    """Compte les erreurs de la lecture directe Google par motif (20 premiers caractères du message), pour la journée en cours dans
+    `st['erreurs_motif']` ; au plus 12 motifs distincts, le reste va dans « autres ». Sert à mesurer avant d'assouplir une garde (ex. « devise inattendue »)."""
+    m = st.setdefault('erreurs_motif', {})
+    k = str(message)[:20] or 'vide'
+    if k not in m and len(m) >= 12:
+        k = 'autres'
+    m[k] = m.get(k, 0) + 1
+
 def direct():
     """Vérifie EN DIRECT sur la page publique de Google Flights (scripts/gfdirect.py), sans intermédiaire payant.
     Même file et même format de résultat que serpapi() (insights.json). Garde-fous : « palier » recherches par passage
@@ -673,6 +683,7 @@ def direct():
         if st.get('day') and not st.get('refused_day') and u >= 0.3 * min(st['level'] * 12, 400) and v <= 0.35 * max(u, 1):
             st['level'] = min(st['level'] + 5, 80)          # monte seulement si la journée a vraiment servi et peu de pages vides
         st['day'], st['used_day'], st['vides'], st['refused_day'] = day, 0, 0, False
+        st['erreurs_motif_veille'], st['erreurs_motif'] = st.get('erreurs_motif', {}), {}   # motifs d'erreur : remis à zéro chaque jour, la veille gardée pour comparer
     if st.get('pause_until') and st['pause_until'] <= NOW.isoformat():
         st['err_streak'], st['pause_until'] = 0, ''          # fin de pause : on repart à zéro
     if st.get('pause_until', '') > NOW.isoformat():
@@ -729,6 +740,7 @@ def direct():
         except Exception as ex:
             hh['err'] += 1
             st['err_streak'] = st.get('err_streak', 0) + 1   # série d'erreurs, d'un passage à l'autre
+            compter_motif_erreur(st, ex)
             st['last_error'] = str(ex)[:80]
             if d.get('kind') == 'sonde':
                 sd['essais'][dest]['err'] = str(ex)[:60]     # motif lisible au passage suivant (Dubaï, Le Caire, Istanbul n'ont rien donné le 7 déc.)

@@ -856,6 +856,15 @@ function fxHtml(d){if(!d||!(+d.price_cad>0)||d.country==='Canada')return'';loadF
   x=ok?`, et une carte sans frais de change évite jusqu'à ${esc($$(Math.round(+d.price_cad*t/100)))} (${esc(String(t).replace('.',','))} % de frais de conversion, <a href="${esc(url(f.src))}" target="_blank" rel="noopener">source lue le ${esc(fmtD.format(pd(f.lu)))} ↗</a>)`:'';
   return`<p class="note">💳 <b>Devise de facturation :</b> à vérifier à la dernière étape (un vendeur peut facturer dans une autre devise que celle affichée)${x} · rien n'est ajouté au prix affiché</p>`}
 function fxDw(){const q=$('#dwfx');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.fx);if(d)q.innerHTML=fxHtml(d)}
+/* taxes d'entrée, de séjour ou de sortie payées hors billet : data/taxes_destination.json ; rien n'est affiché pour un pays non listé ; un montant n'est affiché que lu (montant > 0 + devise + source https + date de lecture), jamais ajouté au prix */
+const TX={d:null,l:false};
+function loadTX(){if(TX.d||TX.l)return;TX.l=true;fetch('data/taxes_destination.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{TX.d=j&&typeof j==='object'?j:{}}).catch(()=>{TX.d={err:1}}).finally(()=>{TX.l=false;txDw()})}
+function txHtml(d){if(!d||!d.country||d.country==='Canada')return'';loadTX();const P=(TX.d&&TX.d.pays&&typeof TX.d.pays==='object')?TX.d.pays:{},e=Object.prototype.hasOwnProperty.call(P,d.country)?P[d.country]:null;if(!e||typeof e!=='object')return'';
+  const ok=typeof e.montant==='number'&&e.montant>0&&typeof e.devise==='string'&&/^[A-Z]{3}$/.test(e.devise)&&url(e.src)&&pd(e.lu),
+  pr=[e.qui,e.quand].filter(s=>typeof s==='string'&&s&&s.length<=80).map(esc).join(', '),
+  x=ok?` · montant lu : ${esc(PTF.format(e.montant))} ${esc(e.devise)}${pr?' ('+pr+')':''} (<a href="${esc(url(e.src))}" target="_blank" rel="noopener">source lue le ${esc(fmtD.format(pd(e.lu)))} ↗</a>)`:'';
+  return`<p class="note">🧾 <b>Taxe d'entrée ou de sortie possible hors billet (${esc(d.country)}) :</b> à vérifier avant de réserver (redevance réglée à l'arrivée, au départ ou en ligne, rarement incluse dans le billet)${x} · rien n'est ajouté au prix affiché</p>`}
+function txDw(){const q=$('#dwtx');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.tx);if(d)q.innerHTML=txHtml(d)}
 /* annulation sous 24 h par transporteur : data/annulation.json ; une règle n'est affichée que lue (statut « lu » + phrase + source https + date), sinon « à vérifier » ; jamais ajoutée au prix ni à la note */
 const AN={d:null,l:false};
 function loadAN(){if(AN.d||AN.l)return;AN.l=true;fetch('data/annulation.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{AN.d=j&&typeof j==='object'?j:{}}).catch(()=>{AN.d={err:1}}).finally(()=>{AN.l=false;anDw()})}
@@ -1333,6 +1342,7 @@ function openD(id){const d=S.deals.find(x=>x.id===id);if(!d)return;openId=id;if(
   <div id="dwpt" data-pt="${esc(d.id)}">${ptDr(d)}</div>
   <div id="dwen" data-en="${esc(d.id)}">${enHtml(d)}</div>
   <div id="dwfx" data-fx="${esc(d.id)}">${fxHtml(d)}</div>
+  <div id="dwtx" data-tx="${esc(d.id)}">${txHtml(d)}</div>
   <div id="dwan" data-an="${esc(d.id)}">${anHtml(d)}</div>
   <div id="dwas" data-as="${esc(d.id)}">${asHtml(d)}</div>
   <div id="dwgr" data-gr="${esc(d.id)}">${grHtml(d)}</div>

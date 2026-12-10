@@ -1,0 +1,20 @@
+{
+  "maj": "2026-12-09",
+  "avertissement": "Taxes d'entrée, de séjour ou de sortie payées hors billet (redevance touristique, droit d'entrée, taxe de sortie réglée sur place ou en ligne). Jamais écrit de mémoire : un pays n'est ajouté à `pays` qu'une fois sa page officielle lue ; un montant n'apparaît qu'avec sa devise, sa source publique (https) et la date de lecture. Pays absent = la page n'affiche rien ; pays listé sans montant lu = seulement « à vérifier avant de réserver ». Le montant n'est jamais ajouté au prix affiché.",
+  "format_d_une_entree": {
+    "montant": "nombre > 0, lu sur la page (null = non lu)",
+    "devise": "code à 3 lettres tel que lu (CAD, IDR, JPY, EUR…)",
+    "qui": "facultatif, texte court : qui paie",
+    "quand": "facultatif, texte court : à l'arrivée, au départ ou en ligne",
+    "src": "https://… adresse exacte de la page officielle lue",
+    "lu": "AAAA-MM-JJ, date de lecture"
+  },
+  "pays": {},
+  "sources_a_lire": [
+    "https://www.ctvnews.ca/lifestyle/article/the-fee-you-didnt-know-you-were-paying-to-leave-a-country/",
+    "https://www.thetraveler.org/thailand-joins-tourist-fee-wave-what-new-charges-mean/",
+    "https://www.thetraveler.org/indonesias-new-bali-levy-highlights-hidden-airport-fees/",
+    "https://www.tripit.com/web/blog/travel-tips/tourist-entry-fees"
+  ],
+  "note": "Étape 1 (9 déc.) : structure seulement, aucune lecture web ni aucun montant. À lire ensuite sur les pages officielles de l'Indonésie, de la Thaïlande, du Japon et de l'Italie (clé de `pays` = nom français comme sur les offres)."
+}

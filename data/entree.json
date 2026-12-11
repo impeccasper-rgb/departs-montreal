@@ -1,5 +1,5 @@
 {
-  "maj": "2026-12-10",
+  "maj": "2026-12-11",
   "avertissement": "Autorisation d'entrée pour un passeport canadien (tourisme). Jamais écrit de mémoire : une exigence ou un coût n'apparaît ici que lu sur une page officielle (https) avec la date de lecture ; absent ou null = non lu, la page affiche alors « à vérifier ». Le coût n'est jamais ajouté au prix du vol affiché.",
   "avis": "https://voyage.gc.ca/destinations",
   "ue": {
@@ -108,7 +108,31 @@
       "exigence": "Visa de touriste exigé, délivré à l'arrivée et gratuit selon la page, pour 90 jours sur une période de 180 jours ; passeport valide au moins 6 mois après l'entrée (page du Canada mise à jour le 14 octobre 2026)",
       "src": "https://voyage.gc.ca/destinations/emirats-arabes-unis",
       "lu": "2026-12-10"
+    },
+    "Costa Rica": {
+      "exigence": "Visa de tourisme non requis pour les séjours de moins de 180 jours ; tampon d'entrée obtenu auprès des agents de l'immigration à l'arrivée ; passeport valide pour la durée du séjour ; aucune autorisation ni aucun coût d'entrée écrits sur la page (page du Canada mise à jour le 16 novembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/costa-rica",
+      "lu": "2026-12-11",
+      "avant_depart": false
+    },
+    "Colombie": {
+      "exigence": "Visa de touriste non exigé pour les séjours de 90 jours ou moins ; formulaire électronique d'immigration gratuit (Check-Mig) à remplir en ligne dans les 72 heures avant le vol ; frais d'entrée à payer à l'arrivée (en ligne avant ou par carte au contrôle d'immigration), montant non écrit sur la page ; passeport valide pendant la durée du séjour (page du Canada mise à jour le 9 décembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/colombie",
+      "lu": "2026-12-11",
+      "avant_depart": false
+    },
+    "Pérou": {
+      "exigence": "Visa de touriste non exigé pour un séjour de moins de 90 jours par période de 365 jours ; entrée à enregistrer au port d'entrée ; passeport valide au moins 6 mois après la date prévue du départ du Pérou ; aucun formulaire ni coût d'entrée écrits sur la page (page du Canada mise à jour le 18 novembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/perou",
+      "lu": "2026-12-11",
+      "avant_depart": false
+    },
+    "Jamaïque": {
+      "exigence": "Visa de touriste non exigé pour les séjours d'une durée maximale de 90 jours ; formulaire d'arrivée à remplir en ligne avant l'arrivée ou carte d'immigration remise à l'aéroport ou pendant le vol ; passeport valide pendant la durée du séjour ; aucun coût d'entrée écrit sur la page (page du Canada mise à jour le 13 novembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/jamaique",
+      "lu": "2026-12-11",
+      "avant_depart": false
     }
   },
-  "avant_depart_note": "avant_depart (dérivé du texte lu, jamais de mémoire) : false = la page du Canada ne demande ni visa ni autorisation de voyage à obtenir AVANT le départ (un formulaire en ligne ou une carte d'arrivée ne compte pas) ; true = visa ou autorisation exigé d'avance (Royaume-Uni : AVE ; Cuba : visa) ; absent = non tranché (Émirats arabes unis : visa délivré à l'arrivée, laissé de côté). Sert au filtre « Sans visa ni autorisation à demander d'avance » : seules les fiches à false passent, plus le Canada."
+  "avant_depart_note": "avant_depart (dérivé du texte lu, jamais de mémoire) : false = la page du Canada ne demande ni visa ni autorisation de voyage à obtenir AVANT le départ (un formulaire en ligne ou une carte d'arrivée ne compte pas) ; true = visa ou autorisation exigé d'avance (Royaume-Uni : AVE ; Cuba : visa) ; Colombie et Jamaïque : un formulaire en ligne ne compte pas ; absent = non tranché (Émirats arabes unis : visa délivré à l'arrivée, laissé de côté). Sert au filtre « Sans visa ni autorisation à demander d'avance » : seules les fiches à false passent, plus le Canada."
 }

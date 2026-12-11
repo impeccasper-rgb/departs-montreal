@@ -49,5 +49,56 @@
     ],
     "note": "Lu le 10 déc. 2026 : l'ETIAS n'est pas encore en service et sa date n'est pas annoncée (elle le sera plusieurs mois avant). La page de la Délégation parle de « 30 pays » mais n'en nomme que 29 (liste Schengen recopiée telle quelle) : le 30e n'est pas écrit ici, aucun pays n'est ajouté de mémoire. Aucune page lue ne précise une tranche d'âge pour les frais. Chypre et l'Irlande ne sont pas dans l'espace Schengen (même page)."
   },
-  "pays": {}
+  "pays": {
+    "Mexique": {
+      "exigence": "Visa de touriste non exigé pour 180 jours ou moins ; formulaire migratoire multiple numérique (FMMN) à remplir en ligne à l'arrivée ; passeport valide pendant la durée du séjour (page du Canada mise à jour le 3 décembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/mexique",
+      "lu": "2026-12-10"
+    },
+    "Thaïlande": {
+      "exigence": "Visa de touriste non exigé pour 30 jours ou moins (exemption de 30 jours à l'arrivée) ; carte d'arrivée numérique à remplir en ligne dans les 3 jours précédant l'arrivée ; passeport valide au moins 6 mois à l'entrée (page du Canada mise à jour le 9 décembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/thailande",
+      "lu": "2026-12-10"
+    },
+    "Japon": {
+      "exigence": "Visa de touriste non exigé pour 90 jours ou moins ; passeport valide pendant la durée du séjour ; la page ne mentionne pas d'autre autorisation (page du Canada mise à jour le 26 octobre 2026)",
+      "src": "https://voyage.gc.ca/destinations/japon",
+      "lu": "2026-12-10"
+    },
+    "États-Unis": {
+      "exigence": "Séjour normalement permis jusqu'à 6 mois sans visa ; preuve de citoyenneté canadienne exigée, et par avion un passeport valide pour toute la durée du séjour ; la page ne mentionne pas d'autorisation électronique pour les Canadiens (page du Canada mise à jour le 27 novembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/etats-unis",
+      "lu": "2026-12-10"
+    },
+    "Royaume-Uni": {
+      "exigence": "Autorisation de voyage électronique (AVE) à demander AVANT de partir ; visa de touriste non exigé pour 6 mois ou moins ; passeport valide au moins la durée du séjour ; coût non écrit sur la page (page du Canada mise à jour le 26 mai 2026)",
+      "src": "https://voyage.gc.ca/destinations/royaume-uni",
+      "lu": "2026-12-10"
+    },
+    "République dominicaine": {
+      "exigence": "Visa de touriste non exigé pour 30 jours ou moins ; carte de touriste incluse dans le billet d'avion ; formulaire électronique (billet électronique) à remplir pour entrer et sortir ; passeport valide au moins 6 mois après l'arrivée (page du Canada mise à jour le 26 mai 2026)",
+      "src": "https://voyage.gc.ca/destinations/republique-dominicaine",
+      "lu": "2026-12-10"
+    },
+    "Cuba": {
+      "exigence": "Visa exigé pour les touristes canadiens (séjour maximal de 90 jours) ; formulaire douanier en ligne à remplir avant d'entrer ; passeport valide pendant la durée du séjour ; coût non écrit sur la page (page du Canada mise à jour le 5 octobre 2026)",
+      "src": "https://voyage.gc.ca/destinations/cuba",
+      "lu": "2026-12-10"
+    },
+    "Maroc": {
+      "exigence": "Visa de touriste non exigé pour 90 jours ou moins ; passeport valide au moins 6 mois après la date prévue de départ du Maroc (page du Canada mise à jour le 26 mai 2026)",
+      "src": "https://voyage.gc.ca/destinations/maroc",
+      "lu": "2026-12-10"
+    },
+    "Turquie": {
+      "exigence": "Visa de touriste non exigé pour 90 jours au plus par période de 180 jours ; passeport valide au moins 150 jours à compter de l'entrée, avec assez d'espace pour les tampons (sinon l'entrée peut être refusée) (page du Canada mise à jour le 29 septembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/turquie",
+      "lu": "2026-12-10"
+    },
+    "Émirats arabes unis": {
+      "exigence": "Visa de touriste exigé, délivré à l'arrivée et gratuit selon la page, pour 90 jours sur une période de 180 jours ; passeport valide au moins 6 mois après l'entrée (page du Canada mise à jour le 14 octobre 2026)",
+      "src": "https://voyage.gc.ca/destinations/emirats-arabes-unis",
+      "lu": "2026-12-10"
+    }
+  }
 }

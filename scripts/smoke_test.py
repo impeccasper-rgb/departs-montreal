@@ -359,6 +359,9 @@ try:
             "msgs = []\nfor cad, usd in ((28, 28), (28, 13), (2, 0)):\n    urllib.request.urlopen = lambda req, timeout=0, h=page(cad, usd): R(h)\n"
             "    try: gfdirect.search([('2099-01-01', 'YUL', 'CDG')]); msgs.append('')\n    except Exception as e: msgs.append(str(e))\n"
             "ok = ok and 'devise inattendue (CAD 28, autres 28)' in msgs[0] and 'devise' not in msgs[1] and 'devise inattendue (CAD 2, autres 0)' in msgs[2]\n"
+            "urllib.request.urlopen = lambda req, timeout=0: R('<html><title>Avant de continuer</title><script class=\"ds:0\">x</script></html>')\n"
+            "try: gfdirect.search([('2099-01-01', 'YUL', 'CDG')]); m3 = ''\nexcept Exception as e: m3 = str(e)\n"
+            "ok = ok and m3.startswith('bloc de données absent') and 'ds ds:0' in m3 and 'Avant de continuer' in m3 and f.compter_motif_erreur(st, m3) is None and st['erreurs_motif']['bloc de données abse'] == 2 and list(st['erreurs_forme'].values()) == [1] and 'ds:0' in list(st['erreurs_forme'])[0]\n"
             "sys.exit(0 if ok else 1)" % os.path.join(ROOT, 'scripts'))
     r = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True)
     if r.returncode != 0 and 'No module named' in r.stderr:

@@ -36,7 +36,11 @@ def search(legs, timeout=40, adults=1):
     if not m:
         if '/sorry/' in final or 'consent.google' in final or re.search(r'unusual traffic|trafic inhabituel', html, re.I):
             raise Refused('page de vérification')
-        raise ValueError('bloc de données absent')
+        # signature courte de la page (blocs « ds:N » présents, taille, titre) pour distinguer un refus discret d'un changement de mise en page ;
+        # le motif compté (20 premiers caractères) reste « bloc de données abse »
+        ids = ','.join(re.findall(r'class="(ds:\d+)"', html)[:3]) or 'aucun'
+        titre = re.sub(r'\s+', ' ', (re.search(r'<title[^>]*>(.*?)</title>', html, re.S | re.I) or [0, ''])[1]).strip()[:25]
+        raise ValueError(f'bloc de données absent (ds {ids}; {len(html) // 1000} ko; titre « {titre} »)')
     cad = html.count('CAD')
     autres = max(html.count('USD'), html.count('EUR'), html.count('GBP'), html.count('\u20ac'), html.count('\u00a3'))
     if cad < 3 or autres * 2 >= cad:                       # page qui n'est pas clairement en dollars canadiens : on ne lit rien

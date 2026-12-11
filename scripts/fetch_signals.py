@@ -713,6 +713,13 @@ def compter_motif_erreur(st, message):
     if k not in m and len(m) >= 12:
         k = 'autres'
     m[k] = m.get(k, 0) + 1
+    # forme de la page sans bloc de données (écrite par gfdirect : blocs ds:N, taille, titre) : au plus 8 formes par jour, aucun prix ni contenu
+    s = str(message)
+    if s.startswith('bloc de données absent') and len(s) > 25:
+        f = st.setdefault('erreurs_forme', {})
+        c = s[22:].strip(' ()')[:70]
+        if c in f or len(f) < 8:
+            f[c] = f.get(c, 0) + 1
 
 def direct():
     """Vérifie EN DIRECT sur la page publique de Google Flights (scripts/gfdirect.py), sans intermédiaire payant.
@@ -734,6 +741,7 @@ def direct():
         if st.get('day') and not st.get('refused_day') and u >= 0.3 * min(st['level'] * 12, 400) and v <= 0.35 * max(u, 1):
             st['level'] = min(st['level'] + 5, 80)          # monte seulement si la journée a vraiment servi et peu de pages vides
         st['day'], st['used_day'], st['vides'], st['refused_day'] = day, 0, 0, False
+        st['erreurs_forme_veille'], st['erreurs_forme'] = st.get('erreurs_forme', {}), {}
         st['erreurs_motif_veille'], st['erreurs_motif'] = st.get('erreurs_motif', {}), {}   # motifs d'erreur : remis à zéro chaque jour, la veille gardée pour comparer
     if st.get('pause_until') and st['pause_until'] <= NOW.isoformat():
         st['err_streak'], st['pause_until'] = 0, ''          # fin de pause : on repart à zéro

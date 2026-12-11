@@ -53,6 +53,10 @@ CAS = [  # (nom, données du fichier, offre)
     ('balise', dict(F, ue=dict(UE, statut='<script>x</script>')), D),
     ('fiche du pays prime', dict(F, pays={'Espagne': {'exigence': 'Rien à faire', 'src': 'https://exemple.test/es', 'lu': '2099-12-21'}}), D),
     ('clé héritée', F, dict(D, country='constructor')),
+    ('clé composée, deux fiches lues', dict(F, pays={'Panama': {'exigence': 'Rien à demander A', 'src': 'https://exemple.test/pa', 'lu': '2099-12-21'}, 'Colombie': {'exigence': 'Formulaire en ligne B', 'src': 'https://exemple.test/co', 'lu': '2099-12-21'}}), dict(D, country='Panama / Colombie')),
+    ('clé composée, une fiche sur deux', dict(F, pays={'Panama': {'exigence': 'Rien à demander A', 'src': 'https://exemple.test/pa', 'lu': '2099-12-21'}}), dict(D, country='Panama / Colombie')),
+    ('clé composée, une fiche sans source https', dict(F, pays={'Panama': {'exigence': 'Rien à demander A', 'src': 'https://exemple.test/pa', 'lu': '2099-12-21'}, 'Colombie': {'exigence': 'B', 'src': 'http://exemple.test/co', 'lu': '2099-12-21'}}), dict(D, country='Panama / Colombie')),
+    ('clé composée, balise dans le pays', dict(F, pays={'<i>x</i>': {'exigence': 'A', 'src': 'https://exemple.test/x', 'lu': '2099-12-21'}, 'Colombie': {'exigence': 'B', 'src': 'https://exemple.test/co', 'lu': '2099-12-21'}}), dict(D, country='<i>x</i> / Colombie')),
 ]
 FICHE = {'exigence': 'Visa non exigé', 'src': 'https://exemple.test/mx', 'lu': '2099-12-20', 'avant_depart': False}
 FIL = [  # (nom, fichier, offre) : filtre « sans visa ni autorisation à demander d'avance »
@@ -70,7 +74,7 @@ FIL = [  # (nom, fichier, offre) : filtre « sans visa ni autorisation à demand
 REEL = json.load(open(os.path.join(ROOT, 'data', 'entree.json'), encoding='utf-8'))  # fichier réel : fiches des pays lues sur voyage.gc.ca
 PAYS = ['Mexique', 'Thaïlande', 'Japon', 'États-Unis', 'Royaume-Uni', 'République dominicaine', 'Cuba', 'Maroc', 'Turquie', 'Émirats arabes unis']
 JS = (SRC + '\nconst CAS=' + json.dumps(CAS) + ';\nconst REEL=' + json.dumps(REEL) + ';\nconst PAYS=' + json.dumps(PAYS) + ';\nconst FIL=' + json.dumps(FIL) + ';\n'
-      "console.log(JSON.stringify({c:CAS.map(([n,f,d])=>{EN.d=f;return enHtml(d)}),r:PAYS.concat(['Madagascar','Canada']).map(p=>{EN.d=REEL;return enHtml({country:p,price_cad:1200})}),"
+      "console.log(JSON.stringify({c:CAS.map(([n,f,d])=>{EN.d=f;return enHtml(d)}),r:PAYS.concat(['Madagascar','Canada','Panama / Colombie','Panama / Madagascar']).map(p=>{EN.d=REEL;return enHtml({country:p,price_cad:1200})}),"
       "f:FIL.map(([n,f,c])=>{EN.d=f;return sansDemarche(c)}),g:PAYS.concat(['Madagascar','Canada','Canada / Mexique','Mexique / Royaume-Uni','Espagne','constructor','Martinique (France)',null]).map(p=>{EN.d=REEL;return sansDemarche(p===null?{price_cad:900}:{country:p})}),n:(()=>{EN.d=null;EN.l=true;return sansDemarche({country:'Mexique'})})()}));\n")
 with tempfile.TemporaryDirectory() as td:
     f = os.path.join(td, 't.js'); open(f, 'w', encoding='utf-8').write(JS)
@@ -79,7 +83,7 @@ if r.returncode != 0:
     print('ÉCHEC  node : ' + ' | '.join(l[:160] for l in r.stderr.splitlines() if l.strip() and not l.lstrip().startswith(('at ', 'console.log')))[:500]); sys.exit(1)
 OUT = json.loads(r.stdout)
 S = dict(zip([x[0] for x in CAS], OUT['c']))
-R = dict(zip(PAYS + ['Madagascar', 'Canada'], OUT['r']))
+R = dict(zip(PAYS + ['Madagascar', 'Canada', 'Panama / Colombie', 'Panama / Madagascar'], OUT['r']))
 GEN = lambda s: 'à vérifier avant de réserver' in s and 'ETIAS' not in s and 'voyage.gc.ca' in s
 check('pays listé : ETIAS, statut, frais, validité, source et date de lecture affichés',
       all(x in S['pays listé'] for x in ('🛂', 'ETIAS (espace Schengen)', 'pas encore en service', '20 EUR', 'valable 3 ans', 'https://exemple.test/etias', 'source officielle, lue le', "rien n'est ajouté")), S['pays listé'])
@@ -118,5 +122,15 @@ check('fichier réel : 11 fiches de plus (Honduras, Panama, Chine, Hong Kong, Al
 check('fichier réel : avant_depart des nouvelles fiches (Algérie et Viêt Nam : visa d\'avance ; Chine, Indonésie, Égypte : non tranché ; les autres : rien à demander d\'avance) et un « false » ne parle jamais de visa exigé ni d\'AVE',
       all(REEL['pays'][p].get('avant_depart', None) is v for p, v in NOUV.items())
       and not any(re.search(r'\bAVE\b|autorisation de voyage|visa (de touriste )?exigé|visa exigé', REEL['pays'][p]['exigence']) for p, v in NOUV.items() if v is False))
+CP = S['clé composée, deux fiches lues']
+check('clé composée « Panama / Colombie » avec une fiche lue par pays : une ligne par pays, nommée, avec sa propre source et sa date de lecture ; jamais « à vérifier »',
+      CP.count('🛂') == 2 and 'passeport canadien, Panama)' in CP and 'passeport canadien, Colombie)' in CP and 'Rien à demander A' in CP and 'Formulaire en ligne B' in CP
+      and 'https://exemple.test/pa' in CP and 'https://exemple.test/co' in CP and CP.count('source officielle, lue le') == 2 and 'à vérifier avant de réserver' not in CP, CP)
+check('clé composée : un pays sans fiche valide (absent ou source non https) = « à vérifier » seulement, jamais une seule ligne qui laisse croire que tout est lu',
+      GEN(S['clé composée, une fiche sur deux']) and GEN(S['clé composée, une fiche sans source https']), (S['clé composée, une fiche sur deux'], S['clé composée, une fiche sans source https']))
+check('clé composée : nom du pays échappé', '<i>' not in S['clé composée, balise dans le pays'] and '&lt;i&gt;x&lt;/i&gt;' in S['clé composée, balise dans le pays'], S['clé composée, balise dans le pays'])
+RC = R['Panama / Colombie']
+check('fichier réel : « Panama / Colombie » affiche les deux fiches voyage.gc.ca (une ligne par pays) ; « Panama / Madagascar » (un pays sans fiche) reste « à vérifier »',
+      RC.count('🛂') == 2 and 'https://voyage.gc.ca/destinations/panama' in RC and 'https://voyage.gc.ca/destinations/colombie' in RC and 'à vérifier avant de réserver' not in RC and GEN(R['Panama / Madagascar']), (RC[:200], R['Panama / Madagascar'][:200]))
 check('fiches pas encore chargées : rien ne passe', OUT['n'] is False)
 sys.exit(0 if ok else 1)

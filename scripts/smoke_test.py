@@ -53,7 +53,16 @@ try:
     bad = []
     if fx.get('taux_pct') is not None and not (isinstance(fx['taux_pct'], (int, float)) and 0 < fx['taux_pct'] < 20 and str(fx.get('src', '')).startswith('https://') and re.match(r'^\d{4}-\d{2}-\d{2}$', str(fx.get('lu')))):
         bad.append('taux_pct')
+    fr = fx.get('fourchette_pct')
+    if fr is not None and not (isinstance(fr, list) and len(fr) == 2 and all(isinstance(n, (int, float)) and 0 < n < 20 for n in fr) and fr[0] <= fr[1]
+                               and str(fx.get('fourchette_src', '')).startswith('https://') and re.match(r'^\d{4}-\d{2}-\d{2}$', str(fx.get('fourchette_lu')))):
+        bad.append('fourchette_pct')
     print('frais_change.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+    rr = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_fx.py')], capture_output=True, text=True, timeout=120)
+    lignes = rr.stdout.strip().splitlines()
+    print('ligne devise de facturation (fourchette lue) :', ('SAUTÉ (node absent)' if any(l.startswith('SAUTÉ') for l in lignes) else 'OK (%d contrôles)' % sum(l.startswith('OK') for l in lignes)) if rr.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(l for l in lignes if l.startswith('ÉCHEC'))[:500] + ' ' + rr.stderr.strip()[-300:])
+    ok &= rr.returncode == 0
 except Exception as e:
     print('frais_change.json : ÉCHEC', e); ok = False
 # Taxes d'entrée ou de sortie hors billet : un pays seulement une fois lu ; un montant seulement avec devise, source https et date de lecture. Ligne de la page : test_taxes.py.

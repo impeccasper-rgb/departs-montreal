@@ -1,5 +1,5 @@
 {
-  "maj": "2026-12-08",
+  "maj": "2026-12-10",
   "avertissement": "Frais de conversion de devise d'une carte de crédit canadienne sur un achat facturé en devise étrangère. Jamais écrit de mémoire : un taux n'apparaît ici que lu sur une page publique (https) avec la date de lecture ; null = non lu, la page affiche alors seulement « à vérifier à la dernière étape ». Le montant n'est jamais ajouté au prix affiché.",
   "taux_pct": null,
   "src": null,
@@ -9,5 +9,12 @@
     "https://www.moneysense.ca/save/banking/top-ways-that-credit-card-fees-sneak-into-your-trip/",
     "https://www.ctvnews.ca/toronto/consumer-alert/article/paying-for-a-flight-rental-car-or-hotel-online-dont-accidentally-pay-in-us-funds"
   ],
-  "note": "Lecture refusée le 8 déc. (permission d'accès web sans réponse) : aucun taux écrit."
+  "note": "Lu le 10 déc. 2026 sur canada.ca (Agence de la consommation en matière financière du Canada, page du 23 oct. 2026) : fourchette de majoration des taux de change des banques, 1 % à 4 %. Aucune page officielle lue ne donne le taux d'une carte de crédit : la page « Comment fonctionne votre carte de crédit » (15 oct. 2025) n'utilise 2,5 % que comme exemple illustratif, donc `taux_pct` reste null et aucun montant en dollars n'est calculé.",
+  "fourchette_pct": [
+    1,
+    4
+  ],
+  "fourchette_texte": "« la majoration des taux de change varie généralement d'environ 1 % à 4 % » par rapport au taux de change du marché intermédiaire ; ce sont les banques en général, pas une carte de crédit en particulier ; d'autres fournisseurs (technologie financière) « peuvent appliquer des taux de majoration plus faibles ou nuls »",
+  "fourchette_src": "https://www.canada.ca/fr/agence-consommation-matiere-financiere/programmes/recherche/frais-bancaires/majoration-conversion-monetaire.html",
+  "fourchette_lu": "2026-12-10"
 }

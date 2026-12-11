@@ -864,7 +864,9 @@ const FX={d:null,l:false};
 function loadFX(){if(FX.d||FX.l)return;FX.l=true;fetch('data/frais_change.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{FX.d=j&&typeof j==='object'?j:{}}).catch(()=>{FX.d={err:1}}).finally(()=>{FX.l=false;fxDw()})}
 function fxHtml(d){if(!d||!(+d.price_cad>0)||d.country==='Canada')return'';loadFX();const f=FX.d||{},t=f.taux_pct,ok=typeof t==='number'&&t>0&&t<20&&url(f.src)&&pd(f.lu),
   x=ok?`, et une carte sans frais de change évite jusqu'à ${esc($$(Math.round(+d.price_cad*t/100)))} (${esc(String(t).replace('.',','))} % de frais de conversion, <a href="${esc(url(f.src))}" target="_blank" rel="noopener">source lue le ${esc(fmtD.format(pd(f.lu)))} ↗</a>)`:'';
-  return`<p class="note">💳 <b>Devise de facturation :</b> à vérifier à la dernière étape (un vendeur peut facturer dans une autre devise que celle affichée)${x} · rien n'est ajouté au prix affiché</p>`}
+  const fr=f.fourchette_pct,fo=!ok&&Array.isArray(fr)&&fr.length===2&&fr.every(n=>typeof n==='number'&&n>0&&n<20)&&fr[0]<=fr[1]&&url(f.fourchette_src)&&pd(f.fourchette_lu),
+  y=fo?` ; les banques majorent généralement le taux de change d'environ ${esc(String(fr[0]).replace('.',','))} % à ${esc(String(fr[1]).replace('.',','))} % au-dessus du taux du marché (<a href="${esc(url(f.fourchette_src))}" target="_blank" rel="noopener">source lue le ${esc(fmtD.format(pd(f.fourchette_lu)))} ↗</a>), ce n'est pas forcément le taux de votre carte : voyez sa convention`:'';
+  return`<p class="note">💳 <b>Devise de facturation :</b> à vérifier à la dernière étape (un vendeur peut facturer dans une autre devise que celle affichée)${x}${y} · rien n'est ajouté au prix affiché</p>`}
 function fxDw(){const q=$('#dwfx');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.fx);if(d)q.innerHTML=fxHtml(d)}
 /* taxes d'entrée, de séjour ou de sortie payées hors billet : data/taxes_destination.json ; rien n'est affiché pour un pays non listé ; un montant n'est affiché que lu (montant > 0 + devise + source https + date de lecture), jamais ajouté au prix */
 const TX={d:null,l:false};

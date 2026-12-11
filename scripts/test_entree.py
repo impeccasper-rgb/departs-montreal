@@ -54,15 +54,29 @@ CAS = [  # (nom, données du fichier, offre)
     ('fiche du pays prime', dict(F, pays={'Espagne': {'exigence': 'Rien à faire', 'src': 'https://exemple.test/es', 'lu': '2099-12-21'}}), D),
     ('clé héritée', F, dict(D, country='constructor')),
 ]
+FICHE = {'exigence': 'Visa non exigé', 'src': 'https://exemple.test/mx', 'lu': '2099-12-20', 'avant_depart': False}
+FIL = [  # (nom, fichier, offre) : filtre « sans visa ni autorisation à demander d'avance »
+    ('fiche false', {'pays': {'Mexique': FICHE}}, {'country': 'Mexique'}),
+    ('fiche true', {'pays': {'Mexique': dict(FICHE, avant_depart=True)}}, {'country': 'Mexique'}),
+    ('champ absent', {'pays': {'Mexique': {k: v for k, v in FICHE.items() if k != 'avant_depart'}}}, {'country': 'Mexique'}),
+    ('false en texte', {'pays': {'Mexique': dict(FICHE, avant_depart='false')}}, {'country': 'Mexique'}),
+    ('sans source https', {'pays': {'Mexique': dict(FICHE, src='http://exemple.test/mx')}}, {'country': 'Mexique'}),
+    ('sans date', {'pays': {'Mexique': dict(FICHE, lu=None)}}, {'country': 'Mexique'}),
+    ('exigence vide', {'pays': {'Mexique': dict(FICHE, exigence='')}}, {'country': 'Mexique'}),
+    ('fichier absent', {'pays': {}, 'err': 1}, {'country': 'Mexique'}),
+    ('Canada sans fichier', {'pays': {}, 'err': 1}, {'country': 'Canada'}),
+    ('deux pays dont un true', {'pays': {'Mexique': FICHE, 'Cuba': dict(FICHE, avant_depart=True)}}, {'country': 'Mexique / Cuba'}),
+]
 REEL = json.load(open(os.path.join(ROOT, 'data', 'entree.json'), encoding='utf-8'))  # fichier réel : fiches des pays lues sur voyage.gc.ca
 PAYS = ['Mexique', 'Thaïlande', 'Japon', 'États-Unis', 'Royaume-Uni', 'République dominicaine', 'Cuba', 'Maroc', 'Turquie', 'Émirats arabes unis']
-JS = (SRC + '\nconst CAS=' + json.dumps(CAS) + ';\nconst REEL=' + json.dumps(REEL) + ';\nconst PAYS=' + json.dumps(PAYS) + ';\n'
-      "console.log(JSON.stringify({c:CAS.map(([n,f,d])=>{EN.d=f;return enHtml(d)}),r:PAYS.concat(['Indonésie','Canada']).map(p=>{EN.d=REEL;return enHtml({country:p,price_cad:1200})})}));\n")
+JS = (SRC + '\nconst CAS=' + json.dumps(CAS) + ';\nconst REEL=' + json.dumps(REEL) + ';\nconst PAYS=' + json.dumps(PAYS) + ';\nconst FIL=' + json.dumps(FIL) + ';\n'
+      "console.log(JSON.stringify({c:CAS.map(([n,f,d])=>{EN.d=f;return enHtml(d)}),r:PAYS.concat(['Indonésie','Canada']).map(p=>{EN.d=REEL;return enHtml({country:p,price_cad:1200})}),"
+      "f:FIL.map(([n,f,c])=>{EN.d=f;return sansDemarche(c)}),g:PAYS.concat(['Indonésie','Canada','Canada / Mexique','Mexique / Royaume-Uni','Espagne','constructor','Martinique (France)',null]).map(p=>{EN.d=REEL;return sansDemarche(p===null?{price_cad:900}:{country:p})}),n:(()=>{EN.d=null;EN.l=true;return sansDemarche({country:'Mexique'})})()}));\n")
 with tempfile.TemporaryDirectory() as td:
     f = os.path.join(td, 't.js'); open(f, 'w', encoding='utf-8').write(JS)
     r = subprocess.run(['node', f], capture_output=True, text=True, timeout=60, cwd=td)
 if r.returncode != 0:
-    print('ÉCHEC  node : ' + r.stderr.strip()[:500]); sys.exit(1)
+    print('ÉCHEC  node : ' + ' | '.join(l[:160] for l in r.stderr.splitlines() if l.strip() and not l.lstrip().startswith(('at ', 'console.log')))[:500]); sys.exit(1)
 OUT = json.loads(r.stdout)
 S = dict(zip([x[0] for x in CAS], OUT['c']))
 R = dict(zip(PAYS + ['Indonésie', 'Canada'], OUT['r']))
@@ -84,4 +98,17 @@ check('fichier réel : les 10 pays lus affichent leur exigence, la source voyage
 check('fichier réel : chaque fiche est sur voyage.gc.ca, datée, sans balise et sans prix', all(re.match(r'^https://voyage\.gc\.ca/destinations/[a-z-]+$', v['src']) and re.match(r'^\d{4}-\d{2}-\d{2}$', v['lu']) and '<' not in v['exigence'] and '$' not in v['exigence'] for v in REEL['pays'].values()))
 check('fichier réel : un pays sans fiche ni ETIAS (Indonésie) reste « à vérifier », le Canada rien', GEN(R['Indonésie']) and R['Canada'] == '')
 check('fichier réel : le prix du billet n\'est jamais affiché', not any('1 200' in v or '1200' in v for v in R.values()))
+FIL_ATT = [True, False, False, False, False, False, False, False, True, False]
+check('filtre « sans démarche » : fiche false passe ; true, champ absent, texte, source non https, sans date, exigence vide, fichier absent, pays à fiche true : non ; Canada : oui',
+      OUT['f'] == FIL_ATT, dict(zip([x[0] for x in FIL], OUT['f'])))
+SANS = [p for p in PAYS if REEL['pays'][p].get('avant_depart') is False]
+check('fichier réel : le filtre laisse passer les 7 pays lus sans visa ni autorisation d\'avance, le Canada et « Canada / Mexique » ; jamais Royaume-Uni, Cuba, Émirats, Indonésie, pays de l\'ETIAS, outre-mer, clé héritée, offre sans pays',
+      dict(zip(PAYS + ['Indonésie', 'Canada', 'Canada / Mexique', 'Mexique / Royaume-Uni', 'Espagne', 'constructor', 'Martinique (France)', 'sans pays'], OUT['g']))
+      == dict(zip(PAYS + ['Indonésie', 'Canada', 'Canada / Mexique', 'Mexique / Royaume-Uni', 'Espagne', 'constructor', 'Martinique (France)', 'sans pays'], [p in SANS for p in PAYS] + [False, True, True, False, False, False, False, False])),
+      OUT['g'])
+check('fichier réel : exactement Mexique, Thaïlande, Japon, États-Unis, République dominicaine, Maroc, Turquie sont « sans démarche » ; Royaume-Uni et Cuba « d\'avance » ; Émirats non tranchés',
+      SANS == ['Mexique', 'Thaïlande', 'Japon', 'États-Unis', 'République dominicaine', 'Maroc', 'Turquie']
+      and REEL['pays']['Royaume-Uni'].get('avant_depart') is True and REEL['pays']['Cuba'].get('avant_depart') is True and 'avant_depart' not in REEL['pays']['Émirats arabes unis'])
+check('fichier réel : un pays à avant_depart false ne parle ni d\'AVE ni de visa exigé', not any(re.search(r'\bAVE\b|autorisation de voyage|visa (de touriste )?exigé|visa exigé', REEL['pays'][p]['exigence']) for p in SANS), [p for p in SANS if re.search(r'\bAVE\b|visa exigé', REEL['pays'][p]['exigence'])])
+check('fiches pas encore chargées : rien ne passe', OUT['n'] is False)
 sys.exit(0 if ok else 1)

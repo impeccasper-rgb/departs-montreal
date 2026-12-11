@@ -53,52 +53,62 @@
     "Mexique": {
       "exigence": "Visa de touriste non exigé pour 180 jours ou moins ; formulaire migratoire multiple numérique (FMMN) à remplir en ligne à l'arrivée ; passeport valide pendant la durée du séjour (page du Canada mise à jour le 3 décembre 2026)",
       "src": "https://voyage.gc.ca/destinations/mexique",
-      "lu": "2026-12-10"
+      "lu": "2026-12-10",
+      "avant_depart": false
     },
     "Thaïlande": {
       "exigence": "Visa de touriste non exigé pour 30 jours ou moins (exemption de 30 jours à l'arrivée) ; carte d'arrivée numérique à remplir en ligne dans les 3 jours précédant l'arrivée ; passeport valide au moins 6 mois à l'entrée (page du Canada mise à jour le 9 décembre 2026)",
       "src": "https://voyage.gc.ca/destinations/thailande",
-      "lu": "2026-12-10"
+      "lu": "2026-12-10",
+      "avant_depart": false
     },
     "Japon": {
       "exigence": "Visa de touriste non exigé pour 90 jours ou moins ; passeport valide pendant la durée du séjour ; la page ne mentionne pas d'autre autorisation (page du Canada mise à jour le 26 octobre 2026)",
       "src": "https://voyage.gc.ca/destinations/japon",
-      "lu": "2026-12-10"
+      "lu": "2026-12-10",
+      "avant_depart": false
     },
     "États-Unis": {
       "exigence": "Séjour normalement permis jusqu'à 6 mois sans visa ; preuve de citoyenneté canadienne exigée, et par avion un passeport valide pour toute la durée du séjour ; la page ne mentionne pas d'autorisation électronique pour les Canadiens (page du Canada mise à jour le 27 novembre 2026)",
       "src": "https://voyage.gc.ca/destinations/etats-unis",
-      "lu": "2026-12-10"
+      "lu": "2026-12-10",
+      "avant_depart": false
     },
     "Royaume-Uni": {
       "exigence": "Autorisation de voyage électronique (AVE) à demander AVANT de partir ; visa de touriste non exigé pour 6 mois ou moins ; passeport valide au moins la durée du séjour ; coût non écrit sur la page (page du Canada mise à jour le 26 mai 2026)",
       "src": "https://voyage.gc.ca/destinations/royaume-uni",
-      "lu": "2026-12-10"
+      "lu": "2026-12-10",
+      "avant_depart": true
     },
     "République dominicaine": {
       "exigence": "Visa de touriste non exigé pour 30 jours ou moins ; carte de touriste incluse dans le billet d'avion ; formulaire électronique (billet électronique) à remplir pour entrer et sortir ; passeport valide au moins 6 mois après l'arrivée (page du Canada mise à jour le 26 mai 2026)",
       "src": "https://voyage.gc.ca/destinations/republique-dominicaine",
-      "lu": "2026-12-10"
+      "lu": "2026-12-10",
+      "avant_depart": false
     },
     "Cuba": {
       "exigence": "Visa exigé pour les touristes canadiens (séjour maximal de 90 jours) ; formulaire douanier en ligne à remplir avant d'entrer ; passeport valide pendant la durée du séjour ; coût non écrit sur la page (page du Canada mise à jour le 5 octobre 2026)",
       "src": "https://voyage.gc.ca/destinations/cuba",
-      "lu": "2026-12-10"
+      "lu": "2026-12-10",
+      "avant_depart": true
     },
     "Maroc": {
       "exigence": "Visa de touriste non exigé pour 90 jours ou moins ; passeport valide au moins 6 mois après la date prévue de départ du Maroc (page du Canada mise à jour le 26 mai 2026)",
       "src": "https://voyage.gc.ca/destinations/maroc",
-      "lu": "2026-12-10"
+      "lu": "2026-12-10",
+      "avant_depart": false
     },
     "Turquie": {
       "exigence": "Visa de touriste non exigé pour 90 jours au plus par période de 180 jours ; passeport valide au moins 150 jours à compter de l'entrée, avec assez d'espace pour les tampons (sinon l'entrée peut être refusée) (page du Canada mise à jour le 29 septembre 2026)",
       "src": "https://voyage.gc.ca/destinations/turquie",
-      "lu": "2026-12-10"
+      "lu": "2026-12-10",
+      "avant_depart": false
     },
     "Émirats arabes unis": {
       "exigence": "Visa de touriste exigé, délivré à l'arrivée et gratuit selon la page, pour 90 jours sur une période de 180 jours ; passeport valide au moins 6 mois après l'entrée (page du Canada mise à jour le 14 octobre 2026)",
       "src": "https://voyage.gc.ca/destinations/emirats-arabes-unis",
       "lu": "2026-12-10"
     }
-  }
+  },
+  "avant_depart_note": "avant_depart (dérivé du texte lu, jamais de mémoire) : false = la page du Canada ne demande ni visa ni autorisation de voyage à obtenir AVANT le départ (un formulaire en ligne ou une carte d'arrivée ne compte pas) ; true = visa ou autorisation exigé d'avance (Royaume-Uni : AVE ; Cuba : visa) ; absent = non tranché (Émirats arabes unis : visa délivré à l'arrivée, laissé de côté). Sert au filtre « Sans visa ni autorisation à demander d'avance » : seules les fiches à false passent, plus le Canada."
 }

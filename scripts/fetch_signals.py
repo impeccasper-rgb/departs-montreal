@@ -762,6 +762,8 @@ def direct():
     queue = [d for d in build_queue(ins, budget + len(skip), eu=True, sd=sd, lg=True) if d['id'] not in skip][:budget]
     done = nrt = neu = nso = ngr = nlg = serie = 0              # serie : pages vides d'affilée dans ce passage
 
+    st['vides_suite'] = 0                                      # « 6 pages vides de suite » se compte DANS ce passage (done == 0) : sans cette remise à zéro, 4 pages vides d'une heure creuse (07 h UTC) + 2 à 09 h déclenchaient une pause de 12 h qui privait le site des meilleures heures (11 h à 19 h UTC)
+
     def ask(legs):
         st['used_day'] += 1                                # chaque requête HTTP compte, nouvel essai compris
         return gfdirect.search(legs)

@@ -682,5 +682,15 @@ try:
     print('données personnelles :', 'OK' if not hits else 'ÉCHEC dans ' + ', '.join(sorted(set(hits)))); ok &= not hits
 except Exception as ex:
     print('données personnelles : ÉCHEC', ex); ok = False
+try:
+    # garde « 6 pages vides de suite » : le compteur repart de zéro à chaque passage (sinon des pages vides d'heures creuses s'additionnent d'un passage à l'autre)
+    _src = open(os.path.join(ROOT, 'scripts', 'fetch_signals.py'), encoding='utf-8').read()
+    _a = _src.index("def direct(")
+    _b = _src.index("for i, d in enumerate(queue):", _a)
+    _r = _src.find("st['vides_suite'] = 0", _a)
+    _ok = 0 <= _r < _b and "st['vides_suite'] >= 6 and done == 0" in _src[_a:]
+    print('pages vides en série : compteur remis à zéro à chaque passage :', 'OK' if _ok else 'ÉCHEC'); ok &= _ok
+except Exception as ex:
+    print('pages vides en série : ÉCHEC', ex); ok = False
 print('RÉSULTAT :', 'TOUT VA BIEN' if ok else 'NE PAS PUBLIER')
 sys.exit(0 if ok else 1)

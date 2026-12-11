@@ -132,7 +132,70 @@
       "src": "https://voyage.gc.ca/destinations/jamaique",
       "lu": "2026-12-11",
       "avant_depart": false
+    },
+    "Honduras": {
+      "exigence": "Visa de touriste non exigé pour 90 jours ou moins (durée non garantie, laissée à la discrétion des agents) ; déclaration douanière du Honduras à remplir en ligne avant d'entrer ; passeport valide au moins 6 mois après l'entrée ; page du Canada mise à jour le 13 octobre 2026",
+      "src": "https://voyage.gc.ca/destinations/honduras",
+      "lu": "2026-12-11",
+      "avant_depart": false
+    },
+    "Panama": {
+      "exigence": "Visa de touriste non exigé pour 180 jours ou moins ; avoir sur soi l'équivalent de 500 dollars américains ou une carte de crédit ; passeport valide au moins 3 mois après le départ prévu ; aucun frais d'entrée écrit (page du Canada mise à jour le 2 décembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/panama",
+      "lu": "2026-12-11",
+      "avant_depart": false
+    },
+    "Chine": {
+      "exigence": "Visa de touriste non exigé pour 30 jours ou moins, mais l'exemption ne couvre les détenteurs de passeport canadien que jusqu'au 31 décembre 2026 : à revérifier selon vos dates ; passeport valide au moins 6 mois après l'entrée (page du Canada mise à jour le 7 décembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/chine",
+      "lu": "2026-12-11"
+    },
+    "Chine (RAS de Hong Kong)": {
+      "exigence": "Visa de touriste non exigé pour 90 jours ou moins ; passeport valide au moins 1 mois après la date prévue de départ de Hong Kong ; aucun coût écrit sur la page (page du Canada mise à jour le 14 octobre 2026)",
+      "src": "https://voyage.gc.ca/destinations/hong-kong",
+      "lu": "2026-12-11",
+      "avant_depart": false
+    },
+    "Algérie": {
+      "exigence": "Visa de touriste exigé, à obtenir auprès de l'ambassade ou du consulat le plus proche avant de se rendre en Algérie ; passeport valide au moins 6 mois après la date prévue de départ ; aucun coût écrit (page du Canada mise à jour le 1er décembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/algerie",
+      "lu": "2026-12-11",
+      "avant_depart": true
+    },
+    "Aruba": {
+      "exigence": "Visa de touriste non exigé pour 90 jours ou moins sur 180 jours ; carte d'embarquement/débarquement (carte ED) à remplir en ligne dans les 7 jours avant le voyage ; passeport valide pendant le séjour ; aucun coût écrit (page du Canada mise à jour le 14 octobre 2026)",
+      "src": "https://voyage.gc.ca/destinations/aruba",
+      "lu": "2026-12-11",
+      "avant_depart": false
+    },
+    "Îles Turques-et-Caïques": {
+      "exigence": "Visa de touriste non exigé ; séjour de 90 jours maximum ; un billet de retour ou de continuation peut être demandé ; passeport valide pendant la durée du séjour ; aucun coût d'entrée écrit (page du Canada mise à jour le 13 novembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/iles-turks-et-caicos",
+      "lu": "2026-12-11",
+      "avant_depart": false
+    },
+    "Indonésie": {
+      "exigence": "Visa de touriste exigé, à obtenir à l'avance ou à l'arrivée à certains points d'entrée ; formulaire « All Indonesia » à remplir avant l'enregistrement du vol ; passeport valide au moins 6 mois après l'entrée ; taxe de Bali sans montant écrit (page du Canada mise à jour le 4 décembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/indonesie",
+      "lu": "2026-12-11"
+    },
+    "Bahamas": {
+      "exigence": "Visa de touriste non exigé pour 8 mois ou moins ; carte d'immigration à remplir et signer à l'entrée ; passeport valide au moins 6 mois après le départ prévu ; aucun coût d'entrée écrit (page du Canada mise à jour le 13 novembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/bahamas",
+      "lu": "2026-12-11",
+      "avant_depart": false
+    },
+    "Égypte": {
+      "exigence": "Visa exigé : visa électronique avant de voyager, ou visa de 30 jours à l'arrivée payé en espèces (dollars américains) ; frais d'entrée « entre 60 et 100 dollars américains par personne » ; passeport valide au moins 6 mois après le départ (page du Canada mise à jour le 1er décembre 2026)",
+      "src": "https://voyage.gc.ca/destinations/egypte",
+      "lu": "2026-12-11"
+    },
+    "Viêt Nam": {
+      "exigence": "Visa exigé : visa électronique en ligne (jusqu'à 90 jours) ou visa de l'ambassade avant le départ ; aucun visa à l'arrivée mentionné ; passeport valide au moins 6 mois après le départ ; aucun coût écrit (page du Canada mise à jour le 19 octobre 2026)",
+      "src": "https://voyage.gc.ca/destinations/vietnam",
+      "lu": "2026-12-11",
+      "avant_depart": true
     }
   },
-  "avant_depart_note": "avant_depart (dérivé du texte lu, jamais de mémoire) : false = la page du Canada ne demande ni visa ni autorisation de voyage à obtenir AVANT le départ (un formulaire en ligne ou une carte d'arrivée ne compte pas) ; true = visa ou autorisation exigé d'avance (Royaume-Uni : AVE ; Cuba : visa) ; Colombie et Jamaïque : un formulaire en ligne ne compte pas ; absent = non tranché (Émirats arabes unis : visa délivré à l'arrivée, laissé de côté). Sert au filtre « Sans visa ni autorisation à demander d'avance » : seules les fiches à false passent, plus le Canada."
+  "avant_depart_note": "avant_depart (dérivé du texte lu, jamais de mémoire) : false = la page du Canada ne demande ni visa ni autorisation de voyage à obtenir AVANT le départ (un formulaire en ligne ou une carte d'arrivée ne compte pas) ; true = visa ou autorisation exigé d'avance (Royaume-Uni : AVE ; Cuba, Algérie, Viêt Nam : visa) ; Colombie, Jamaïque, Honduras et Aruba : un formulaire ou une carte en ligne ne compte pas ; absent = non tranché (Émirats arabes unis : visa délivré à l'arrivée ; Égypte et Indonésie : visa possible à l'arrivée ; Chine : exemption de visa écrite seulement jusqu'au 31 décembre 2026). Sert au filtre « Sans visa ni autorisation à demander d'avance » : seules les fiches à false passent, plus le Canada."
 }

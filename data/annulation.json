@@ -1,14 +1,44 @@
 {
-  "maj": "2026-12-08",
+  "maj": "2026-12-10",
   "avertissement": "Annulation gratuite après l'achat (fenêtre de 24 h), par transporteur. Jamais écrite de mémoire : une règle n'apparaît ici qu'avec `statut: \"lu\"`, la phrase exacte de la page officielle de la compagnie (`regle`), son adresse https (`src`) et la date de lecture (`lu`). Tant que le statut est « à lire », la page affiche seulement « à vérifier chez la compagnie ». Rien n'est ajouté au prix ni à la note.",
   "piste": "https://milesopedia.com/guides/strategies/annulation-24-heures-billets-avion/ (résumé non vérifié : à confirmer sur les pages officielles ci-dessous avant toute ligne)",
   "transporteurs": {
-    "Air Canada": {"statut": "à lire", "regle": null, "src": null, "lu": null},
-    "WestJet": {"statut": "à lire", "regle": null, "src": null, "lu": null},
-    "Porter": {"statut": "à lire", "regle": null, "src": null, "lu": null},
-    "Flair": {"statut": "à lire", "regle": null, "src": null, "lu": null},
-    "Transat": {"statut": "à lire", "regle": null, "src": null, "lu": null},
-    "Sunwing": {"statut": "à lire", "regle": null, "src": null, "lu": null}
+    "Air Canada": {
+      "statut": "lu",
+      "regle": "« Si vous annulez votre vol dans les 24 heures suivant l’achat, … vous recevrez un remboursement selon votre mode de paiement initial. » (la page ne précise ni délai minimal avant le départ ni condition de destination ; après 24 heures, l'admissibilité à un remboursement dépend du type de tarif)",
+      "src": "https://www.aircanada.com/ca/fr/aco/home/fly/customer-support/cancellation-refund.html",
+      "lu": "2026-12-10"
+    },
+    "WestJet": {
+      "statut": "lu",
+      "regle": "« You can cancel your flight within 24 hours of booking for no fee, as long as your flight isn't leaving within the next 24 hours. » (page en anglais ; ce n'est pas toujours un remboursement en argent : la page précise selon le tarif, par exemple UltraBasic : « No refund or future travel credit. » ; forfaits WestJet Vacations et Sunwing Vacations exclus, voir la page)",
+      "src": "https://www.westjet.com/en-us/manage/change-cancel",
+      "lu": "2026-12-10"
+    },
+    "Porter": {
+      "statut": "lu",
+      "regle": "« Yes, you can request a refund for a booking that you cancelled within 24 hours of purchase, with no penalty. » (page en anglais ; annulée en ligne, la réservation donne d'abord un crédit : « You will need to contact our Call Centre to request a refund. » ; exclus : réservations faites moins de 24 h avant le départ, achats avec points ou Porter Pass, crédit ou certificat-cadeau Porter)",
+      "src": "https://www.flyporter.com/en-us/customer-service/faq/manage-bookings",
+      "lu": "2026-12-10"
+    },
+    "Flair": {
+      "statut": "à lire",
+      "regle": null,
+      "src": null,
+      "lu": null
+    },
+    "Transat": {
+      "statut": "à lire",
+      "regle": null,
+      "src": null,
+      "lu": null
+    },
+    "Sunwing": {
+      "statut": "à lire",
+      "regle": null,
+      "src": null,
+      "lu": null
+    }
   },
-  "note": "Lecture des pages officielles refusée le 8 déc. (permission d'accès web sans réponse) : aucune règle écrite."
+  "note": "Lu le 10 déc. 2026 (pages officielles, phrases exactes) : Air Canada, WestJet, Porter. Non lus : Flair (https://www.flyflair.com/flight-changes : erreur de lecture), Transat (https://www.airtransat.com/en-US/forms/b2c-cancellation-request-24h : erreur de lecture) et Sunwing (la page https://www.sunwing.ca/en/request-a-refund ne parle pas d'une annulation sous 24 h ; Sunwing vend surtout des forfaits, voir ceux de WestJet Vacations / Sunwing Vacations, exclus de la règle de WestJet). Porter : seule la première partie de la FAQ a été lue mot pour mot. Aucune de ces pages n'affiche de date de mise à jour : `lu` est la date de lecture."
 }

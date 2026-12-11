@@ -692,5 +692,23 @@ try:
     print('pages vides en série : compteur remis à zéro à chaque passage :', 'OK' if _ok else 'ÉCHEC'); ok &= _ok
 except Exception as ex:
     print('pages vides en série : ÉCHEC', ex); ok = False
+# Étiquette « Nouveau » (index.html, lifeTag) : `life` est figé à « nouveau » dans public.json (110 offres du 3 déc.) ; elle ne s'affiche que si la première observation a moins de 72 h.
+try:
+    if not shutil.which('node'):
+        print('étiquette Nouveau : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _pt = re.search(r'^const pt=.*$', _h, re.M).group(0)
+        _np = re.search(r'^const nouveauPerime=.*$', _h, re.M).group(0)
+        _js = (_pt + '\nconst now=new Date("2026-12-11T12:00:00Z");\n' + _np + '\n'
+               'console.log(JSON.stringify([nouveauPerime({first_seen:"2026-12-03T12:00:00Z"}),nouveauPerime({first_seen:"2026-12-10T12:00:00Z"}),'
+               'nouveauPerime({verified_at:"2026-12-03T12:00:00Z"}),nouveauPerime({}),nouveauPerime({first_seen:"2026-12-08T11:00:00Z"})]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _ok = (_r.returncode == 0 and _r.stdout.strip() == '[true,false,true,false,true]'
+               and "if(l==='nouveau'&&!nouveauPerime(d))return" in _h)
+        print('étiquette Nouveau (première observation < 72 h) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-200:]); ok &= _ok
+except Exception as ex:
+    print('étiquette Nouveau : ÉCHEC', ex); ok = False
+
 print('RÉSULTAT :', 'TOUT VA BIEN' if ok else 'NE PAS PUBLIER')
 sys.exit(0 if ok else 1)

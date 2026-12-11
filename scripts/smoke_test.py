@@ -34,7 +34,17 @@ try:
             bad.append(k)
         if e.get('cout') is not None and not (isinstance(e['cout'], (int, float)) and e['cout'] >= 0 and e.get('devise')):
             bad.append(k + '.cout')
+    if ue.get('pays') is not None and not (isinstance(ue['pays'], list) and ue['pays'] and all(isinstance(x, str) and x for x in ue['pays'])
+                                           and str(ue.get('src', '')).startswith('https://') and re.match(r'^\d{4}-\d{2}-\d{2}$', str(ue.get('lu')))):
+        bad.append('ue.pays')
+    if ue.get('montant') is not None and not (isinstance(ue['montant'], (int, float)) and ue['montant'] > 0 and re.match(r'^[A-Z]{3}$', str(ue.get('devise')))):
+        bad.append('ue.devise')
     print('entree.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+    rr = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_entree.py')], capture_output=True, text=True, timeout=120)
+    lignes = rr.stdout.strip().splitlines()
+    print('ligne autorisation d\'entrée (ETIAS) :', ('SAUTÉ (node absent)' if any(l.startswith('SAUTÉ') for l in lignes) else 'OK (%d contrôles)' % sum(l.startswith('OK') for l in lignes)) if rr.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(l for l in lignes if l.startswith('ÉCHEC'))[:500] + ' ' + rr.stderr.strip()[-300:])
+    ok &= rr.returncode == 0
 except Exception as e:
     print('entree.json : ÉCHEC', e); ok = False
 # Frais de change : un taux seulement avec source publique (https) et date de lecture ; sinon null (la page dit seulement « à vérifier »).

@@ -40,6 +40,10 @@ def search(legs, timeout=40, adults=1):
         # le motif compté (20 premiers caractères) reste « bloc de données abse »
         ids = ','.join(re.findall(r'class="(ds:\d+)"', html)[:3]) or 'aucun'
         titre = re.sub(r'\s+', ' ', (re.search(r'<title[^>]*>(.*?)</title>', html, re.S | re.I) or [0, ''])[1]).strip()[:25]
+        # page intermédiaire de vérification (titre « Verifying... », constatée le 11 déc. : 4 fois, sans bloc ds:N) = un refus, pas une erreur de mise en page :
+        # l'appelant fait la pause de 12 h et baisse le palier ; aucun contournement
+        if re.search(r'verifying|verification|v[ée]rification|just a moment|un instant|checking your browser|are you a (human|robot)', titre, re.I):
+            raise Refused(f'page de vérification (titre « {titre} »)')
         raise ValueError(f'bloc de données absent (ds {ids}; {len(html) // 1000} ko; titre « {titre} »)')
     cad = html.count('CAD')
     autres = max(html.count('USD'), html.count('EUR'), html.count('GBP'), html.count('\u20ac'), html.count('\u00a3'))

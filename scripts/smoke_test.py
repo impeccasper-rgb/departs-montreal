@@ -370,6 +370,18 @@ try:
         print('erreurs de lecture Google par motif + garde de devise :', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr.strip()[-300:]); ok &= r.returncode == 0
 except Exception as ex:
     print('erreurs de lecture Google par motif : ÉCHEC', ex); ok = False
+# Lecture directe Google : une page intermédiaire « Verifying... » (sans bloc ds:N) est un REFUS (pause de 12 h), pas une erreur de mise en page ; une vraie page de résultats et « Avant de continuer » restent inchangées.
+try:
+    code = ("import sys; sys.path.insert(0, %r)\nimport gfdirect, urllib.request\n"
+            "class R:\n    def __init__(s, h): s.h = h\n    def __enter__(s): return s\n    def __exit__(s, *a): return False\n    def read(s): return s.h.encode()\n    def geturl(s): return 'https://exemple.test/'\n"
+            "res = []\nfor t in ('Verifying...', 'Vérification en cours', 'Just a moment...', 'Avant de continuer'):\n"
+            "    urllib.request.urlopen = lambda req, timeout=0, h='<html><title>' + t + '</title></html>': R(h)\n"
+            "    try: gfdirect.search([('2099-01-01', 'YUL', 'CDG')]); res.append('rien')\n    except gfdirect.Refused: res.append('refus')\n    except ValueError: res.append('erreur')\n"
+            "sys.exit(0 if res == ['refus', 'refus', 'refus', 'erreur'] else 1)" % os.path.join(ROOT, 'scripts'))
+    r = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True)
+    print('page « Verifying... » de Google = refus :', 'OK' if r.returncode == 0 else 'ÉCHEC ' + r.stderr.strip()[-300:]); ok &= r.returncode == 0
+except Exception as ex:
+    print('page « Verifying... » de Google = refus : ÉCHEC', ex); ok = False
 # Flux muet : un flux en échec depuis 7 passages ou plus est signalé « flux muet depuis N jours » dans le verdict du relevé (flux fictif, hors ligne).
 try:
     d_fl = tempfile.mkdtemp()

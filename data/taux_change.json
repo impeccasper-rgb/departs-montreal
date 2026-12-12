@@ -1,0 +1,14 @@
+{
+  "maj": "2026-12-11",
+  "note": "Taux de change indicatifs de la Banque du Canada, utilisés seulement pour convertir approximativement un coût lu en devise étrangère (ex. l'AVE du Royaume-Uni, 20 GBP). Jamais ajoutés au prix affiché. La conversion n'est affichée que si la date du taux a au plus peremption_jours jours ; sinon la page montre le coût dans sa devise, sans conversion. Cette copie est le repli : scripts/fetch_taux.py relit le taux à chaque assemblage du site.",
+  "peremption_jours": 7,
+  "taux": {
+    "GBP": {
+      "cad": 1.857,
+      "date": "2026-12-11",
+      "lu": "2026-12-11",
+      "src": "https://www.bankofcanada.ca/valet/fx_rss/FXGBPCAD",
+      "nature": "« 1 GBP = 1.8570 CAD (Daily average exchange rate of the UK pound sterling in Canadian dollars.) » ; taux indicatifs seulement (« indicative rates only »), publiés chaque jour ouvrable"
+    }
+  }
+}

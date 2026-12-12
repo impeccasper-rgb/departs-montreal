@@ -65,6 +65,15 @@ try:
     ok &= rr.returncode == 0
 except Exception as e:
     print('frais_change.json : ÉCHEC', e); ok = False
+# Taux de change de la Banque du Canada (data/taux_change.json) : conversion indicative d'un coût lu, seulement frais ; test_taux.py (page + scripts/fetch_taux.py).
+try:
+    rr = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_taux.py')], capture_output=True, text=True, timeout=120)
+    lignes = rr.stdout.strip().splitlines()
+    print('conversion indicative du coût lu (taux Banque du Canada) :', ('OK (%d contrôles%s)' % (sum(l.startswith('OK') for l in lignes), ', partie page SAUTÉE : node absent' if any(l.startswith('SAUTÉ') for l in lignes) else '')) if rr.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(l for l in lignes if l.startswith('ÉCHEC'))[:500] + ' ' + rr.stderr.strip()[-300:])
+    ok &= rr.returncode == 0
+except Exception as e:
+    print('taux_change.json : ÉCHEC', e); ok = False
 # Taxes d'entrée ou de sortie hors billet : un pays seulement une fois lu ; un montant seulement avec devise, source https et date de lecture. Ligne de la page : test_taxes.py.
 try:
     tx = json.load(open(os.path.join(ROOT, 'data', 'taxes_destination.json'), encoding='utf-8'))

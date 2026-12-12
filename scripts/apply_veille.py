@@ -35,7 +35,7 @@ def expires_at_depuis_texte(text, today=None):
     if re.search(r"à saisir aujourd.hui", text, re.I):
         jour = today
     else:
-        m = re.match(r"\s*Expire dans\s+\d+\s+jours?\s*\(\s*≈?\s*(\d{1,2})\s+([A-Za-zéûôàèç]+)\.?\s*\)", text, re.I)
+        m = re.match(r"\s*Expire dans\s+\d+\s+jours?\s*\(\s*≈?\s*(\d{1,2})(?:er)?\s+([A-Za-zéûôàèç]+)\.?\s*\)", text, re.I)
         mois = MOIS.get(m.group(2).lower()) if m else None
         if not mois:
             return None

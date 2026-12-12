@@ -780,6 +780,7 @@ try:
            and _av.expires_at_depuis_texte("Offre à saisir aujourd'hui", _d) == '2026-12-12T23:59-05:00'
            and _av.expires_at_depuis_texte('Expire dans 1 jour (≈ 3 janv.)', _d) == '2027-01-03T23:59-05:00'
            and _av.expires_at_depuis_texte('Expire dans 7 jours (≈ 10 déc.)', datetime.date(2027, 1, 5)) == '2026-12-10T23:59-05:00'
+           and _av.expires_at_depuis_texte('Expire dans 1 jour (≈ 1er janv.)', _d) == '2027-01-01T23:59-05:00'
            and _av.expires_at_depuis_texte('Prix dynamique', _d) is None and _av.expires_at_depuis_texte(None, _d) is None
            and _av.expires_at_depuis_texte('Expire dans 3 jours (≈ 31 févr.)', _d) is None
            and re.match(r'^\d{4}-\d{2}-\d{2}T23:59-0[45]:00$', str(_got['t1'].get('expires_at'))) and 'expires_at' not in _got['t2'])

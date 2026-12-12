@@ -21,6 +21,40 @@ def private(obj):
     return bool(PRIV1.search(s) or (PRIV2 and PRIV2.search(s)))
 
 
+MOIS = {'janv': 1, 'janvier': 1, 'févr': 2, 'fevr': 2, 'février': 2, 'mars': 3, 'avr': 4, 'avril': 4, 'mai': 5, 'juin': 6,
+        'juill': 7, 'juil': 7, 'juillet': 7, 'août': 8, 'aout': 8, 'sept': 9, 'oct': 10, 'nov': 11, 'déc': 12, 'dec': 12, 'décembre': 12}
+
+
+def expires_at_depuis_texte(text, today=None):
+    """Déduit `expires_at` (fin de journée à Montréal) d'un texte d'échéance : « Expire dans 7 jours (≈ 10 déc.) » (la date écrite entre
+    parenthèses) ou « à saisir aujourd'hui » (le jour même). Toute autre formulation (« Prix dynamique », « Places limitées »…) : None.
+    Jamais d'échéance inventée : sans date lisible dans le texte, on ne calcule rien."""
+    if not isinstance(text, str):
+        return None
+    today = today or aujourdhui()
+    if re.search(r"à saisir aujourd.hui", text, re.I):
+        jour = today
+    else:
+        m = re.match(r"\s*Expire dans\s+\d+\s+jours?\s*\(\s*≈?\s*(\d{1,2})\s+([A-Za-zéûôàèç]+)\.?\s*\)", text, re.I)
+        mois = MOIS.get(m.group(2).lower()) if m else None
+        if not mois:
+            return None
+        try:
+            jour = datetime.date(today.year, mois, int(m.group(1)))
+            if (today - jour).days > 180:          # « ≈ 3 janv. » lu en décembre : l'année suivante
+                jour = datetime.date(today.year + 1, mois, int(m.group(1)))
+            elif (jour - today).days > 180:        # « ≈ 10 déc. » lu en janvier : l'année précédente (offre déjà finie)
+                jour = datetime.date(today.year - 1, mois, int(m.group(1)))
+        except ValueError:
+            return None
+    try:
+        import zoneinfo
+        fin = datetime.datetime(jour.year, jour.month, jour.day, 23, 59, tzinfo=zoneinfo.ZoneInfo('America/Toronto'))
+        return fin.isoformat(timespec='minutes')
+    except Exception:
+        return None
+
+
 def titre_sans_prix_perime(title, price):
     """Retire d'un titre de vol tout montant « à N $ » / « dès N $ » qui ne correspond plus à price_cad (±1,5 %),
     avec le qualificatif « (prix bas / moyen / élevé / habituel) » qui se rapportait à l'ancien prix.
@@ -80,6 +114,10 @@ def main(patch_path):
     for d in patch.get('upserts', []):
         if d.get('id') and not private(d) and 'congres' not in (d.get('tags') or []):
             deals[d['id']] = {k: v for k, v in d.items() if v not in (None, '', [])}
+            if not deals[d['id']].get('expires_at'):       # échéance écrite dans le texte, sans date machine : la déduire (sinon l'offre reste affichée après sa fin)
+                ea = expires_at_depuis_texte(deals[d['id']].get('expires_text'))
+                if ea:
+                    deals[d['id']]['expires_at'] = ea
     for x in patch.get('life', []):
         if x.get('id') in deals:
             deals[x['id']]['life'] = x.get('life')

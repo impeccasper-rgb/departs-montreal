@@ -751,5 +751,41 @@ try:
 except Exception as ex:
     print('étiquette Nouveau : ÉCHEC', ex); ok = False
 
+# Échéance annoncée sans `expires_at` (supervision du 11 déc.) : AVERTIT seulement (releve.yml exécute ce test) ; la veille (apply_veille.py) déduit la date du texte.
+try:
+    import importlib.util
+    def _sans_echeance(deals):
+        return [d.get('id') for d in deals if not d.get('expires_at') and isinstance(d.get('expires_text'), str)
+                and (d['expires_text'].lstrip().lower().startswith('expire dans') or re.search(r"à saisir aujourd.hui", d['expires_text'], re.I))]
+    _auj = datetime.date.today().isoformat()    # une offre dont le voyage est fini est déjà masquée par ses dates (life()) : pas d'avertissement
+    _real = _sans_echeance([d for d in json.load(open(os.path.join(ROOT, 'data', 'public.json'), encoding='utf-8')).get('deals', []) if str(d.get('date_end') or '9999') >= _auj])
+    if _real:
+        print('AVERTISSEMENT : %d offre(s) de public.json annoncent une échéance sans expires_at : %s' % (len(_real), ', '.join(map(str, _real[:5]))))
+    _fake = [dict(id='a', expires_text='Expire dans 7 jours (≈ 10 déc.)'), dict(id='b', expires_text="À saisir aujourd'hui"),
+             dict(id='c', expires_text='Expire dans 7 jours (≈ 10 déc.)', expires_at='2026-12-10T23:59-05:00'), dict(id='d', expires_text='Prix dynamique'), dict(id='e')]
+    _spec = importlib.util.spec_from_file_location('apply_veille', os.path.join(ROOT, 'scripts', 'apply_veille.py'))
+    _av = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_av)
+    _d = datetime.date(2026, 12, 12)
+    _tmp = tempfile.mkdtemp()
+    _av.PUB = os.path.join(_tmp, 'public.json'); json.dump({'deals': [], 'levers': [], 'runs': []}, open(_av.PUB, 'w'))
+    _patch = os.path.join(_tmp, 'patch.json')
+    json.dump({'upserts': [dict(id='t1', category='vol', title='Test', expires_text='Expire dans 2 jours (≈ 14 déc.)'), dict(id='t2', category='vol', title='Test 2', expires_text='Prix dynamique')]}, open(_patch, 'w'))
+    import contextlib, io
+    with contextlib.redirect_stdout(io.StringIO()):
+        _av.main(_patch)
+    _got = {x['id']: x for x in json.load(open(_av.PUB))['deals']}
+    shutil.rmtree(_tmp, ignore_errors=True)
+    _ok = (_sans_echeance(_fake) == ['a', 'b']
+           and _av.expires_at_depuis_texte('Expire dans 7 jours (≈ 10 déc.)', _d) == '2026-12-10T23:59-05:00'
+           and _av.expires_at_depuis_texte("Offre à saisir aujourd'hui", _d) == '2026-12-12T23:59-05:00'
+           and _av.expires_at_depuis_texte('Expire dans 1 jour (≈ 3 janv.)', _d) == '2027-01-03T23:59-05:00'
+           and _av.expires_at_depuis_texte('Expire dans 7 jours (≈ 10 déc.)', datetime.date(2027, 1, 5)) == '2026-12-10T23:59-05:00'
+           and _av.expires_at_depuis_texte('Prix dynamique', _d) is None and _av.expires_at_depuis_texte(None, _d) is None
+           and _av.expires_at_depuis_texte('Expire dans 3 jours (≈ 31 févr.)', _d) is None
+           and re.match(r'^\d{4}-\d{2}-\d{2}T23:59-0[45]:00$', str(_got['t1'].get('expires_at'))) and 'expires_at' not in _got['t2'])
+    print('échéance sans expires_at : avertissement et déduction par la veille :', 'OK' if _ok else 'ÉCHEC'); ok &= bool(_ok)
+except Exception as ex:
+    print('échéance sans expires_at : ÉCHEC', ex); ok = False
+
 print('RÉSULTAT :', 'TOUT VA BIEN' if ok else 'NE PAS PUBLIER')
 sys.exit(0 if ok else 1)

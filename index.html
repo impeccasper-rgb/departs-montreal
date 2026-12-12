@@ -953,6 +953,8 @@ $('#tabs').innerHTML=VIEWS.filter(v=>TABS.includes(v[0])).sort((a,b)=>TABS.index
 $('#budget').innerHTML=BUD.map(([v,l])=>`<button class="chip" data-b="${v}" aria-pressed="false">${l}</button>`).join('');
 const cur=()=>{const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)?h:'accueil'};
 const isTrip=d=>d.category!=='train-bus'&&d.price_cad;
+/* Escapade de week-end : vol aller-retour de 2 à 4 nuits (calculées sur les dates), départ un jeudi, un vendredi ou un samedi, pas encore parti. */
+const weekendTrip=(d,t0)=>{const a=pd(d.date_start),b=pd(d.date_end);if(!a||!b||d.category!=='vol'||d.trip_type!=='aller-retour'||a<(t0||today))return false;const n=Math.round((b-a)/864e5);return n>=2&&n<=4&&a.getDay()>=4&&a.getDay()<=6};
 function filtered(base){const q=($('#q').value||'').toLowerCase().trim();const c=$('#cat').value;let a=base.filter(d=>live(d)&&(c==='train-bus'?d.category==='train-bus':isTrip(d)));
   if(S.budget)a=a.filter(d=>d._s.tot&&d._s.tot<=S.budget);if(c&&c!=='train-bus')a=a.filter(d=>d.category===c);if($('#onlyv').checked)a=a.filter(d=>d._s.C>=.8);
   if($('#hideno').checked)a=a.filter(d=>(S.fb[d.id]||{}).r!=='no');
@@ -1111,12 +1113,13 @@ function render0(){syncDyn();AFF=affinity();for(const d of S.deals)d._s=score(d)
     const vite=byT(pool.filter(d=>d._s.C<.6&&(d.tags||[]).some(t=>['error-fare','flash'].includes(t)||(d._s.sav>=.35&&BK[d._s.kind]>=.6)))).slice(0,4);
     const rowx=(title,arr,go,n)=>arr.length?`<div class="rowh"><h3>${esc(title)}</h3>${go?`<button class="go" ${go}>Voir ${n>arr.length?'les '+n:'tout'} →</button>`:''}</div><div class="rowx">${arr.map(card).join('')}</div>`:'';
     const fl=pool.filter(d=>['vol','multi'].includes(d.category));const regs=[...new Set(fl.map(d=>d.region).filter(Boolean))].map(r=>[r,byT(fl.filter(d=>d.region===r))]).sort((a,b)=>b[1][0]._s.t-a[1][0]._s.t);
-    const pk=byT(pool.filter(d=>['tout-inclus','forfait'].includes(d.category))),cr=byT(pool.filter(d=>d.category==='croisiere')),cp=byT(pool.filter(d=>d._s.best===2));
-    set=[...regs.flatMap(r=>r[1].slice(0,5)),...pk.slice(0,5)];
+    const pk=byT(pool.filter(d=>['tout-inclus','forfait'].includes(d.category))),cr=byT(pool.filter(d=>d.category==='croisiere')),cp=byT(pool.filter(d=>d._s.best===2)),we=byT(pool.filter(d=>weekendTrip(d)));
+    set=[...regs.flatMap(r=>r[1].slice(0,5)),...we.slice(0,5),...pk.slice(0,5)];
+    const weH=we.length?`<section class="sec"><h2>Escapades de week-end</h2><p class="lead">Vols aller-retour de 2 à 4 nuits, départ un jeudi, un vendredi ou un samedi : pour un congé court. Même note d'aubaine que le reste du site ; confirmez le prix chez le vendeur avant d'acheter.</p>${rowx('Les meilleures escapades',we.slice(0,5),'',we.length)}</section>`:'';
     const viteH=vite.length?`<section class="sec">${rowx('Pistes à vérifier vite',vite)}<p class="note">Pas encore vues chez le vendeur (erreurs de prix, ventes éclair, gros rabais annoncés) : à confirmer avant qu'elles disparaissent.</p></section>`:'';
     h=`${banner}${codeStrip}
     <section class="sec"><h2>Les meilleurs vols, continent par continent</h2><p class="lead">Les 5 meilleures occasions de chaque région selon la note d'aubaine (valeur × confiance). Ouvrez un continent ou une destination pour aller plus loin.</p>${regs.map(([r,a])=>rowx(r,a.slice(0,5),`data-goreg="${esc(r)}" data-gomode="vols"`,a.length)).join('')}</section>
-    ${euStrip()}
+    ${weH}${euStrip()}
     <section class="sec"><h2>Tout-inclus et croisières</h2><p class="lead">À part des vols : prix par personne, occupation double sauf mention ; prix barrés des voyagistes ignorés.</p>${rowx('Meilleurs tout-inclus',pk.slice(0,5),'data-gomode="forfaits"',pk.length)}${rowx('Croisières',cr.slice(0,5),'data-gomode="croisieres"',cr.length)}</section>
     ${viteH}<section class="sec">${rowx('Qui tiennent dans vos disponibilités',cp.slice(0,5),'data-gohash="dispos"',cp.length)}</section>${(S.sig||[]).length?`<section class="sec"><h2>Le fil des aubaines</h2><p class="lead">Les dernières annonces des publicateurs de deals et des comparateurs, relevées automatiquement. <b>Non vérifiées</b> : la veille hebdomadaire et les vérifications en direct les confirment avant de les classer.</p><div class="lvc">${S.sig.slice().sort((a,b)=>(a.kind==='points')-(b.kind==='points')).slice(0,12).map(x=>`<div class="alt"><span>${url(x.link)?`<a href="${esc(url(x.link))}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)} <span class="note">${esc(x.source||'')}${x.kind==='points'?' · points':''}</span></span><span class="note" style="white-space:nowrap">${pt(x.t)?esc(fmtDT.format(pt(x.t))):''}</span></div>`).join('')}</div></section>`:''}`}
   else if(v==='dispos'){set=[];h=winEditor()+ideesHtml();for(const w of wins().filter(w=>w.active!==false)){const inn=all.filter(d=>fitWin(d,w)===2),pos=all.filter(d=>fitWin(d,w)===1);set.push(...inn);if(!inn.length&&!pos.length&&w.kind==='long-weekend')continue;

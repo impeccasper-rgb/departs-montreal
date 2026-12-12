@@ -517,6 +517,25 @@ try:
 except Exception as ex:
     print('valeur du temps : ÉCHEC', ex); ok = False
 
+# Escapades de week-end (accueil, index.html) : vol aller-retour de 2 à 4 nuits, départ jeudi, vendredi ou samedi, pas encore parti ; dates fixes (le 12 déc. 2026 est un samedi), exécuté par node.
+try:
+    if not shutil.which('node'):
+        print('escapades de week-end : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _fn = '\n'.join(re.search(r'^const ' + n + r'=.*$', _h, re.M).group(0) for n in ('pd', 'weekendTrip'))
+        _js = (_fn + '\nconst t0=new Date(2026,11,12);'
+               'const v=(a,b,c,t)=>({category:c||"vol",trip_type:t||"aller-retour",date_start:a,date_end:b});'
+               'console.log(JSON.stringify([v("2026-12-17","2026-12-20"),v("2026-12-18","2026-12-20"),v("2026-12-19","2026-12-23"),v("2026-12-19","2026-12-24"),v("2026-12-18","2026-12-19"),'
+               'v("2026-12-16","2026-12-19"),v("2026-12-20","2026-12-23"),v("2026-12-10","2026-12-13"),v("2026-12-18","2026-12-20","tout-inclus"),v("2026-12-18","2026-12-20","vol","aller simple"),'
+               'v("2026-12-18",null),v("2026-12-12","2026-12-15")].map(d=>weekendTrip(d,t0))));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _exp = '[true,true,true,false,false,false,false,false,false,false,false,true]'
+        _ok = _r.returncode == 0 and _r.stdout.strip() == _exp and 'Escapades de week-end' in _h and '${weH}${euStrip()}' in _h
+        print('escapades de week-end (2 à 4 nuits, départ jeudi à samedi) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-300:]); ok &= _ok
+except Exception as ex:
+    print('escapades de week-end : ÉCHEC', ex); ok = False
+
 # Vérification en direct des tronçons du planificateur (fetch_signals.legs_candidates / annotate_legs, hors ligne, données factices) : les 2 moins chers de chaque paire,
 # départ dans 3 à 120 jours, rien de revérifié avant 48 h ; legs_live.json ne garde que le vérifié de moins de 48 h, au prix vraisemblable, au départ futur.
 try:

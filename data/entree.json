@@ -75,10 +75,17 @@
       "avant_depart": false
     },
     "Royaume-Uni": {
-      "exigence": "Autorisation de voyage électronique (AVE) à demander AVANT de partir ; visa de touriste non exigé pour 6 mois ou moins ; passeport valide au moins la durée du séjour ; coût non écrit sur la page (page du Canada mise à jour le 26 mai 2026)",
+      "exigence": "Autorisation de voyage électronique (AVE) à demander AVANT de partir ; visa de touriste non exigé pour 6 mois ou moins ; passeport valide au moins la durée du séjour ; coût non écrit sur la page du Canada (mise à jour le 26 mai 2026)",
       "src": "https://voyage.gc.ca/destinations/royaume-uni",
       "lu": "2026-12-10",
-      "avant_depart": true
+      "avant_depart": true,
+      "cout": 20,
+      "devise": "GBP",
+      "cout_src": "https://www.gov.uk/eta/apply",
+      "cout_lu": "2026-12-11",
+      "cout_validite": "2 ans ou jusqu'à l'expiration du passeport (le premier des deux), entrées illimitées",
+      "cout_note": "page générale de l'ETA du Royaume-Uni, le Canada n'y est pas nommé (page mise à jour le 13 nov. 2026)",
+      "cout_citation": "« It costs £20 to apply online or through the UK ETA (electronic travel authorisation) app. » ; « An ETA (electronic travel authorisation) lasts for 2 years or until your passport expires, whichever is sooner. »"
     },
     "République dominicaine": {
       "exigence": "Visa de touriste non exigé pour 30 jours ou moins ; carte de touriste incluse dans le billet d'avion ; formulaire électronique (billet électronique) à remplir pour entrer et sortir ; passeport valide au moins 6 mois après l'arrivée (page du Canada mise à jour le 26 mai 2026)",
@@ -195,6 +202,24 @@
       "src": "https://voyage.gc.ca/destinations/vietnam",
       "lu": "2026-12-11",
       "avant_depart": true
+    },
+    "Porto Rico (É.-U.)": {
+      "exigence": "Visa de touriste non exigé en général pour les citoyens canadiens (certaines exceptions sont écrites sur la page) : séjour de 6 mois sans visa ; durée prévue du séjour à déclarer à l'arrivée ; passeport valide pendant la durée du séjour ; billet de retour ou de continuation et preuve de fonds suffisants que les douaniers peuvent demander ; aucun formulaire d'arrivée ni frais d'entrée écrits (page du Canada : dernière mise à jour affichée le 13 novembre 2026, au sujet de la section « Besoin d'aide »)",
+      "src": "https://voyage.gc.ca/destinations/porto-rico",
+      "lu": "2026-12-11",
+      "avant_depart": false
+    },
+    "Porto Rico (États-Unis)": {
+      "exigence": "Visa de touriste non exigé en général pour les citoyens canadiens (certaines exceptions sont écrites sur la page) : séjour de 6 mois sans visa ; durée prévue du séjour à déclarer à l'arrivée ; passeport valide pendant la durée du séjour ; billet de retour ou de continuation et preuve de fonds suffisants que les douaniers peuvent demander ; aucun formulaire d'arrivée ni frais d'entrée écrits (page du Canada : dernière mise à jour affichée le 13 novembre 2026, au sujet de la section « Besoin d'aide »)",
+      "src": "https://voyage.gc.ca/destinations/porto-rico",
+      "lu": "2026-12-11",
+      "avant_depart": false
+    },
+    "Martinique (France)": {
+      "exigence": "Visa de touriste non exigé pour 90 jours ou moins (département français d'outre-mer, hors de l'espace Schengen) ; passeport valide au moins 3 mois après la date de départ prévue ; billet de retour ou de continuation, preuve d'hébergement, de fonds suffisants et d'assurance maladie que les douaniers peuvent demander ; aucun formulaire d'arrivée ni frais d'entrée écrits (page du Canada mise à jour le 3 juin 2026)",
+      "src": "https://voyage.gc.ca/destinations/martinique",
+      "lu": "2026-12-11",
+      "avant_depart": false
     }
   },
   "avant_depart_note": "avant_depart (dérivé du texte lu, jamais de mémoire) : false = la page du Canada ne demande ni visa ni autorisation de voyage à obtenir AVANT le départ (un formulaire en ligne ou une carte d'arrivée ne compte pas) ; true = visa ou autorisation exigé d'avance (Royaume-Uni : AVE ; Cuba, Algérie, Viêt Nam : visa) ; Colombie, Jamaïque, Honduras et Aruba : un formulaire ou une carte en ligne ne compte pas ; absent = non tranché (Émirats arabes unis : visa délivré à l'arrivée ; Égypte et Indonésie : visa possible à l'arrivée ; Chine : exemption de visa écrite seulement jusqu'au 31 décembre 2026). Sert au filtre « Sans visa ni autorisation à demander d'avance » : seules les fiches à false passent, plus le Canada."

@@ -32,6 +32,7 @@ UE = {'nom': 'ETIAS (espace Schengen)', 'statut': "pas encore en service", 'mont
       'src': 'https://exemple.test/etias', 'lu': '2099-12-20', 'pays': ['Espagne', 'Portugal', 'France']}
 F = {'avis': 'https://voyage.gc.ca/destinations', 'ue': UE, 'pays': {}}
 D = {'country': 'Espagne', 'price_cad': 1200}
+FC = lambda **k: dict(F, pays={'Espagne': dict({'exigence': 'Rien', 'src': 'https://exemple.test/es', 'lu': '2099-12-21'}, **k)})
 CAS = [  # (nom, données du fichier, offre)
     ('pays listé', F, D),
     ('deux pays listés', F, dict(D, country='Portugal / Espagne')),
@@ -56,6 +57,10 @@ CAS = [  # (nom, données du fichier, offre)
     ('clé composée, deux fiches lues', dict(F, pays={'Panama': {'exigence': 'Rien à demander A', 'src': 'https://exemple.test/pa', 'lu': '2099-12-21'}, 'Colombie': {'exigence': 'Formulaire en ligne B', 'src': 'https://exemple.test/co', 'lu': '2099-12-21'}}), dict(D, country='Panama / Colombie')),
     ('clé composée, une fiche sur deux', dict(F, pays={'Panama': {'exigence': 'Rien à demander A', 'src': 'https://exemple.test/pa', 'lu': '2099-12-21'}}), dict(D, country='Panama / Colombie')),
     ('clé composée, une fiche sans source https', dict(F, pays={'Panama': {'exigence': 'Rien à demander A', 'src': 'https://exemple.test/pa', 'lu': '2099-12-21'}, 'Colombie': {'exigence': 'B', 'src': 'http://exemple.test/co', 'lu': '2099-12-21'}}), dict(D, country='Panama / Colombie')),
+    ('coût lu, source https', FC(cout=20, devise='GBP', cout_src='https://exemple.test/c', cout_lu='2099-12-21', cout_validite='2 ans'), D),
+    ('coût lu, source non https', FC(cout=20, devise='GBP', cout_src='http://exemple.test/c', cout_lu='2099-12-21', cout_validite='<b>x</b>', cout_note='<i>n</i>'), D),
+    ('coût lu, sans date', FC(cout=20, devise='GBP', cout_src='https://exemple.test/c'), D),
+    ('coût absent', FC(), D),
     ('clé composée, balise dans le pays', dict(F, pays={'<i>x</i>': {'exigence': 'A', 'src': 'https://exemple.test/x', 'lu': '2099-12-21'}, 'Colombie': {'exigence': 'B', 'src': 'https://exemple.test/co', 'lu': '2099-12-21'}}), dict(D, country='<i>x</i> / Colombie')),
 ]
 FICHE = {'exigence': 'Visa non exigé', 'src': 'https://exemple.test/mx', 'lu': '2099-12-20', 'avant_depart': False}
@@ -74,7 +79,7 @@ FIL = [  # (nom, fichier, offre) : filtre « sans visa ni autorisation à demand
 REEL = json.load(open(os.path.join(ROOT, 'data', 'entree.json'), encoding='utf-8'))  # fichier réel : fiches des pays lues sur voyage.gc.ca
 PAYS = ['Mexique', 'Thaïlande', 'Japon', 'États-Unis', 'Royaume-Uni', 'République dominicaine', 'Cuba', 'Maroc', 'Turquie', 'Émirats arabes unis']
 JS = (SRC + '\nconst CAS=' + json.dumps(CAS) + ';\nconst REEL=' + json.dumps(REEL) + ';\nconst PAYS=' + json.dumps(PAYS) + ';\nconst FIL=' + json.dumps(FIL) + ';\n'
-      "console.log(JSON.stringify({c:CAS.map(([n,f,d])=>{EN.d=f;return enHtml(d)}),r:PAYS.concat(['Madagascar','Canada','Panama / Colombie','Panama / Madagascar']).map(p=>{EN.d=REEL;return enHtml({country:p,price_cad:1200})}),"
+      "console.log(JSON.stringify({c:CAS.map(([n,f,d])=>{EN.d=f;return enHtml(d)}),r:PAYS.concat(['Madagascar','Canada','Panama / Colombie','Panama / Madagascar','Porto Rico (É.-U.)','Porto Rico (États-Unis)','Martinique (France)']).map(p=>{EN.d=REEL;return enHtml({country:p,price_cad:1200})}),"
       "f:FIL.map(([n,f,c])=>{EN.d=f;return sansDemarche(c)}),g:PAYS.concat(['Madagascar','Canada','Canada / Mexique','Mexique / Royaume-Uni','Espagne','constructor','Martinique (France)',null]).map(p=>{EN.d=REEL;return sansDemarche(p===null?{price_cad:900}:{country:p})}),n:(()=>{EN.d=null;EN.l=true;return sansDemarche({country:'Mexique'})})()}));\n")
 with tempfile.TemporaryDirectory() as td:
     f = os.path.join(td, 't.js'); open(f, 'w', encoding='utf-8').write(JS)
@@ -83,7 +88,7 @@ if r.returncode != 0:
     print('ÉCHEC  node : ' + ' | '.join(l[:160] for l in r.stderr.splitlines() if l.strip() and not l.lstrip().startswith(('at ', 'console.log')))[:500]); sys.exit(1)
 OUT = json.loads(r.stdout)
 S = dict(zip([x[0] for x in CAS], OUT['c']))
-R = dict(zip(PAYS + ['Madagascar', 'Canada', 'Panama / Colombie', 'Panama / Madagascar'], OUT['r']))
+R = dict(zip(PAYS + ['Madagascar', 'Canada', 'Panama / Colombie', 'Panama / Madagascar', 'Porto Rico (É.-U.)', 'Porto Rico (États-Unis)', 'Martinique (France)'], OUT['r']))
 GEN = lambda s: 'à vérifier avant de réserver' in s and 'ETIAS' not in s and 'voyage.gc.ca' in s
 check('pays listé : ETIAS, statut, frais, validité, source et date de lecture affichés',
       all(x in S['pays listé'] for x in ('🛂', 'ETIAS (espace Schengen)', 'pas encore en service', '20 EUR', 'valable 3 ans', 'https://exemple.test/etias', 'source officielle, lue le', "rien n'est ajouté")), S['pays listé'])
@@ -106,9 +111,9 @@ FIL_ATT = [True, False, False, False, False, False, False, False, True, False]
 check('filtre « sans démarche » : fiche false passe ; true, champ absent, texte, source non https, sans date, exigence vide, fichier absent, pays à fiche true : non ; Canada : oui',
       OUT['f'] == FIL_ATT, dict(zip([x[0] for x in FIL], OUT['f'])))
 SANS = [p for p in PAYS if REEL['pays'][p].get('avant_depart') is False]
-check('fichier réel : le filtre laisse passer les 7 pays lus sans visa ni autorisation d\'avance, le Canada et « Canada / Mexique » ; jamais Royaume-Uni, Cuba, Émirats, un pays sans fiche, pays de l\'ETIAS, outre-mer, clé héritée, offre sans pays',
+check('fichier réel : le filtre laisse passer les 7 pays lus sans visa ni autorisation d\'avance, le Canada et « Canada / Mexique » ; jamais Royaume-Uni, Cuba, Émirats, un pays sans fiche, pays de l\'ETIAS, clé héritée, offre sans pays ; « Martinique (France) » passe depuis que sa fiche est lue (11 déc.)',
       dict(zip(PAYS + ['Madagascar', 'Canada', 'Canada / Mexique', 'Mexique / Royaume-Uni', 'Espagne', 'constructor', 'Martinique (France)', 'sans pays'], OUT['g']))
-      == dict(zip(PAYS + ['Madagascar', 'Canada', 'Canada / Mexique', 'Mexique / Royaume-Uni', 'Espagne', 'constructor', 'Martinique (France)', 'sans pays'], [p in SANS for p in PAYS] + [False, True, True, False, False, False, False, False])),
+      == dict(zip(PAYS + ['Madagascar', 'Canada', 'Canada / Mexique', 'Mexique / Royaume-Uni', 'Espagne', 'constructor', 'Martinique (France)', 'sans pays'], [p in SANS for p in PAYS] + [False, True, True, False, False, False, True, False])),
       OUT['g'])
 check('fichier réel : exactement Mexique, Thaïlande, Japon, États-Unis, République dominicaine, Maroc, Turquie sont « sans démarche » ; Royaume-Uni et Cuba « d\'avance » ; Émirats non tranchés',
       SANS == ['Mexique', 'Thaïlande', 'Japon', 'États-Unis', 'République dominicaine', 'Maroc', 'Turquie']
@@ -132,5 +137,22 @@ check('clé composée : nom du pays échappé', '<i>' not in S['clé composée, 
 RC = R['Panama / Colombie']
 check('fichier réel : « Panama / Colombie » affiche les deux fiches voyage.gc.ca (une ligne par pays) ; « Panama / Madagascar » (un pays sans fiche) reste « à vérifier »',
       RC.count('🛂') == 2 and 'https://voyage.gc.ca/destinations/panama' in RC and 'https://voyage.gc.ca/destinations/colombie' in RC and 'à vérifier avant de réserver' not in RC and GEN(R['Panama / Madagascar']), (RC[:200], R['Panama / Madagascar'][:200]))
+check('fichier réel : Porto Rico (deux clés) et Martinique affichent leur fiche voyage.gc.ca (source, date de lecture), sans prix ni balise ; rien d\'ajouté au prix',
+      all('source officielle, lue le' in R[k] and '<script' not in R[k] and 'à vérifier avant de réserver' not in R[k] for k in ('Porto Rico (É.-U.)', 'Porto Rico (États-Unis)', 'Martinique (France)'))
+      and 'https://voyage.gc.ca/destinations/porto-rico' in R['Porto Rico (É.-U.)'] and R['Porto Rico (É.-U.)'].split('source officielle')[0] == R['Porto Rico (États-Unis)'].split('source officielle')[0]
+      and 'https://voyage.gc.ca/destinations/martinique' in R['Martinique (France)'] and '90 jours' in R['Martinique (France)'] and '3 mois' in R['Martinique (France)'], {k: R[k][:160] for k in ('Porto Rico (É.-U.)', 'Martinique (France)')})
+check('fichier réel : Porto Rico et Martinique sont lus, à avant_depart false, sans prix ni AVE dans le texte, et datés',
+      all(REEL['pays'][k].get('avant_depart') is False and re.match(r'^https://voyage\.gc\.ca/destinations/[a-z-]+$', REEL['pays'][k]['src']) and re.match(r'^\d{4}-\d{2}-\d{2}$', REEL['pays'][k]['lu']) and 'cout' not in REEL['pays'][k]
+          and not re.search(r'\bAVE\b|visa (de touriste )?exigé|\$', REEL['pays'][k]['exigence']) for k in ('Porto Rico (É.-U.)', 'Porto Rico (États-Unis)', 'Martinique (France)')))
+UK = REEL['pays']['Royaume-Uni']
+check('fichier réel : Royaume-Uni affiche le coût lu de l\'AVE (20 GBP, lu sur gov.uk, avec sa propre source, sa date, sa validité et la note « le Canada n\'y est pas nommé »), jamais ajouté au prix',
+      UK.get('cout') == 20 and UK.get('devise') == 'GBP' and UK.get('cout_src') == 'https://www.gov.uk/eta/apply' and re.match(r'^\d{4}-\d{2}-\d{2}$', UK.get('cout_lu', ''))
+      and all(x in R['Royaume-Uni'] for x in ('coût lu : 20 GBP', 'valable 2 ans', "le Canada n&#39;y est pas nommé", 'https://www.gov.uk/eta/apply', 'source du coût, lue le', "pas ajouté au prix affiché", 'https://voyage.gc.ca/destinations/royaume-uni')), R['Royaume-Uni'][-420:])
+check('fichier réel : seul le Royaume-Uni porte un coût lu (aucun autre montant inventé)', [k for k, v in REEL['pays'].items() if 'cout' in v] == ['Royaume-Uni'])
+check('coût lu : source du coût https = lien et date de lecture ; non https ou sans date = montant seul, sans lien ; validité et note échappées ; jamais ajouté au prix',
+      all(x in S['coût lu, source https'] for x in ('coût lu : 20 GBP', 'https://exemple.test/c', 'source du coût, lue le', 'valable 2 ans', "pas ajouté au prix affiché"))
+      and all('coût lu : 20 GBP' in S[k] and 'source du coût' not in S[k] and 'exemple.test/c' not in S[k] for k in ('coût lu, source non https', 'coût lu, sans date'))
+      and '<b>x</b>' not in S['coût lu, source non https'] and '<i>n</i>' not in S['coût lu, source non https'] and '&lt;b&gt;x&lt;/b&gt;' in S['coût lu, source non https'] and '&lt;i&gt;n&lt;/i&gt;' in S['coût lu, source non https']
+      and 'coût lu' not in S['coût absent'] and '1200' not in S['coût lu, source https'] and '1 200' not in S['coût lu, source https'], (S['coût lu, source https'][-300:], S['coût lu, source non https'][-300:]))
 check('fiches pas encore chargées : rien ne passe', OUT['n'] is False)
 sys.exit(0 if ok else 1)

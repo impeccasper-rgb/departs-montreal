@@ -48,7 +48,7 @@ une = lambda m: re.search(m, h, re.M).group(0)
 SRC = '\n'.join([une(r'^const esc=.*$'), une(r'^const url=.*$'), une(r'^const pd=.*$'), "const PTF=new Intl.NumberFormat('fr-CA');",
                  "const fmtD=new Intl.DateTimeFormat('fr-CA',{day:'numeric',month:'short'});", "function enDw(){}",
                  h[a:h.find('\n', h.find('\n', a) + 1)], h[b:c]])
-today = datetime.datetime.now(datetime.timezone.utc).date()
+today = datetime.date.today()  # même fuseau que node : l'âge du taux se compte en jours civils, pas en heures
 jour = lambda n: (today - datetime.timedelta(days=n)).isoformat()
 TX = lambda **k: {'peremption_jours': 7, 'taux': {'GBP': dict({'cad': 1.857, 'date': jour(0), 'lu': jour(0), 'src': 'https://exemple.test/taux'}, **k)}}
 CAS = [  # (nom, EN.tx, montant, devise)

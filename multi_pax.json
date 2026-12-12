@@ -1,0 +1,685 @@
+{
+ "lu_le": "2026-12-12T12:47:58+00:00",
+ "note": "Prix tels que lus sur Google Flights à 1, 2 et 4 adultes (le moins cher de chaque lecture) ; jamais estimés ; null = lecture sans résultat.",
+ "resume": {
+  "2": {
+   "comparaisons": 4,
+   "min": 1.998,
+   "mediane": 2.022,
+   "max": 2.057
+  },
+  "4": {
+   "comparaisons": 4,
+   "min": 3.999,
+   "mediane": 4.154,
+   "max": 4.586
+  }
+ },
+ "passages": [
+  {
+   "lu_le": "2026-12-08T08:51:47+00:00",
+   "arret": null,
+   "billets": [
+    {
+     "id": "yul-hnd-vol-2026-12-19-2027-01-02-y",
+     "origine": "YUL",
+     "destination": "HND",
+     "depart": "2026-12-19",
+     "retour": "2027-01-02",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 2,
+       "prix": 9660,
+       "cies": [
+        "Air Canada"
+       ]
+      },
+      {
+       "adultes": 4,
+       "prix": 19863,
+       "cies": [
+        "Air Canada"
+       ]
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-ist-vol-2027-02-12-2027-02-22-y",
+     "origine": "YUL",
+     "destination": "IST",
+     "depart": "2027-02-12",
+     "retour": "2027-02-22",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": 1084,
+       "cies": [
+        "British Airways"
+       ]
+      },
+      {
+       "adultes": 2,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 4,
+       "prix": 4335,
+       "cies": [
+        "British Airways"
+       ]
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": 3.999
+    },
+    {
+     "id": "yul-lga-vol-2026-12-22-2027-01-03-y",
+     "origine": "YUL",
+     "destination": "LGA",
+     "depart": "2026-12-22",
+     "retour": "2027-01-03",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": 503,
+       "cies": [
+        "Delta"
+       ]
+      },
+      {
+       "adultes": 2,
+       "prix": 1005,
+       "cies": [
+        "Delta"
+       ]
+      },
+      {
+       "adultes": 4,
+       "prix": null,
+       "cies": null
+      }
+     ],
+     "rapport_2": 1.998,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-lga-vol-2027-02-01-2027-02-07-y",
+     "origine": "YUL",
+     "destination": "LGA",
+     "depart": "2027-02-01",
+     "retour": "2027-02-07",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 2,
+       "prix": 809,
+       "cies": [
+        "Air Canada"
+       ]
+      },
+      {
+       "adultes": 4,
+       "prix": 1617,
+       "cies": [
+        "Air Canada"
+       ]
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-lim-vol-2027-02-06-2027-02-20-y",
+     "origine": "YUL",
+     "destination": "LIM",
+     "depart": "2027-02-06",
+     "retour": "2027-02-20",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 2,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 4,
+       "prix": null,
+       "cies": null
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    }
+   ]
+  },
+  {
+   "lu_le": "2026-12-09T09:54:57+00:00",
+   "arret": "quatre lectures de suite sans prix",
+   "billets": [
+    {
+     "id": "yul-lis-vol-2026-12-19-2027-01-02-y",
+     "origine": "YUL",
+     "destination": "LIS",
+     "depart": "2026-12-19",
+     "retour": "2027-01-02",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 2,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 4,
+       "prix": null,
+       "cies": null
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-lis-vol-2027-01-24-2027-02-01-y",
+     "origine": "YUL",
+     "destination": "LIS",
+     "depart": "2027-01-24",
+     "retour": "2027-02-01",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": null,
+       "cies": null
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    }
+   ]
+  },
+  {
+   "lu_le": "2026-12-10T10:36:40+00:00",
+   "arret": null,
+   "billets": [
+    {
+     "id": "yul-mex-vol-2026-12-19-2027-01-02-y",
+     "origine": "YUL",
+     "destination": "MEX",
+     "depart": "2026-12-19",
+     "retour": "2027-01-02",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": 2349,
+       "cies": [
+        "United"
+       ]
+      },
+      {
+       "adultes": 2,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 4,
+       "prix": 9540,
+       "cies": [
+        "American"
+       ]
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": 4.061
+    },
+    {
+     "id": "yul-mia-vol-2027-03-25-2027-03-29-y",
+     "origine": "YUL",
+     "destination": "MIA",
+     "depart": "2027-03-25",
+     "retour": "2027-03-29",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": 964,
+       "cies": [
+        "Air Canada"
+       ]
+      },
+      {
+       "adultes": 2,
+       "prix": 1949,
+       "cies": [
+        "Air Canada"
+       ]
+      },
+      {
+       "adultes": 4,
+       "prix": null,
+       "cies": null
+      }
+     ],
+     "rapport_2": 2.022,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-msy-vol-2026-12-19-2027-01-02-y",
+     "origine": "YUL",
+     "destination": "MSY",
+     "depart": "2026-12-19",
+     "retour": "2027-01-02",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 2,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 4,
+       "prix": 3836,
+       "cies": [
+        "Delta"
+       ]
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-nyc-vol-2026-12-22-2026-12-29-y",
+     "origine": "YUL",
+     "destination": "NYC",
+     "depart": "2026-12-22",
+     "retour": "2026-12-29",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 2,
+       "prix": 1840,
+       "cies": [
+        "Delta"
+       ]
+      },
+      {
+       "adultes": 4,
+       "prix": 3732,
+       "cies": [
+        "Delta"
+       ]
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-nyc-vol-2027-06-24-2027-06-27-y",
+     "origine": "YUL",
+     "destination": "NYC",
+     "depart": "2027-06-24",
+     "retour": "2027-06-27",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": 625,
+       "cies": [
+        "Delta"
+       ]
+      },
+      {
+       "adultes": 2,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 4,
+       "prix": 2596,
+       "cies": [
+        "Delta"
+       ]
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": 4.154
+    }
+   ]
+  },
+  {
+   "lu_le": "2026-12-11T12:02:57+00:00",
+   "arret": null,
+   "billets": [
+    {
+     "id": "yul-ord-vol-2027-03-25-2027-03-29-y",
+     "origine": "YUL",
+     "destination": "ORD",
+     "depart": "2027-03-25",
+     "retour": "2027-03-29",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": 583,
+       "cies": [
+        "American"
+       ]
+      },
+      {
+       "adultes": 2,
+       "prix": null,
+       "cies": null,
+       "erreur": "ValueError: bloc de données absent"
+      },
+      {
+       "adultes": 4,
+       "prix": null,
+       "cies": null
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-puj-vol-2026-12-17-2026-12-31-y",
+     "origine": "YUL",
+     "destination": "PUJ",
+     "depart": "2026-12-17",
+     "retour": "2026-12-31",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": 676,
+       "cies": [
+        "Flair Airlines"
+       ]
+      },
+      {
+       "adultes": 2,
+       "prix": null,
+       "cies": null,
+       "erreur": "ValueError: bloc de données absent"
+      },
+      {
+       "adultes": 4,
+       "prix": null,
+       "cies": null,
+       "erreur": "ValueError: bloc de données absent"
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-puj-vol-2027-03-01-2027-03-07-y",
+     "origine": "YUL",
+     "destination": "PUJ",
+     "depart": "2027-03-01",
+     "retour": "2027-03-07",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": 774,
+       "cies": [
+        "Air Canada"
+       ]
+      },
+      {
+       "adultes": 2,
+       "prix": null,
+       "cies": null,
+       "erreur": "ValueError: bloc de données absent"
+      },
+      {
+       "adultes": 4,
+       "prix": null,
+       "cies": null,
+       "erreur": "ValueError: bloc de données absent"
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-pvg-vol-2027-03-09-2027-03-23-y",
+     "origine": "YUL",
+     "destination": "PVG",
+     "depart": "2027-03-09",
+     "retour": "2027-03-23",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": null,
+       "cies": null,
+       "erreur": "ValueError: bloc de données absent"
+      },
+      {
+       "adultes": 2,
+       "prix": 3640,
+       "cies": [
+        "Delta",
+        "Korean Air"
+       ]
+      },
+      {
+       "adultes": 4,
+       "prix": null,
+       "cies": null,
+       "erreur": "ValueError: bloc de données absent"
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-rak-vol-2027-02-12-2027-02-21-y",
+     "origine": "YUL",
+     "destination": "RAK",
+     "depart": "2027-02-12",
+     "retour": "2027-02-21",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": null,
+       "cies": null,
+       "erreur": "ValueError: bloc de données absent"
+      },
+      {
+       "adultes": 2,
+       "prix": 1711,
+       "cies": [
+        "Tap Air Portugal"
+       ]
+      },
+      {
+       "adultes": 4,
+       "prix": 3761,
+       "cies": [
+        "Tap Air Portugal"
+       ]
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    }
+   ]
+  },
+  {
+   "lu_le": "2026-12-12T12:47:58+00:00",
+   "arret": null,
+   "billets": [
+    {
+     "id": "yul-sjo-vol-2026-12-19-2027-01-02-y",
+     "origine": "YUL",
+     "destination": "SJO",
+     "depart": "2026-12-19",
+     "retour": "2027-01-02",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": 1262,
+       "cies": [
+        "American"
+       ]
+      },
+      {
+       "adultes": 2,
+       "prix": 2596,
+       "cies": [
+        "COPA"
+       ]
+      },
+      {
+       "adultes": 4,
+       "prix": null,
+       "cies": null
+      }
+     ],
+     "rapport_2": 2.057,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-sju-vol-2026-12-19-2027-01-02-y",
+     "origine": "YUL",
+     "destination": "SJU",
+     "depart": "2026-12-19",
+     "retour": "2027-01-02",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": 1282,
+       "cies": [
+        "American"
+       ]
+      },
+      {
+       "adultes": 2,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 4,
+       "prix": 5879,
+       "cies": [
+        "American"
+       ]
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": 4.586
+    },
+    {
+     "id": "yul-yvr-vol-2027-01-28-2027-02-05-y",
+     "origine": "YUL",
+     "destination": "YVR",
+     "depart": "2027-01-28",
+     "retour": "2027-02-05",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 2,
+       "prix": 554,
+       "cies": [
+        "Flair Airlines"
+       ]
+      },
+      {
+       "adultes": 4,
+       "prix": 1108,
+       "cies": [
+        "Flair Airlines"
+       ]
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-bcn-vol-2026-12-22-2027-01-03-y",
+     "origine": "YUL",
+     "destination": "BCN",
+     "depart": "2026-12-22",
+     "retour": "2027-01-03",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 2,
+       "prix": null,
+       "cies": null
+      },
+      {
+       "adultes": 4,
+       "prix": 8336,
+       "cies": [
+        "Air Transat"
+       ]
+      }
+     ],
+     "rapport_2": null,
+     "rapport_4": null
+    },
+    {
+     "id": "yul-bcn-vol-2027-01-14-2027-01-21-y",
+     "origine": "YUL",
+     "destination": "BCN",
+     "depart": "2027-01-14",
+     "retour": "2027-01-21",
+     "lu": [
+      {
+       "adultes": 1,
+       "prix": 702,
+       "cies": [
+        "SWISS"
+       ]
+      },
+      {
+       "adultes": 2,
+       "prix": 1403,
+       "cies": [
+        "SWISS"
+       ]
+      },
+      {
+       "adultes": 4,
+       "prix": null,
+       "cies": null
+      }
+     ],
+     "rapport_2": 1.999,
+     "rapport_4": null
+    }
+   ]
+  }
+ ]
+}

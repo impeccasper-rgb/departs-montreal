@@ -79,7 +79,7 @@ jobs:
         run: |
           mkdir -p _site/data
           cp index.html land.json .nojekyll og-image.png _site/
-          cp data/public.json data/watch_routes.json data/bagages.json data/points.json data/entree.json data/frais_change.json data/annulation.json data/feries.json data/assurance.json data/greves.json data/taxes_destination.json _site/data/
+          cp data/public.json data/watch_routes.json data/bagages.json data/points.json data/entree.json data/frais_change.json data/annulation.json data/droits.json data/feries.json data/assurance.json data/greves.json data/taxes_destination.json _site/data/
           python scripts/fetch_taux.py data/taux_change.json _site/data/taux_change.json || cp data/taux_change.json _site/data/
           cp data/points_veille.json _site/data/ 2>/dev/null || true
           cp etat/*.json etat/feed.xml etat/calendar.ics _site/data/ 2>/dev/null || true

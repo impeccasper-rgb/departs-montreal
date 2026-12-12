@@ -903,6 +903,14 @@ function asHtml(d){if(!d||!d.country||d.country==='Canada')return'';loadAS();con
   const r=a.regle||{},ok=typeof r.texte==='string'&&r.texte&&url(r.src)&&pd(r.lu),x=ok?` · ${esc(r.texte)} (<a href="${esc(url(r.src))}" target="_blank" rel="noopener">source officielle, lue le ${esc(fmtD.format(pd(r.lu)))} ↗</a>)`:'';
   return`<p class="note">🏥 <b>Assurance maladie voyage et absence du Québec :</b> à vérifier avant de réserver (ce que la RAMQ couvre hors du Québec, et combien de jours d'absence on peut cumuler sans perdre la couverture) · <a href="${esc(url(a.ramq)||'https://www.ramq.gouv.qc.ca/')}" target="_blank" rel="noopener">RAMQ ↗</a>${x} · aucun prix d'assurance, rien n'est ajouté au prix affiché</p>`}
 function asDw(){const q=$('#dwas');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.as);if(d)q.innerHTML=asHtml(d)}
+/* droits du passager en cas de retard ou d'annulation : data/droits.json ; la règle n'est affichée que lue (statut « lu » + phrase + source https + date), sinon « à vérifier » avec le lien officiel ; aucun montant ni délai de mémoire, rien n'est ajouté au prix ni à la note */
+const DR={d:null,l:false},CAORIG=['YUL','YHU','YQB','YOW','YYZ','YTZ'];
+function loadDR(){if(DR.d||DR.l)return;DR.l=true;fetch('data/droits.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{DR.d=j&&typeof j==='object'?j:{}}).catch(()=>{DR.d={err:1}}).finally(()=>{DR.l=false;drDw()})}
+function drHtml(d){if(!d||d.category!=='vol')return'';loadDR();const ca=CAORIG.includes(d.origin||'YUL')||d.country==='Canada',e=ca?((DR.d&&DR.d.regimes)||{}).Canada:null;
+  if(e&&e.statut==='lu'&&typeof e.regle==='string'&&e.regle&&url(e.src)&&pd(e.lu))return`<p class="note">⚖ <b>Droits en cas de retard ou d'annulation (${esc(e.nom||'vol vers, depuis ou à l\'intérieur du Canada')}) :</b> ${esc(e.regle)} · <a href="${esc(url(e.src))}" target="_blank" rel="noopener">source officielle, lue le ${esc(fmtD.format(pd(e.lu)))} ↗</a> · rien n'est ajouté au prix ni à la note</p>`;
+  const lk=ca&&e&&url(e.page)?` (vol vers ou depuis le Canada : <a href="${esc(url(e.page))}" target="_blank" rel="noopener">règlement de l'Office des transports du Canada ↗</a>)`:' (le régime dépend du trajet : Canada, Europe ou États-Unis)';
+  return`<p class="note">⚖ <b>Droits en cas de retard ou d'annulation :</b> à vérifier${lk} · rien n'est ajouté au prix ni à la note</p>`}
+function drDw(){const q=$('#dwdr');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.dr);if(d)q.innerHTML=drHtml(d)}
 /* grèves annoncées : data/greves.json ; une grève n'est affichée que lue (résumé + aéroports + dates + source https + date de lecture) ET si elle recoupe les dates et un aéroport du vol ; jamais « aucune grève » (absence de preuve) ; rien n'est ajouté au prix ni à la note */
 const GR={d:null,l:false};
 function loadGR(){if(GR.d||GR.l)return;GR.l=true;fetch('data/greves.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{GR.d=j&&typeof j==='object'?j:{}}).catch(()=>{GR.d={err:1}}).finally(()=>{GR.l=false;grDw()})}
@@ -1374,6 +1382,7 @@ function openD(id){const d=S.deals.find(x=>x.id===id);if(!d)return;openId=id;if(
   <div id="dwtx" data-tx="${esc(d.id)}">${txHtml(d)}</div>
   <div id="dwan" data-an="${esc(d.id)}">${anHtml(d)}</div>
   <div id="dwas" data-as="${esc(d.id)}">${asHtml(d)}</div>
+  <div id="dwdr" data-dr="${esc(d.id)}">${drHtml(d)}</div>
   <div id="dwgr" data-gr="${esc(d.id)}">${grHtml(d)}</div>
   ${pxHtml(d)}
   ${others.length?`<div class="lvc" style="margin:10px 0"><b>Autres dates et sources pour ${esc(d.destination_city||'cette destination')}</b>${others.map(x=>{const dd=x.p-sc.tot;return`<div class="alt"><span>${x.id?`<button class="btn" style="min-height:34px;padding:2px 8px" data-id="${esc(x.id)}">`:''}${x.ds?esc(fmtD.format(pd(x.ds))):'?'} → ${x.de?esc(fmtD.format(pd(x.de))):'?'}${x.id?'</button>':''} <span class="note">${esc(x.src)}</span></span><span class="num">${$$(x.p)} <span class="note">(${dd>0?'+':''}${$$(dd)})</span></span></div>`}).join('')}</div>`:''}

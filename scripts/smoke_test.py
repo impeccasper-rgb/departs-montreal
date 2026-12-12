@@ -119,6 +119,23 @@ try:
     print('annulation.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
 except Exception as e:
     print('annulation.json : ÉCHEC', e); ok = False
+# Droits du passager (retard, annulation) : une règle seulement lue (statut « lu » + phrase + source https + date) ; sinon « à lire » sans règle ni montant, avec un lien https officiel.
+try:
+    dr = json.load(open(os.path.join(ROOT, 'data', 'droits.json'), encoding='utf-8'))
+    bad = []
+    for k, e in (dr.get('regimes') or {}).items():
+        if e.get('statut') == 'lu':
+            if not (isinstance(e.get('regle'), str) and e['regle'] and str(e.get('src', '')).startswith('https://') and re.match(r'^\d{4}-\d{2}-\d{2}$', str(e.get('lu')))):
+                bad.append(k)
+        elif e.get('statut') != 'à lire' or e.get('regle') is not None or e.get('src') is not None or e.get('lu') is not None:
+            bad.append(k)
+        if e.get('page') is not None and not str(e['page']).startswith('https://'):
+            bad.append(k + ' (lien)')
+    if not (dr.get('regimes') or {}).get('Canada'):
+        bad.append('Canada manquant')
+    print('droits.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+except Exception as e:
+    print('droits.json : ÉCHEC', e); ok = False
 # Assurance maladie en voyage : une règle seulement lue (texte + source https + date) ; sinon null et la page dit « à vérifier ». Ligne de la page : test_assurance.py.
 try:
     asu = json.load(open(os.path.join(ROOT, 'data', 'assurance.json'), encoding='utf-8'))

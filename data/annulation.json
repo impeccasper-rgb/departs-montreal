@@ -1,5 +1,5 @@
 {
-  "maj": "2026-12-10",
+  "maj": "2026-12-12",
   "avertissement": "Annulation gratuite après l'achat (fenêtre de 24 h), par transporteur. Jamais écrite de mémoire : une règle n'apparaît ici qu'avec `statut: \"lu\"`, la phrase exacte de la page officielle de la compagnie (`regle`), son adresse https (`src`) et la date de lecture (`lu`). Tant que le statut est « à lire », la page affiche seulement « à vérifier chez la compagnie ». Rien n'est ajouté au prix ni à la note.",
   "piste": "https://milesopedia.com/guides/strategies/annulation-24-heures-billets-avion/ (résumé non vérifié : à confirmer sur les pages officielles ci-dessous avant toute ligne)",
   "transporteurs": {
@@ -25,20 +25,23 @@
       "statut": "à lire",
       "regle": null,
       "src": null,
-      "lu": null
+      "lu": null,
+      "raison": "Lecture du 12 déc. 2026 : les 3 pages officielles essayées (flyflair.com/flight-changes, /travel-info/optional-fees-and-charges, /resell/terms-and-conditions) ont refusé la lecture (erreur 4xx permanente) ; la recherche ne renvoie que des adresses de préproduction (website-stg), écartées. Aucune phrase lue : rien d'affirmé."
     },
     "Transat": {
       "statut": "à lire",
       "regle": null,
       "src": null,
-      "lu": null
+      "lu": null,
+      "raison": "Lecture du 12 déc. 2026 : la page fr-CA de demande d'annulation a refusé la lecture ; les conditions de vente en anglais (airtransat.com/en-US/legal-notice-en-us/general-terms-and-conditions, copie du 13 oct. 2026) ne contiennent aucune phrase sur l'annulation dans les 24 h suivant l'achat (le seul « 24 heures » écrit concerne les 24 h avant le départ). Aucune règle écrite."
     },
     "Sunwing": {
       "statut": "à lire",
       "regle": null,
       "src": null,
-      "lu": null
+      "lu": null,
+      "raison": "Lecture du 12 déc. 2026 : le tableau des frais (sunwing.ca/en/confirm/terms-and-conditions-chart) ne parle pas d'une annulation sous 24 h (barème selon les jours avant le départ) ; la page des conditions (sunwing.ca/en/confirm/terms-and-conditions) n'a rendu que la table des matières, sections détaillées non lues. Aucune règle écrite."
     }
   },
-  "note": "Lu le 10 déc. 2026 (pages officielles, phrases exactes) : Air Canada, WestJet, Porter. Non lus : Flair (https://www.flyflair.com/flight-changes : erreur de lecture), Transat (https://www.airtransat.com/en-US/forms/b2c-cancellation-request-24h : erreur de lecture) et Sunwing (la page https://www.sunwing.ca/en/request-a-refund ne parle pas d'une annulation sous 24 h ; Sunwing vend surtout des forfaits, voir ceux de WestJet Vacations / Sunwing Vacations, exclus de la règle de WestJet). Porter : seule la première partie de la FAQ a été lue mot pour mot. Aucune de ces pages n'affiche de date de mise à jour : `lu` est la date de lecture."
+  "note": "Lu le 10 déc. 2026 (pages officielles, phrases exactes) : Air Canada, WestJet, Porter. Non lus : Flair (https://www.flyflair.com/flight-changes : erreur de lecture), Transat (https://www.airtransat.com/en-US/forms/b2c-cancellation-request-24h : erreur de lecture) et Sunwing (la page https://www.sunwing.ca/en/request-a-refund ne parle pas d'une annulation sous 24 h ; Sunwing vend surtout des forfaits, voir ceux de WestJet Vacations / Sunwing Vacations, exclus de la règle de WestJet). Porter : seule la première partie de la FAQ a été lue mot pour mot. Aucune de ces pages n'affiche de date de mise à jour : `lu` est la date de lecture. Suite 2 (12 déc. 2026) : Flair, Transat et Sunwing relus, toujours aucune phrase sur le 24 h après l'achat ; raisons dans `raison` de chaque entrée (champ non affiché). À ne reprendre que si l'une de ces compagnies publie une page claire."
 }

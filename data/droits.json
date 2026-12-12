@@ -1,0 +1,20 @@
+{
+  "maj": "2026-12-12",
+  "avertissement": "Droits du passager en cas de retard, d'annulation ou de correspondance manquée. Jamais écrits de mémoire : le règlement canadien est en cours de modification (consultation de l'Office des transports du Canada), donc aucun montant ni délai n'est affiché tant qu'une règle n'est pas LUE sur la page officielle. Une règle n'apparaît qu'avec `statut: \"lu\"`, la phrase exacte de la page officielle (`regle`), son adresse https (`src`) et la date de lecture (`lu`) ; sinon la page dit « à vérifier » avec le lien `page`.",
+  "regimes": {
+    "Canada": {
+      "nom": "vol vers, depuis ou à l'intérieur du Canada : Règlement sur la protection des passagers aériens",
+      "statut": "à lire",
+      "regle": null,
+      "src": null,
+      "lu": null,
+      "page": "https://otc-cta.gc.ca/fra/publication/guide-sur-retards-et-annulations-vol"
+    }
+  },
+  "sources_a_lire": [
+    "https://otc-cta.gc.ca/fra/publication/guide-sur-retards-et-annulations-vol",
+    "https://otc-cta.gc.ca/fra/consultation/consultation-sur-modifications-proposees-au-reglement-sur-protection-des-passagers",
+    "https://laws.justice.gc.ca/fra/reglements/DORS-2019-150"
+  ],
+  "note": "Création le 12 déc. 2026 : aucune règle lue (état et chiffres du règlement à lire sur les pages officielles ci-dessus). Départ d'une ville européenne : autre régime, à lire plus tard (aucune offre au départ de l'Europe pour l'instant)."
+}

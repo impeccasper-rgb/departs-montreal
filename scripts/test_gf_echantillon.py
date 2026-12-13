@@ -51,4 +51,26 @@ try:
     check('noter : fichier abîmé relu sans erreur (on repart de zéro)', json.load(open(os.path.join(f.DATA, 'gf_echantillon.json')))['echantillons'][0]['vols'] == e)
 except Exception as ex:
     check('noter : fichier abîmé relu sans erreur ' + repr(ex), False)
+
+# blocs hors vols (BACKLOG « Lecture directe Google Flights : prix habituels ») : forme compacte, sans jeton, sans interprétation
+long = 'x' * 40
+a = gfdirect.autres_blocs([None, [[long, 'CAD'], 3], [[vol(1, [seg('A', 'B')])]], None, [None, [300, 450], 2, {'k': 1}]])
+check('autres : indices des vols (2, 3) et blocs vides ignorés', set(a) == {'1', '4'})
+check('autres : nombres et textes courts gardés, textes longs remplacés par leur longueur', a['1'] == [['<texte 40>', 'CAD'], 3] and a['4'] == [None, [300, 450], 2, '<objet 1>'])
+check('autres : listes coupées à 12 éléments', gfdirect.forme(list(range(20))) == list(range(12)) + ['<+8>'])
+check('autres : profondeur limitée', gfdirect.forme([[[[1]]]], 1) == ['<liste 1>'] and gfdirect.forme([[[[1]]]], 9) == [[[[1]]]])
+gros = gfdirect.autres_blocs([None, [[i, i * 2, [i, i, i]] for i in range(12)] * 3])
+check('autres : bloc trop gros réduit, jamais plus de 700 caractères', gros and (isinstance(gros['1'], str) or len(json.dumps(gros['1'])) <= 700))
+check('autres : rien de lisible = None', gfdirect.autres_blocs([None, None, [[]], None]) is None)
+d2 = tempfile.mkdtemp()
+f.DATA = d2
+gfdirect.DERNIER_ECHANTILLON, gfdirect.DERNIERS_AUTRES = None, a
+f.noter_echantillon(legs)
+d = json.load(open(os.path.join(d2, 'gf_echantillon.json')))
+check('noter : blocs hors vols gardés seuls (sans heures de segment)', d['echantillons'] == [] and d['autres_blocs'][0]['blocs'] == a and d['autres_blocs'][0]['trajet'] == ['2026-12-20:YUL-LIS'])
+gfdirect.DERNIER_ECHANTILLON = e
+for i in range(5):
+    f.noter_echantillon(legs)
+d = json.load(open(os.path.join(d2, 'gf_echantillon.json')))
+check('noter : les deux échantillons se remplissent chacun à 3 au plus', len(d['echantillons']) == 3 and len(d['autres_blocs']) == 3)
 sys.exit(0 if ok else 1)

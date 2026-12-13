@@ -755,15 +755,24 @@ def noter_echantillon(legs):
     """Garde dans `gf_echantillon.json` (3 échantillons au plus, puis plus rien) les heures de segment brutes de la dernière lecture directe réussie
     (gfdirect.DERNIER_ECHANTILLON), pour confirmer avec l'horaire affiché par Google Flights où se trouve l'heure d'arrivée (BACKLOG « Arrivée de nuit »,
     étape 1b). Fichier interne : retiré du site par releve.yml ; aucun prix inventé, rien d'affiché."""
-    ech = getattr(gfdirect, 'DERNIER_ECHANTILLON', None)
-    if not ech:
+    ech, aut = getattr(gfdirect, 'DERNIER_ECHANTILLON', None), getattr(gfdirect, 'DERNIERS_AUTRES', None)
+    if not ech and not aut:
         return
     st = load('gf_echantillon.json', {})
     lst = st.get('echantillons') if isinstance(st.get('echantillons'), list) else []
-    if len(lst) >= 3:
+    # blocs hors vols (fourchette de « prix habituels » et niveau, BACKLOG « Lecture directe Google Flights ») : 3 au plus, comptés à part pour ne pas dépendre des heures de segment
+    la = st.get('autres_blocs') if isinstance(st.get('autres_blocs'), list) else []
+    trajet = [f'{d}:{o}-{a}' for d, o, a in legs]
+    neuf = False
+    if ech and len(lst) < 3:
+        lst.append({'vu': NOW.isoformat(), 'trajet': trajet, 'vols': ech})
+        neuf = True
+    if aut and len(la) < 3:
+        la.append({'vu': NOW.isoformat(), 'trajet': trajet, 'blocs': aut})
+        neuf = True
+    if not neuf:
         return
-    lst.append({'vu': NOW.isoformat(), 'trajet': [f'{d}:{o}-{a}' for d, o, a in legs], 'vols': ech})
-    save('gf_echantillon.json', {'note': 'cases brutes s[6], s[8], s[10], s[20], s[21] de chaque segment : à comparer à l\'horaire de Google Flights avant toute lecture', 'echantillons': lst})
+    save('gf_echantillon.json', {'note': 'cases brutes s[6], s[8], s[10], s[20], s[21] de chaque segment et forme compacte des blocs de ds:1 hors vols : à comparer à l\'écran de Google Flights avant toute lecture', 'echantillons': lst, 'autres_blocs': la})
 
 
 def direct():

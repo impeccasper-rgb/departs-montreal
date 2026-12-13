@@ -41,6 +41,42 @@ def echantillon(p, n=3):
     return out if out and len(json.dumps(out, ensure_ascii=False)) <= 4000 else None
 
 
+DERNIERS_AUTRES = None   # forme compacte des blocs de ds:1 AUTRES que les vols, du dernier appel réussi (voir autres_blocs) ; interne, jamais publié, jamais interprété
+
+
+def forme(v, prof=5):
+    """Forme compacte d'une valeur JSON : nombres, null et textes courts (16 caractères au plus) gardés tels quels ; textes plus longs remplacés par « <texte N> »
+    (jamais de jeton ni d'adresse recopiés) ; listes coupées à 12 éléments et à `prof` niveaux ; objets réduits à « <objet N> »."""
+    if v is None or isinstance(v, (bool, int, float)):
+        return v
+    if isinstance(v, str):
+        return v if len(v) <= 16 else f'<texte {len(v)}>'
+    if isinstance(v, list):
+        if prof <= 0:
+            return f'<liste {len(v)}>'
+        out = [forme(x, prof - 1) for x in v[:12]]
+        return out + [f'<+{len(v) - 12}>'] if len(v) > 12 else out
+    return f'<objet {len(v)}>' if isinstance(v, dict) else None
+
+
+def autres_blocs(p):
+    """Forme compacte des blocs de `p` autres que p[2] et p[3] (les vols), pour trouver où Google Flights place la fourchette de « prix habituels » et le niveau
+    (bas, habituel, élevé) : BACKLOG « Lecture directe Google Flights : extraire la fourchette… ». Rend {indice: forme} ; un bloc trop gros est réduit à moins de
+    niveaux (5, 3, puis 2) puis à « <trop gros N> » ; None si rien de lisible. AUCUNE interprétation : on regarde, on ne lit pas encore."""
+    out = {}
+    for i, b in enumerate(p):
+        if i in (2, 3) or b is None:
+            continue
+        for prof in (5, 3, 2):
+            f = forme(b, prof)
+            if len(json.dumps(f, ensure_ascii=False)) <= 700:
+                break
+        else:
+            f = f'<trop gros {len(json.dumps(b, ensure_ascii=False))}>'
+        out[str(i)] = f
+    return out or None
+
+
 def arrivee(segs):
     """Heure d'arrivée LOCALE de l'itinéraire aller (dernier segment) sous la forme « HH:MM », ou None.
     Cases lues : s[10] = [heure, minute] et s[21] = [année, mois, jour] (départ : s[8] et s[20]). Position confirmée le 13 déc. 2026 sur l'échantillon réel de 3 vols
@@ -63,8 +99,8 @@ def search(legs, timeout=40, adults=1):
     """legs = [(date, origine, destination), ...] ; adults = nombre d'adultes (1 par défaut : prix par personne pour un siège). Renvoie la liste des vols triés par prix :
     {prix, cies, escales, via, duree_min, arr} (arr = heure locale d'arrivée « HH:MM » ou None) ; [] si Google répond explicitement « aucun résultat » ;
     None si la page est arrivée sans résultats calculés (fréquent : à redemander, jamais à lire comme « aucun vol »)."""
-    global DERNIER_ECHANTILLON
-    DERNIER_ECHANTILLON = None
+    global DERNIER_ECHANTILLON, DERNIERS_AUTRES
+    DERNIER_ECHANTILLON = DERNIERS_AUTRES = None
     req = urllib.request.Request(gflink.url(legs, adults=adults), headers={'User-Agent': UA, 'Accept-Language': 'fr-CA,fr;q=0.9,en;q=0.8'})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as h:
@@ -100,6 +136,10 @@ def search(legs, timeout=40, adults=1):
         DERNIER_ECHANTILLON = echantillon(p)
     except Exception:
         DERNIER_ECHANTILLON = None
+    try:
+        DERNIERS_AUTRES = autres_blocs(p)
+    except Exception:
+        DERNIERS_AUTRES = None
     out = []
     for blk in (p[2], p[3]):
         if not blk or not blk[0]:

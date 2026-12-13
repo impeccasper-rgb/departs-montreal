@@ -23,6 +23,7 @@ def jour(n):
 # 1. rotation : jamais lues d'abord, destinations citées d'abord, une ville par destination en bloc, aucune paire d'une ville avec elle-même
 tous = f.eu_lh_pairs({}, 10 ** 6)
 check('rotation : toutes les paires, sans doublon, sans ville = destination', len(tous) == len(set(tous)) == len(f.EU_LH_ORIGINS) * len(f.EU_LH_DESTS) and all(o != d for o, d in tous))
+check('rotation : REP (refusé en HTTP 400 à deux relevés) hors de la rotation, KTI/SGN et le reste du long-courrier gardés', 'REP' not in f.EU_LH_DESTS and not any(d == 'REP' for o, d in tous) and 'REP' in f.LONGHAUL and 'SGN' in f.EU_LH_DESTS and 'BKK' in f.EU_LH_DESTS)
 check('rotation : DXB (citée) en tête, toutes les villes ensemble', [d for o, d in f.eu_lh_pairs({}, 5)] == ['DXB'] * 5 and {o for o, d in f.eu_lh_pairs({}, 5)} == set(f.EU_LH_ORIGINS))
 check('rotation : une paire déjà lue passe après celles jamais lues, la plus ancienne avant la plus récente',
       ('PAR', 'DXB') not in f.eu_lh_pairs({'PAR-DXB': '2026-12-09T00:00'}, 60) and f.eu_lh_pairs({'PAR-DXB': 'b', 'LON-DXB': 'a'}, 10 ** 6)[-2:] == [('LON', 'DXB'), ('PAR', 'DXB')])

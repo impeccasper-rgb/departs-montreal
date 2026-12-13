@@ -458,6 +458,15 @@ try:
         print('long-courrier d\'Europe hors ligne :', 'OK (%d contrôles)' % r.stdout.count('OK ') if r.returncode == 0 else 'ÉCHEC ' + (r.stdout + r.stderr).strip()[-300:]); ok &= r.returncode == 0
 except Exception as ex:
     print('long-courrier d\'Europe : ÉCHEC', ex); ok = False
+# Échantillon brut des heures de segment de Google Flights (gfdirect.echantillon, fetch_signals.noter_echantillon ; 3 au plus, interne) : test_gf_echantillon.py, hors ligne.
+try:
+    r = subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'scripts', 'test_gf_echantillon.py')], capture_output=True, text=True, timeout=120)
+    if r.returncode != 0 and 'No module named' in r.stderr:
+        print('échantillon des heures de segment : ignoré (module absent :', r.stderr.strip().splitlines()[-1][:80] + ')')
+    else:
+        print('échantillon des heures de segment :', 'OK (%d contrôles)' % r.stdout.count('OK ') if r.returncode == 0 else 'ÉCHEC ' + (r.stdout + r.stderr).strip()[-300:]); ok &= r.returncode == 0
+except Exception as ex:
+    print('échantillon des heures de segment : ÉCHEC', ex); ok = False
 # live() (index.html) : une offre « metamoteur-live » ou « marché » sans verified_at vieillit d'après first_seen (7 jours), au lieu de rester affichée indéfiniment.
 try:
     if not shutil.which('node'):

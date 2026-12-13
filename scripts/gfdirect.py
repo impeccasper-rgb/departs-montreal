@@ -20,10 +20,33 @@ class Refused(Exception):
     pass
 
 
+DERNIER_ECHANTILLON = None   # heures de segment BRUTES du dernier appel réussi (voir echantillon) ; interne, jamais publié, jamais interprété
+
+
+def echantillon(p, n=3):
+    """Les n premiers vols de chaque bloc : prix, compagnies et, pour chaque segment, les cases s[6] (aéroport), s[8], s[10], s[20], s[21] TELLES QUE LUES,
+    sans aucune interprétation. Sert seulement à confirmer, avec l'horaire affiché par Google Flights, où se trouvent l'heure et la date d'arrivée
+    (BACKLOG « Arrivée de nuit »). Rend None si rien de lisible ou si l'ensemble dépasse 4 000 caractères."""
+    out = []
+    for blk in (p[2], p[3]):
+        if not blk or not blk[0]:
+            continue
+        for k in blk[0][:n]:
+            try:
+                segs = k[0][2]
+                out.append({'prix': k[1][0][1], 'cies': k[0][1],
+                            'segs': [[s[i] if len(s) > i else None for i in (6, 8, 10, 20, 21)] for s in segs]})
+            except (IndexError, TypeError):
+                continue
+    return out if out and len(json.dumps(out, ensure_ascii=False)) <= 4000 else None
+
+
 def search(legs, timeout=40, adults=1):
     """legs = [(date, origine, destination), ...] ; adults = nombre d'adultes (1 par défaut : prix par personne pour un siège). Renvoie la liste des vols triés par prix :
     {prix, cies, escales, via, duree_min} ; [] si Google répond explicitement « aucun résultat » ;
     None si la page est arrivée sans résultats calculés (fréquent : à redemander, jamais à lire comme « aucun vol »)."""
+    global DERNIER_ECHANTILLON
+    DERNIER_ECHANTILLON = None
     req = urllib.request.Request(gflink.url(legs, adults=adults), headers={'User-Agent': UA, 'Accept-Language': 'fr-CA,fr;q=0.9,en;q=0.8'})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as h:
@@ -55,6 +78,10 @@ def search(legs, timeout=40, adults=1):
     p = json.loads(data)
     if len(p) < 4 or (not p[2] and not p[3]):
         return None
+    try:
+        DERNIER_ECHANTILLON = echantillon(p)
+    except Exception:
+        DERNIER_ECHANTILLON = None
     out = []
     for blk in (p[2], p[3]):
         if not blk or not blk[0]:

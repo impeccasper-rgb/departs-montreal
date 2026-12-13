@@ -342,7 +342,8 @@ EU_NOMS = {'Ville de Madrid': 'Madrid', 'Teneriffe': 'Tenerife', 'Buda': 'Budape
 # On interroge aussi, une paire (ville, destination lointaine) à la fois, les plus longtemps non lues d'abord, à chaque relevé d'Europe
 # (toutes les 6 h : 60 paires par passage, tout le tour en ~34 h) ; l'état et les prix lus restent dans `eu_lh.json` (72 h au plus), jamais de prix estimé.
 EU_LH_ORIGINS = 'PAR LON AMS FRA MAD'.split()
-_EU_LH = [d for d in LONGHAUL if d != 'IST']
+EU_LH_EXCLUS = {'REP'}      # Aviasales refuse PAR-REP (HTTP 400) à deux relevés d'Europe distincts (13 déc., 05 h 53 et 11 h 53 UTC) : retiré de la rotation
+_EU_LH = [d for d in LONGHAUL if d != 'IST' and d not in EU_LH_EXCLUS]
 EU_LH_DESTS = [d for d in SONDE_PRIO if d in _EU_LH] + [d for d in _EU_LH if d not in SONDE_PRIO] + 'YUL YTO NYC MIA LAX CUN PUJ'.split()
 EU_LH_PER_RUN = 60          # paires lues par passage
 EU_LH_MONTHS = 2            # mois les moins chers gardés par paire (un prix par route et par mois, comme le reste du fichier)
@@ -744,6 +745,21 @@ def compter_motif_erreur(st, message):
         if c in f or len(f) < 8:
             f[c] = f.get(c, 0) + 1
 
+def noter_echantillon(legs):
+    """Garde dans `gf_echantillon.json` (3 échantillons au plus, puis plus rien) les heures de segment brutes de la dernière lecture directe réussie
+    (gfdirect.DERNIER_ECHANTILLON), pour confirmer avec l'horaire affiché par Google Flights où se trouve l'heure d'arrivée (BACKLOG « Arrivée de nuit »,
+    étape 1b). Fichier interne : retiré du site par releve.yml ; aucun prix inventé, rien d'affiché."""
+    ech = getattr(gfdirect, 'DERNIER_ECHANTILLON', None)
+    if not ech:
+        return
+    st = load('gf_echantillon.json', {})
+    lst = st.get('echantillons') if isinstance(st.get('echantillons'), list) else []
+    if len(lst) >= 3:
+        return
+    lst.append({'vu': NOW.isoformat(), 'trajet': [f'{d}:{o}-{a}' for d, o, a in legs], 'vols': ech})
+    save('gf_echantillon.json', {'note': 'cases brutes s[6], s[8], s[10], s[20], s[21] de chaque segment : à comparer à l\'horaire de Google Flights avant toute lecture', 'echantillons': lst})
+
+
 def direct():
     """Vérifie EN DIRECT sur la page publique de Google Flights (scripts/gfdirect.py), sans intermédiaire payant.
     Même file et même format de résultat que serpapi() (insights.json). Garde-fous : « palier » recherches par passage
@@ -797,7 +813,9 @@ def direct():
 
     def ask(legs):
         st['used_day'] += 1                                # chaque requête HTTP compte, nouvel essai compris
-        return gfdirect.search(legs)
+        r = gfdirect.search(legs)
+        noter_echantillon(legs)
+        return r
 
     for i, d in enumerate(queue):
         if st['used_day'] >= cap:

@@ -121,4 +121,42 @@ check('europe() : le relevé annonce le long-courrier', 'long-courrier' in res a
 check('europe() : le prix long-courrier plus bas remplace celui du mois (520 au lieu de 900)', cle.get('PAR-BKK|' + mois(30), {}).get('p') == 520 and cle['PAR-BKK|' + mois(30)]['al'] == 'TG')
 check('europe() : un mois hors du relevé mensuel apparaît (560), le court-courrier reste (40)', cle.get('PAR-BKK|' + mois(200), {}).get('p') == 560 and cle.get('PAR-BCN|' + mois(0), {}).get('p') == 40)
 check('europe() : une ligne par route et par mois', len(cle) == len(eu['items']))
+
+# 5. motif de l'échec (constat du 13 déc. : REP échouait à chaque passage sans qu'on sache pourquoi) : code HTTP, réponse non JSON, délai, type ; jamais le texte de l'erreur
+import urllib.error
+http400 = lambda: urllib.error.HTTPError('https://api.travelpayouts.com/x?token=SECRET', 400, 'Bad Request', {}, None)
+check('motif_erreur : HTTP 400, réponse non JSON, délai dépassé, réseau, autre type ; jamais le texte (jeton)',
+      f.motif_erreur(http400()) == 'HTTP 400' and f.motif_erreur(json.JSONDecodeError('x', 'y', 0)) == 'réponse non JSON' and f.motif_erreur(TimeoutError('t')) == 'délai dépassé'
+      and f.motif_erreur(urllib.error.URLError(ConnectionResetError('r'))) == 'réseau : ConnectionResetError' and f.motif_erreur(RuntimeError('token=SECRET')) == 'RuntimeError')
+json.dump({'seen': {}, 'items': {}}, open(os.path.join(f.DATA, 'eu_lh.json'), 'w'))
+appels.clear()
+
+
+def refus_400(o, d):
+    appels.append((o, d))
+    if d == f.EU_LH_DESTS[0]:
+        raise http400()
+    return []
+
+
+mot = []
+_, n6, e6 = f.eu_longhaul('essai', 12, refus_400, mot)
+check('eu_longhaul : la première erreur de la destination en échec est gardée (une seule fois, sans le jeton) et la rotation continue',
+      mot == [f'{appels[0][0]}-{f.EU_LH_DESTS[0]} : HTTP 400'] and e6 == 1 and n6 >= 5 and 'SECRET' not in ' '.join(mot))
+check('eu_longhaul sans liste de motifs : comportement inchangé', f.eu_longhaul('essai', 0, refus_400)[1:] == (0, 0))
+
+# 5 bis. europe() : le motif apparaît dans la chaîne rendue (runs_log.json, champ « europe »)
+f.DATA = tempfile.mkdtemp()
+
+
+def get_400(url, timeout=30):
+    if 'destination=BKK' in url:
+        raise http400()
+    return faux_get(url, timeout)
+
+
+f.get = get_400
+res2 = f.europe()
+check('europe() : une destination en échec nomme son motif dans le relevé (« BKK : HTTP 400 »), sans jeton', 'lecture(s) long-courrier en échec (' in res2 and 'BKK : HTTP 400' in res2 and 'essai' not in res2 and 'token' not in res2)
+f.get = faux_get
 sys.exit(0 if ok else 1)

@@ -11,7 +11,7 @@
 Rien n'est inventé : chaque élément garde sa source et son heure. Ces signaux ne sont
 PAS des offres vérifiées : la veille hebdomadaire et les vérifications en direct les confirment.
 """
-import json, os, re, time, datetime, statistics, urllib.request, urllib.parse
+import json, os, re, time, datetime, statistics, urllib.request, urllib.parse, urllib.error, socket
 import feedparser
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -379,9 +379,24 @@ def eu_lh_rows(rows, o, d, today):
     return sorted(best.values(), key=lambda x: x['p'])[:EU_LH_MONTHS]
 
 
-def eu_longhaul(tok, per_run=EU_LH_PER_RUN, fetch=None):
+def motif_erreur(ex):
+    """Motif COURT d'une lecture en échec, pour le journal : code HTTP, « réponse non JSON », « délai dépassé », « réseau : <type> » ou le type de l'erreur.
+    Jamais le texte de l'erreur (il pourrait contenir l'adresse demandée, donc le jeton)."""
+    if isinstance(ex, urllib.error.HTTPError):
+        return f'HTTP {ex.code}'
+    if isinstance(ex, ValueError):                     # json.JSONDecodeError (page HTML, réponse vide) est une ValueError
+        return 'réponse non JSON'
+    if isinstance(ex, (TimeoutError, socket.timeout)):
+        return 'délai dépassé'
+    if isinstance(ex, urllib.error.URLError):
+        return 'réseau : ' + type(ex.reason).__name__
+    return type(ex).__name__[:40]
+
+
+def eu_longhaul(tok, per_run=EU_LH_PER_RUN, fetch=None, motifs=None):
     """Lit `per_run` paires long-courrier (rotation dans `eu_lh.json`) ; rend ({'PAR-BKK|2027-02': ligne}, appels, erreurs). Trois échecs d'affilée
-    (quota, panne) arrêtent le passage sans marquer les paires restantes comme lues ; une paire lue sans résultat n'a simplement aucun prix."""
+    (quota, panne) arrêtent le passage sans marquer les paires restantes comme lues ; une paire lue sans résultat n'a simplement aucun prix.
+    `motifs` (liste, facultative) reçoit « ORIGINE-DESTINATION : motif » pour la PREMIÈRE erreur de chaque destination en échec (3 au plus : voir motif_erreur)."""
     def lire(o, d):
         q = urllib.parse.urlencode({'origin': o, 'destination': d, 'one_way': 'true', 'sorting': 'price', 'direct': 'false',
                                     'currency': 'cad', 'limit': 30, 'page': 1, 'unique': 'false', 'token': tok})
@@ -399,9 +414,11 @@ def eu_longhaul(tok, per_run=EU_LH_PER_RUN, fetch=None):
             rows = fetch(o, d)
             calls += 1
             ko = 0
-        except Exception:
+        except Exception as ex:
             errs += 1
             mauvaises.add(d)
+            if motifs is not None:
+                motifs.append(f'{o}-{d} : {motif_erreur(ex)}')
             ko += 1                                    # donc 3 échecs d'affilée = 3 destinations différentes (quota, panne) : arrêt
             if ko >= 3:
                 break
@@ -470,8 +487,9 @@ def europe():
         if errs >= 3:
             break
     lh_n = lh_ko = 0
+    lh_motifs = []                                     # « PAR-REP : HTTP 400 » : la cause d'une destination en échec devient lisible dans runs_log.json
     if errs < 3:                                       # long-courrier : destinations lointaines, une paire à la fois, en rotation (eu_longhaul)
-        lh, lh_calls, lh_errs = eu_longhaul(tok)
+        lh, lh_calls, lh_errs = eu_longhaul(tok, motifs=lh_motifs)
         calls += lh_calls
         lh_ko = lh_errs                                # lectures en échec ce passage, notées dans le relevé (rien n'était visible avant)
         for k, x in lh.items():
@@ -509,7 +527,7 @@ def europe():
                          'note': "Allers simples au départ de l'Europe, prix en cache Aviasales (2 à 7 jours) en CAD, à confirmer chez le vendeur ; "
                                  "un prix par route et par mois (le moins cher relevé) ; an = nettement sous la médiane de nos relevés.",
                          'names': eu_names(items), 'items': items})
-    return f'{len(items)} routes-mois depuis {len(EU_ORIGINS)} villes européennes ({calls} appels, dont {lh_n} routes long-courrier), {n_an} anomalies' + (f' ; {lh_ko} lecture(s) long-courrier en échec' if lh_ko else '')
+    return f'{len(items)} routes-mois depuis {len(EU_ORIGINS)} villes européennes ({calls} appels, dont {lh_n} routes long-courrier), {n_an} anomalies' + (f' ; {lh_ko} lecture(s) long-courrier en échec' + (' (' + ', '.join(lh_motifs) + ')' if lh_motifs else '') if lh_ko else '')
 
 
 # grands hubs long-courriers : le planificateur bâtit ses combinaisons sur un billet aller-retour Montréal ⇄ hub

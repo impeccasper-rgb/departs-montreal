@@ -61,6 +61,14 @@ CAS = [  # (nom, données du fichier, offre)
     ('coût lu, source non https', FC(cout=20, devise='GBP', cout_src='http://exemple.test/c', cout_lu='2099-12-21', cout_validite='<b>x</b>', cout_note='<i>n</i>'), D),
     ('coût lu, sans date', FC(cout=20, devise='GBP', cout_src='https://exemple.test/c'), D),
     ('coût absent', FC(), D),
+    ('aller simple, fiche continuation', FC(exigence='Visa non exigé ; un billet de retour ou de continuation peut être demandé'), dict(D, trip_type='aller simple')),
+    ('aller simple, fiche billet de sortie', FC(exigence='Un Billet de sortie est exigé'), dict(D, trip_type='aller simple')),
+    ('aller-retour, fiche continuation', FC(exigence='Visa non exigé ; un billet de retour ou de continuation peut être demandé'), dict(D, trip_type='aller-retour')),
+    ('2 allers simples, fiche continuation', FC(exigence='Visa non exigé ; un billet de retour ou de continuation peut être demandé'), dict(D, trip_type='2 allers simples')),
+    ('type absent, fiche continuation', FC(exigence='Visa non exigé ; un billet de retour ou de continuation peut être demandé'), D),
+    ('aller simple, fiche sans continuation', FC(exigence='Visa non exigé ; passeport valide'), dict(D, trip_type='aller simple')),
+    ('aller simple, pays sans fiche', F, dict(D, country='Mexique', trip_type='aller simple')),
+    ('aller simple, clé composée, une fiche continuation', dict(F, pays={'Panama': {'exigence': 'Billet de retour ou de continuation', 'src': 'https://exemple.test/pa', 'lu': '2099-12-21'}, 'Colombie': {'exigence': 'Formulaire en ligne B', 'src': 'https://exemple.test/co', 'lu': '2099-12-21'}}), dict(D, country='Panama / Colombie', trip_type='aller simple')),
     ('clé composée, balise dans le pays', dict(F, pays={'<i>x</i>': {'exigence': 'A', 'src': 'https://exemple.test/x', 'lu': '2099-12-21'}, 'Colombie': {'exigence': 'B', 'src': 'https://exemple.test/co', 'lu': '2099-12-21'}}), dict(D, country='<i>x</i> / Colombie')),
 ]
 FICHE = {'exigence': 'Visa non exigé', 'src': 'https://exemple.test/mx', 'lu': '2099-12-20', 'avant_depart': False}
@@ -78,8 +86,11 @@ FIL = [  # (nom, fichier, offre) : filtre « sans visa ni autorisation à demand
 ]
 REEL = json.load(open(os.path.join(ROOT, 'data', 'entree.json'), encoding='utf-8'))  # fichier réel : fiches des pays lues sur voyage.gc.ca
 PAYS = ['Mexique', 'Thaïlande', 'Japon', 'États-Unis', 'Royaume-Uni', 'République dominicaine', 'Cuba', 'Maroc', 'Turquie', 'Émirats arabes unis']
-JS = (SRC + '\nconst CAS=' + json.dumps(CAS) + ';\nconst REEL=' + json.dumps(REEL) + ';\nconst PAYS=' + json.dumps(PAYS) + ';\nconst FIL=' + json.dumps(FIL) + ';\n'
+CONT_ATT = ['Îles Turques-et-Caïques', 'Porto Rico (É.-U.)', 'Porto Rico (États-Unis)', 'Martinique (France)']  # fiches lues le 11-12 déc. qui nomment « billet de retour ou de continuation »
+ASP = CONT_ATT + ['Mexique', 'Thaïlande', 'Madagascar']  # + deux fiches sans continuation et un pays sans fiche
+JS = (SRC + '\nconst CAS=' + json.dumps(CAS) + ';\nconst REEL=' + json.dumps(REEL) + ';\nconst PAYS=' + json.dumps(PAYS) + ';\nconst FIL=' + json.dumps(FIL) + ';\nconst ASP=' + json.dumps(ASP) + ';\n'
       "console.log(JSON.stringify({c:CAS.map(([n,f,d])=>{EN.d=f;return enHtml(d)}),r:PAYS.concat(['Madagascar','Canada','Panama / Colombie','Panama / Madagascar','Porto Rico (É.-U.)','Porto Rico (États-Unis)','Martinique (France)']).map(p=>{EN.d=REEL;return enHtml({country:p,price_cad:1200})}),"
+      "a:ASP.map(p=>{EN.d=REEL;return[enHtml({country:p,trip_type:'aller simple',price_cad:1200}),enHtml({country:p,trip_type:'aller-retour',price_cad:1200})]}),"
       "f:FIL.map(([n,f,c])=>{EN.d=f;return sansDemarche(c)}),g:PAYS.concat(['Madagascar','Canada','Canada / Mexique','Mexique / Royaume-Uni','Espagne','constructor','Martinique (France)',null]).map(p=>{EN.d=REEL;return sansDemarche(p===null?{price_cad:900}:{country:p})}),n:(()=>{EN.d=null;EN.l=true;return sansDemarche({country:'Mexique'})})()}));\n")
 with tempfile.TemporaryDirectory() as td:
     f = os.path.join(td, 't.js'); open(f, 'w', encoding='utf-8').write(JS)
@@ -154,5 +165,19 @@ check('coût lu : source du coût https = lien et date de lecture ; non https ou
       and all('coût lu : 20 GBP' in S[k] and 'source du coût' not in S[k] and 'exemple.test/c' not in S[k] for k in ('coût lu, source non https', 'coût lu, sans date'))
       and '<b>x</b>' not in S['coût lu, source non https'] and '<i>n</i>' not in S['coût lu, source non https'] and '&lt;b&gt;x&lt;/b&gt;' in S['coût lu, source non https'] and '&lt;i&gt;n&lt;/i&gt;' in S['coût lu, source non https']
       and 'coût lu' not in S['coût absent'] and '1200' not in S['coût lu, source https'] and '1 200' not in S['coût lu, source https'], (S['coût lu, source https'][-300:], S['coût lu, source non https'][-300:]))
+XS = 'Preuve de voyage de sortie possible au comptoir'
+check('aller simple vers une fiche « billet de retour ou de continuation » (ou « billet de sortie ») : la ligne 🛂 ajoute « Preuve de voyage de sortie possible au comptoir », texte fixe, sans prix ni conseil de faux billet',
+      all(XS in S[k] and '🛂' in S[k] and "ne la fournit pas" in S[k] and not re.search(r'1\s?200|faux billet|réserv\w+ un billet', S[k]) for k in ('aller simple, fiche continuation', 'aller simple, fiche billet de sortie')),
+      (S['aller simple, fiche continuation'][-300:], S['aller simple, fiche billet de sortie'][-300:]))
+check('aller-retour, 2 allers simples, type absent, fiche sans continuation, pays sans fiche : jamais l\'avertissement ; un pays sans fiche reste « à vérifier » seulement',
+      all(XS not in S[k] for k in ('aller-retour, fiche continuation', '2 allers simples, fiche continuation', 'type absent, fiche continuation', 'aller simple, fiche sans continuation', 'aller simple, pays sans fiche')) and GEN(S['aller simple, pays sans fiche']))
+KC = S['aller simple, clé composée, une fiche continuation']
+check('clé composée en aller simple : seul le pays dont la fiche parle de continuation porte l\'avertissement (une seule fois)', KC.count(XS) == 1 and KC.count('🛂') == 2 and KC.index(XS) < KC.index('Colombie'), KC)
+AS = dict(zip(ASP, OUT['a']))
+check('fichier réel : ' + ', '.join(CONT_ATT) + ' (fiches voyage.gc.ca « billet de retour ou de continuation ») : l\'aller simple porte l\'avertissement, l\'aller-retour jamais',
+      sorted(k for k, v in REEL['pays'].items() if re.search(r'billet de (retour ou de continuation|retour ou de sortie|continuation|sortie)', v['exigence'], re.I)) == sorted(CONT_ATT)
+      and all(XS in AS[k][0] and XS not in AS[k][1] for k in CONT_ATT), {k: (XS in v[0], XS in v[1]) for k, v in AS.items()})
+check('fichier réel : Mexique, Thaïlande (fiche sans continuation) et Madagascar (sans fiche) : aucun avertissement, même en aller simple',
+      all(XS not in AS[k][0] and XS not in AS[k][1] for k in ('Mexique', 'Thaïlande', 'Madagascar')))
 check('fiches pas encore chargées : rien ne passe', OUT['n'] is False)
 sys.exit(0 if ok else 1)

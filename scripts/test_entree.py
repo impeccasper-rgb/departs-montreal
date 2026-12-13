@@ -180,4 +180,48 @@ check('fichier réel : ' + ', '.join(CONT_ATT) + ' (fiches voyage.gc.ca « bille
 check('fichier réel : Mexique, Thaïlande (fiche sans continuation) et Madagascar (sans fiche) : aucun avertissement, même en aller simple',
       all(XS not in AS[k][0] and XS not in AS[k][1] for k in ('Mexique', 'Thaïlande', 'Madagascar')))
 check('fiches pas encore chargées : rien ne passe', OUT['n'] is False)
+# ---------- ligne 🛂 par étape du planificateur (exitLine) : fiche lue + aucun vol du plan ne quitte le pays ----------
+CONT = 'Visa non exigé ; un billet de retour ou de continuation peut être demandé'
+FT = lambda **k: {'pays': {'Thaïlande': dict({'exigence': CONT, 'src': 'https://exemple.test/th', 'lu': '2099-12-21'}, **k),
+                           'Japon': {'exigence': 'Visa non exigé', 'src': 'https://exemple.test/jp', 'lu': '2099-12-21'}}}
+LG = lambda *p: [dict(o=a, d=b) for a, b in p]
+XL = [  # (nom, fichier, étapes, rang de l'étape testée)
+    ('sortie par un vol du pays', FT(), LG(('YUL', 'BKK'), ('BKK', 'HKT'), ('HKT', 'YUL')), 0),
+    ('sortie vers un autre pays', FT(), LG(('YUL', 'BKK'), ('BKK', 'SGN'), ('SGN', 'YUL')), 0),
+    ('arrivée par la terre, aucun vol de sortie', FT(), LG(('YUL', 'BKK'), ('SGN', 'YUL')), 0),
+    ('vol interne seulement, plan sans sortie', FT(), LG(('YUL', 'BKK'), ('BKK', 'HKT')), 0),
+    ('fiche sans continuation', FT(), LG(('YUL', 'TYO'), ('SEL', 'YUL')), 0),
+    ('pays sans fiche', FT(), LG(('YUL', 'SGN'), ('BKK', 'YUL')), 0),
+    ('ville hors table', FT(), LG(('YUL', 'PAR'), ('LIS', 'YUL')), 0),
+    ('source non https', FT(src='http://exemple.test/th'), LG(('YUL', 'BKK'), ('SGN', 'YUL')), 0),
+    ('sans date de lecture', FT(lu=None), LG(('YUL', 'BKK'), ('SGN', 'YUL')), 0),
+    ('billet de sortie (autre formule)', FT(exigence='Un Billet de sortie est exigé'), LG(('YUL', 'BKK'), ('SGN', 'YUL')), 0),
+    ('aller-retour unique', FT(), [{'o': 'YUL', 'd': 'BKK', 'rt': {'route': 'YUL-BKK'}}], 0),
+    ('clé héritée', FT(), LG(('YUL', 'constructor'), ('SGN', 'YUL')), 0),
+    ('fichier absent', {'pays': {}, 'err': 1}, LG(('YUL', 'BKK'), ('SGN', 'YUL')), 0),
+    ('étape suivante dans le même pays', FT(), LG(('YUL', 'SGN'), ('HAN', 'BKK'), ('CNX', 'YUL')), 1),
+]
+JSX = (SRC + '\nconst XL=' + json.dumps(XL) + ';\nconst REEL=' + json.dumps(REEL) + ';\n'
+       "const o={l:XL.map(([n,f,g,k])=>{EN.d=f;return exitLine(g,k,'<b>Ville</b>')}),"
+       "r:(()=>{EN.d=REEL;return[['YUL','BKK'],['BKK','HKT'],['SGN','YUL']].length&&exitLine([{o:'YUL',d:'BKK'},{o:'SGN',d:'YUL'}],0,'Bangkok')})(),"
+       "n:(()=>{EN.d=null;EN.l=true;EN.need=0;const x=exitLine([{o:'YUL',d:'BKK'},{o:'SGN',d:'YUL'}],0,'Bangkok');return[x,EN.need]})(),"
+       "v:Object.values(PCN),pre:Object.keys(PCN).filter(k=>typeof PCN[k]!=='string'||!PCN[k])};console.log(JSON.stringify(o))")
+with tempfile.TemporaryDirectory() as td:
+    f = os.path.join(td, 'x.js'); open(f, 'w', encoding='utf-8').write(JSX)
+    rx = subprocess.run(['node', f], capture_output=True, text=True, timeout=60, cwd=td)
+if rx.returncode != 0:
+    print('ÉCHEC  node (étapes) : ' + ' | '.join(l[:160] for l in rx.stderr.splitlines() if l.strip() and not l.lstrip().startswith(('at ', 'console.log')))[:500]); sys.exit(1)
+OX = json.loads(rx.stdout)
+LX = dict(zip([x[0] for x in XL], OX['l']))
+XT = 'Preuve de voyage de sortie possible au comptoir'
+check('étape sans vol de sortie du pays (arrivée par la terre, plan qui s\'arrête, vol vers un autre pays qui ne part pas de ce pays) : ligne 🛂 avec la fiche lue, le pays, la source et la date, texte fixe sans prix',
+      all(XT in LX[k] and '🛂' in LX[k] and 'Thaïlande' in LX[k] and 'https://exemple.test/th' in LX[k] and 'source officielle, lue le' in LX[k] and "rien n'est ajouté au prix affiché" in LX[k]
+          and not re.search(r'1\s?200|faux billet|réserv\w+ un billet', LX[k]) for k in ('arrivée par la terre, aucun vol de sortie', 'vol interne seulement, plan sans sortie', 'billet de sortie (autre formule)')), {k: LX[k][:120] for k in LX})
+check('un vol ultérieur du plan quitte le pays (même vers un autre pays, ou après un vol interne) : aucune ligne', all(LX[k] == '' for k in ('sortie par un vol du pays', 'sortie vers un autre pays', 'étape suivante dans le même pays')), LX)
+check('fiche sans continuation, pays sans fiche, ville hors table, source non https, sans date, aller-retour unique, clé héritée, fichier absent : jamais de ligne',
+      all(LX[k] == '' for k in ('fiche sans continuation', 'pays sans fiche', 'ville hors table', 'source non https', 'sans date de lecture', 'aller-retour unique', 'clé héritée', 'fichier absent')), LX)
+check('nom de ville déjà échappé par l\'appelant : repris tel quel ; aucune balise ajoutée par la ligne', '<b>Ville</b>' in LX['arrivée par la terre, aucun vol de sortie'] and LX['arrivée par la terre, aucun vol de sortie'].count('<b>') == 2)
+check('fichier réel : un plan sans vol de sortie de Thaïlande affiche la ligne si et seulement si la fiche lue parle de continuation (rien d\'inventé)', (XT in OX['r']) == bool(re.search(r'billet de (retour ou de continuation|retour ou de sortie|continuation|sortie)', REEL['pays']['Thaïlande']['exigence'], re.I)), OX['r'])
+check('table des villes : chaque pays nommé existe dans data/entree.json (pas de faute de frappe) et chaque valeur est un texte', all(v in REEL['pays'] for v in OX['v']) and not OX['pre'], [v for v in OX['v'] if v not in REEL['pays']])
+check('fiches pas encore chargées : rien d\'affiché, rechargement demandé une fois les fiches arrivées', OX['n'][0] == '' and OX['n'][1] == 1, OX['n'])
 sys.exit(0 if ok else 1)

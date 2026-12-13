@@ -7,13 +7,32 @@ Deux mesures, publiées dans couverture.json à chaque passage :
      dollars, combien ont chez nous une offre au moins aussi bonne (à 15 % près). Les manques sont listés : c'est la liste de travail.
 """
 import datetime
+import re
 import fenetres as F
 import balayage as B
 
 TOLERANCE = 1.15
+HIST_JOURS = 30           # historique de la couverture : une valeur par jour, 30 jours au plus
 
 
-def mesurer(now, deals, latest_items, vl):
+def historique(prev, today, fens):
+    """hist = {« AAAA-MM-JJ » : {id de fenêtre : destinations couvertes}} : une valeur par jour (celle du dernier passage), 30 jours au plus.
+    Relit l'historique du couverture.json précédent (absent, mal formé ou sans `hist` : on repart de zéro) ; ignore dates invalides, futures ou trop anciennes
+    et valeurs qui ne sont pas des entiers positifs ou nuls."""
+    h = {}
+    old = prev.get('hist') if isinstance(prev, dict) else None
+    if isinstance(old, dict):
+        debut = (today - datetime.timedelta(days=HIST_JOURS - 1)).isoformat()
+        for j, v in old.items():
+            if isinstance(j, str) and re.match(r'^\d{4}-\d{2}-\d{2}$', j) and debut <= j <= today.isoformat() and isinstance(v, dict):
+                h[j] = {k: n for k, n in v.items() if isinstance(k, str) and isinstance(n, int) and not isinstance(n, bool) and n >= 0}
+    h[today.isoformat()] = {f['id']: f['couvertes'] for f in fens}
+    for j in sorted(h)[:-HIST_JOURS]:
+        del h[j]
+    return h
+
+
+def mesurer(now, deals, latest_items, vl, prev=None):
     today = now.date()
     cov = B.couverts(latest_items, today)
     for d in deals:
@@ -53,6 +72,6 @@ def mesurer(now, deals, latest_items, vl):
     return {'updated': now.isoformat(),
             'note': ("Couverture : destinations soleil avec au moins un prix récent logé dans la fenêtre. Capture : annonces des publicateurs d'aubaines "
                      "(destination et prix lus dans le titre) pour lesquelles le site montre une offre au moins aussi bonne, à 15 % près."),
-            'fenetres': fens,
+            'fenetres': fens, 'hist': historique(prev, today, fens),
             'annonces': {'comparables': comp, 'captees': cap, 'taux': round(100 * cap / comp) if comp else None, 'manques': manques[:15]},
             'sources': src, 'offres': len(deals)}

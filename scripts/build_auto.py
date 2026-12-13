@@ -516,7 +516,7 @@ def main():
         gen = load('auto.json', {}).get('generated_at') or gen
     save('auto.json', {'generated_at': gen, 'source': 'Travelpayouts (Aviasales)', 'count': len(deals), 'deals': deals})
     try:
-        save('couverture.json', couverture.mesurer(NOW, deals, items, vl))
+        save('couverture.json', couverture.mesurer(NOW, deals, items, vl, load('couverture.json', {})))
     except Exception as ex:                          # la mesure ne doit jamais empêcher la publication des offres
         print('couverture.json non écrit :', str(ex)[:120])
     print(f"auto.json : {len(deals)} offres ({sum(1 for d in deals if 'anomalie' in d.get('tags', []))} anomalies, {len(sonde)} sondages Google Flights)")

@@ -253,6 +253,28 @@ if FS:
     gd = [d for d in lire('auto')['deals'] if d.get('source_name') == 'Google Flights (lecture de la grille des fenêtres)']
     check('  … les lectures de la grille deviennent des offres « vérifiées sur Google Flights » avec leur fenêtre', len(gd) >= 4 and all(d['fenetre'] == 'fetes-2099' for d in gd), len(gd))
 
+# historique de la couverture (couverture.historique) : une valeur par jour, 30 jours au plus, relecture tolérante
+D0 = NOW.date().isoformat()
+cv0 = couverture.mesurer(NOW, [], [], [])
+FID = cv0['fenetres'][0]['id']
+H0 = {f['id']: f['couvertes'] for f in cv0['fenetres']}
+check('historique : un fichier sans « hist » (ou mal formé) repart de zéro, sans erreur, avec la valeur du jour',
+      all(list(couverture.mesurer(NOW, [], [], [], p).get('hist', {})) == [D0] for p in (None, {}, {'hist': 'x'}, {'hist': [1]}, 'x', 5)) and cv0['hist'][D0] == H0 and len(H0) >= 1, cv0.get('hist'))
+jr = lambda n: (NOW.date() - datetime.timedelta(days=n)).isoformat()
+gros = {'hist': {jr(n): {FID: n} for n in range(1, 46)}}
+cv1 = couverture.mesurer(NOW, [], [], [], gros)
+ks = sorted(cv1['hist'])
+check('historique : borné à 30 jours (45 jours relus, 30 gardés, les plus anciens écartés, aujourd\'hui présent)',
+      len(ks) == 30 and ks[-1] == D0 and ks[0] == jr(29) and jr(30) not in ks, (len(ks), ks[:2]))
+cv2 = couverture.mesurer(NOW, [], [], [], {'hist': {D0: {FID: 99}, jr(1): {FID: 7}}})
+check('historique : une seule valeur par jour (celle du dernier passage remplace l\'ancienne), les autres jours intacts',
+      cv2['hist'][D0] == H0 and cv2['hist'][jr(1)] == {FID: 7} and len(cv2['hist']) == 2, cv2['hist'])
+cv3 = couverture.mesurer(NOW, [], [], [], {'hist': {jr(1): {FID: True, 'neg': -1, 'txt': '5', 'ok': 3, 4: 2}, '2100-01-01': {FID: 1}, 'pas-une-date': {FID: 1}, jr(2): 'x'}})
+check('historique : dates futures ou invalides, valeurs non entières, négatives ou booléennes écartées',
+      cv3['hist'].get(jr(1)) == {'ok': 3} and '2100-01-01' not in cv3['hist'] and 'pas-une-date' not in cv3['hist'] and jr(2) not in cv3['hist'], cv3['hist'])
+check('historique : le fichier écrit par build_auto porte « hist » (valeur du jour) et le reste du fichier est inchangé',
+      list(cv.get('hist', {})) == [D0] and cv['hist'][D0].get(cv['fenetres'][0]['id']) == cv['fenetres'][0]['couvertes'] and all(k in cv for k in ('fenetres', 'annonces', 'sources', 'offres', 'note')), cv.get('hist'))
+
 shutil.rmtree(T, ignore_errors=True)
 print('\nBALAYAGE : ' + ('TOUS LES TESTS PASSENT' if ok else 'ÉCHEC'))
 sys.exit(0 if ok else 1)

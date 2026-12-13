@@ -536,6 +536,32 @@ try:
 except Exception as ex:
     print('escapades de week-end : ÉCHEC', ex); ok = False
 
+# Lien de partage du planificateur (index.html : planPick / planLink / planFromShare), exécuté par node : un plan fait l'aller-retour sans perte, un lien illisible donne null,
+# un lien hostile est ramené aux valeurs permises (lieux connus, nombres bornés, dates réelles et à venir), jamais de HTML conservé.
+try:
+    if not shutil.which('node'):
+        print('lien de partage du planificateur : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _fn = '\n'.join(re.search(r'^const ' + n + r'=.*$', _h, re.M).group(0) for n in ('pd', 'iso', 'planPick', 'planLink', 'planFromShare'))
+        _js = (_fn + '\nconst PLACE={"c:TH":1,"a:PAR":1,"c:JP":1,"r:europe":1},MODES=[["simple"],["arret"],["multi"],["flex"]],CONN=[[90],[150],[-1],[-2]];'
+               'const d={mode:"simple",dest:{p:"c:TH",mn:7,mx:14},stop:{p:"a:PAR",when:"aller",mn:0,mx:3},stayN:4,smax:1,other:true,agency:false,steps:[{p:"c:JP",mn:6,mx:10}],free:false,open:true,maxh:24,apchg:false,conn:150,from:"2027-01-05",to:"2027-05-30",dmin:"",dmax:"",bud:""},t0="2026-12-12";'
+               'const P1={mode:"multi",dest:{p:"c:TH",mn:5,mx:9},stop:{p:"a:PAR",when:"both",mn:1,mx:2},stayN:6,smax:2,other:false,agency:true,steps:[{p:"c:JP",mn:6,mx:10,opt:false},{p:"r:europe",mn:2,mx:5,opt:true}],free:true,open:false,maxh:20,apchg:true,conn:-1,from:"2027-02-01",to:"2027-03-15",dmin:10,dmax:30,bud:2500};'
+               'const q=l=>l.split("?plan=")[1].split("#")[0],e=o=>btoa(JSON.stringify(o)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");'
+               'const L=planLink(P1,"https://x.test/"),R=planFromShare(q(L),d,t0);'
+               'const H=planFromShare(e({mode:"evil",dest:{p:"<img src=x onerror=alert(1)>",mn:9999,mx:-5},steps:[{p:"<script>",mn:9}],from:"2027-02-31",to:"2027-01-01",conn:5,maxh:7,bud:-50,stayN:"abc",smax:9}),d,t0);'
+               'const P=planFromShare(e({from:"2026-11-01",to:"2026-12-01"}),d,t0),S=planFromShare(e({steps:[1,2,3,4,5,6,7].map(i=>({p:i===3?"zz:nope":"c:JP",mn:1,mx:2}))}),d,t0);'
+               'console.log(JSON.stringify([L.startsWith("https://x.test/?plan=")&&L.endsWith("#circuit")&&!/[+/=]/.test(q(L)),JSON.stringify(planPick(R))===JSON.stringify(planPick(P1)),'
+               'planFromShare("!!!",d,t0)===null,planFromShare(e(5),d,t0)===null,'
+               'H.mode==="simple"&&H.dest.p==="c:TH"&&H.dest.mn===60&&H.dest.mx===0&&H.steps===d.steps&&H.from===d.from&&H.to===d.to&&H.conn===150&&H.maxh===24&&H.bud===""&&H.stayN===4&&H.smax===2,'
+               '!JSON.stringify(H).includes("<"),P.from===d.from&&P.to===d.to,S.steps.length===4&&S.steps.every(x=>x.p==="c:JP")]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _ok = (_r.returncode == 0 and _r.stdout.strip() == '[true,true,true,true,true,true,true,true]'
+               and 'id="pshare"' in _h and 'PS.autorun' in _h and "history.replaceState(null,'',location.pathname+'#circuit')" in _h)
+        print('lien de partage du planificateur (aller-retour, lien hostile, dates passées) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-300:]); ok &= _ok
+except Exception as ex:
+    print('lien de partage du planificateur : ÉCHEC', ex); ok = False
+
 # Vérification en direct des tronçons du planificateur (fetch_signals.legs_candidates / annotate_legs, hors ligne, données factices) : les 2 moins chers de chaque paire,
 # départ dans 3 à 120 jours, rien de revérifié avant 48 h ; legs_live.json ne garde que le vérifié de moins de 48 h, au prix vraisemblable, au départ futur.
 try:

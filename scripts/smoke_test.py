@@ -467,6 +467,32 @@ try:
         print('échantillon des heures de segment :', 'OK (%d contrôles)' % r.stdout.count('OK ') if r.returncode == 0 else 'ÉCHEC ' + (r.stdout + r.stderr).strip()[-300:]); ok &= r.returncode == 0
 except Exception as ex:
     print('échantillon des heures de segment : ÉCHEC', ex); ok = False
+# Heure d'arrivée locale (gfdirect.arrivee, fetch_signals.arr_champ, build_auto -> arr_loc) : test_arrivee.py, hors ligne.
+try:
+    r = subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'scripts', 'test_arrivee.py')], capture_output=True, text=True, timeout=120)
+    if r.returncode != 0 and 'No module named' in r.stderr:
+        print('heure d\'arrivée locale : ignoré (module absent :', r.stderr.strip().splitlines()[-1][:80] + ')')
+    else:
+        print('heure d\'arrivée locale :', 'OK (%d contrôles)' % r.stdout.count('OK ') if r.returncode == 0 else 'ÉCHEC ' + (r.stdout + r.stderr).strip()[-300:]); ok &= r.returncode == 0
+except Exception as ex:
+    print('heure d\'arrivée locale : ÉCHEC', ex); ok = False
+
+# Arrivée de nuit (index.html) : étiquette fixe dans le tiroir seulement si l'heure locale lue est entre 0 h et 4 h 59 ; heure absente, mal formée ou hors plage = rien ; filtre de l'Explorer ; exécuté par node.
+try:
+    if not shutil.which('node'):
+        print('arrivée de nuit : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _fn = '\n'.join(re.search(r'^const ' + n + r'=.*$', _h, re.M).group(0) for n in ('esc', 'nuitMin', 'isNuit', 'nuitHtml'))
+        _js = (_fn + '\nconst v=a=>({arr_loc:a});const h=nuitHtml(v("01:20"));'
+               'console.log(JSON.stringify([isNuit(v("01:20")),isNuit(v("00:00")),isNuit(v("04:59")),isNuit(v("05:00")),isNuit(v("14:00")),isNuit(v("7:45")),isNuit(v("24:00")),isNuit(v("07:60")),isNuit({}),isNuit(null),'
+               'h.includes("Arrivée de nuit (entre 0 h et 5 h) : vérifier le transport et l\'hôtel")&&h.includes("1 h 20")&&h.includes("aucun coût"),nuitHtml(v("14:00")),nuitHtml({}),nuitHtml(v("<b>"))]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _exp = '[true,true,true,false,false,false,false,false,false,false,true,"","",""]'
+        _ok = (_r.returncode == 0 and _r.stdout.strip() == _exp and "if(X.nonuit&&isNuit(d))return false;" in _h and 'id="xnn"' in _h and "xnn:'nonuit'" in _h)
+        print('arrivée de nuit (étiquette et filtre) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-300:]); ok &= _ok
+except Exception as ex:
+    print('arrivée de nuit : ÉCHEC', ex); ok = False
 # live() (index.html) : une offre « metamoteur-live » ou « marché » sans verified_at vieillit d'après first_seen (7 jours), au lieu de rester affichée indéfiniment.
 try:
     if not shutil.which('node'):

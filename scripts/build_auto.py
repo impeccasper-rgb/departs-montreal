@@ -242,6 +242,8 @@ def sonde_deals(C, K, A, EXCL, hist=None, hints=()):
                           'baseline_source': f"Médiane de {len(libres)} sondages Google Flights de nos relevés pour Montréal–{name} (dates variées, 10 derniers jours)"})
                 if pct > 0:
                     d['why'] = f"{pct} % sous la médiane de nos sondages Google Flights pour {name} (dates variées)."
+            if re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', str(x.get('arr') or '')):
+                d['arr_loc'] = x['arr']                # heure locale d'arrivée de l'aller, lue sur Google Flights (étiquette « arrivée de nuit »)
             if x.get('duree_min'):
                 m = x['duree_min']
                 d['dur_to'], d['duration_text'] = m, f"aller {m // 60} h{m % 60:02d}"

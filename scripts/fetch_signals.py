@@ -745,6 +745,12 @@ def compter_motif_erreur(st, message):
         if c in f or len(f) < 8:
             f[c] = f.get(c, 0) + 1
 
+def arr_champ(b):
+    """{'arr': 'HH:MM'} si la lecture Google Flights donne une heure locale d'arrivée valide, sinon rien (jamais d'heure inventée)."""
+    a = b.get('arr') if isinstance(b, dict) else None
+    return {'arr': a} if isinstance(a, str) and re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', a) else {}
+
+
 def noter_echantillon(legs):
     """Garde dans `gf_echantillon.json` (3 échantillons au plus, puis plus rien) les heures de segment brutes de la dernière lecture directe réussie
     (gfdirect.DERNIER_ECHANTILLON), pour confirmer avec l'horaire affiché par Google Flights où se trouve l'heure d'arrivée (BACKLOG « Arrivée de nuit »,
@@ -889,13 +895,13 @@ def direct():
             if 200 <= b['prix'] <= 9000:                # même garde-fou que les sondes ; le prix lu vaut pour l'itinéraire type de la fenêtre
                 sd['items'].append({'id': d['id'], 'destination': dest, 'date_start': d['date_start'], 'date_end': d['date_end'], 'nights': d['nights'],
                                     'prix': round(b['prix']), 'cie': (b['cies'] or [None])[0], 'escales': b['escales'], 'via': b['via'][:4], 'duree_min': b['duree_min'],
-                                    'vu': NOW.isoformat(), 'fen': d['fen']})
+                                    'vu': NOW.isoformat(), 'fen': d['fen'], **arr_champ(b)})
                 ngr += 1
             continue
         if d.get('kind') == 'sonde':
             if 200 <= b['prix'] <= 9000:                # aller-retour long-courrier : hors de cette fourchette, la lecture est douteuse
                 sd['items'].append({'id': d['id'], 'destination': dest, 'date_start': d['date_start'], 'date_end': d['date_end'], 'nights': d['nights'],
-                                    'prix': round(b['prix']), 'cie': (b['cies'] or [None])[0], 'escales': b['escales'], 'via': b['via'][:4], 'duree_min': b['duree_min'], 'vu': NOW.isoformat()})
+                                    'prix': round(b['prix']), 'cie': (b['cies'] or [None])[0], 'escales': b['escales'], 'via': b['via'][:4], 'duree_min': b['duree_min'], 'vu': NOW.isoformat(), **arr_champ(b)})
                 sd['essais'][dest]['ko'] = 0
                 nso += 1
             else:

@@ -8,7 +8,7 @@ l'appelant met la lecture directe en pause.
 compagnies et escales que SerpApi (1966 $ Qatar, 1772 $ Qatar, 1829 $ contre 1830 $ Air Canada).
 Format des données (bloc « ds:1 ») d'après le projet libre fast-flights.
 """
-import json, re, urllib.error, urllib.request
+import datetime, json, re, urllib.error, urllib.request
 
 import gflink
 
@@ -41,9 +41,27 @@ def echantillon(p, n=3):
     return out if out and len(json.dumps(out, ensure_ascii=False)) <= 4000 else None
 
 
+def arrivee(segs):
+    """Heure d'arrivée LOCALE de l'itinéraire aller (dernier segment) sous la forme « HH:MM », ou None.
+    Cases lues : s[10] = [heure, minute] et s[21] = [année, mois, jour] (départ : s[8] et s[20]). Position confirmée le 13 déc. 2026 sur l'échantillon réel de 3 vols
+    (4 segments, YUL-LIS direct et via Bruxelles) : ce sont les heures de chaque aéroport (durées de bloc de 6 h 30, 6 h 40, 7 h 00 et 2 h 55 une fois le décalage horaire
+    appliqué ; l'escale de Bruxelles s'enchaîne dans le même fuseau). Strict : deux entiers (0 ≤ h < 24, 0 ≤ m < 60) et deux dates valides, l'arrivée au plus 2 jours après le départ,
+    sinon None (une heure pile peut être écrite autrement par Google : non vérifié, donc non lue)."""
+    def ent(v, lo, hi):
+        return isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
+    try:
+        h, m = segs[-1][10]
+        da, dd = list(segs[-1][21]), list(segs[0][20])
+        if not (ent(h, 0, 23) and ent(m, 0, 59) and len(da) == 3 and len(dd) == 3 and all(ent(v, 1, 2100) for v in da + dd)):
+            return None
+        return f'{h:02d}:{m:02d}' if 0 <= (datetime.date(*da) - datetime.date(*dd)).days <= 2 else None
+    except (IndexError, TypeError, ValueError):
+        return None
+
+
 def search(legs, timeout=40, adults=1):
     """legs = [(date, origine, destination), ...] ; adults = nombre d'adultes (1 par défaut : prix par personne pour un siège). Renvoie la liste des vols triés par prix :
-    {prix, cies, escales, via, duree_min} ; [] si Google répond explicitement « aucun résultat » ;
+    {prix, cies, escales, via, duree_min, arr} (arr = heure locale d'arrivée « HH:MM » ou None) ; [] si Google répond explicitement « aucun résultat » ;
     None si la page est arrivée sans résultats calculés (fréquent : à redemander, jamais à lire comme « aucun vol »)."""
     global DERNIER_ECHANTILLON
     DERNIER_ECHANTILLON = None
@@ -93,7 +111,7 @@ def search(legs, timeout=40, adults=1):
                 if not isinstance(price, (int, float)):
                     continue
                 out.append({'prix': price, 'cies': f[1], 'escales': len(segs) - 1,
-                            'via': [s[6] for s in segs[:-1]], 'duree_min': f[9] if len(f) > 9 and isinstance(f[9], int) else None})
+                            'via': [s[6] for s in segs[:-1]], 'duree_min': f[9] if len(f) > 9 and isinstance(f[9], int) else None, 'arr': arrivee(segs)})
             except (IndexError, TypeError):
                 continue
     return sorted(out, key=lambda v: v['prix'])

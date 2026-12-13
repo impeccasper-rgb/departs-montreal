@@ -493,6 +493,36 @@ try:
         print('arrivée de nuit (étiquette et filtre) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-300:]); ok &= _ok
 except Exception as ex:
     print('arrivée de nuit : ÉCHEC', ex); ok = False
+# En-tête de l'accueil (index.html, headTxt) : type de billet + dates exactes + « prix à confirmer » quand l'offre n'est pas relue < 48 h ou sans référence mesurée ; exécuté par node.
+try:
+    if not shutil.which('node'):
+        print('en-tête de l\'accueil : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _fn = '\n'.join(re.search(r'^const ' + n + r'=.*$', _h, re.M).group(0) for n in ('pd', 'pt', 'fmtD', 'span', 'dk', 'BK', 'relu48', 'headTxt'))
+        _js = ('const $$=n=>n+" $";const now=new Date("2026-12-13T12:00:00Z");\n' + _fn + '\n'
+               'const o=(t,s,e,k,C,v,extra)=>Object.assign({destination_city:"Phoenix",trip_type:t,date_start:s,date_end:e,confidence_tier:"metamoteur-live",verified_at:v,_s:{tot:669,kind:k,C:C,sav:0}},extra||{});'
+               'const r=(d,sav)=>{d._s.sav=sav||0;return headTxt(d,d._s)};'
+               'console.log(JSON.stringify(['
+               'r(o("aller-retour","2026-12-20","2026-12-26","démontré",.9,"2026-12-12T20:00:00Z"),.2),'
+               'r(o("aller-retour","2026-12-20","2026-12-26","estimé",.76,"2026-12-12T00:00:00Z")),'
+               'r(o("aller simple","2026-12-20","2026-12-20","démontré",.9,"2026-12-12T20:00:00Z")),'
+               'r(o("aller-retour","2026-12-20","2026-12-26","démontré",.9,"2026-12-10T20:00:00Z")),'
+               'r(o("aller-retour","2027-01-10","2027-03-30","démontré",.9,"2026-12-12T20:00:00Z")),'
+               'r(o(undefined,null,null,"démontré",.9,"2026-12-12T20:00:00Z",{category:"forfait"}))]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _got = _r.stdout.strip()
+        _ok = (_r.returncode == 0 and 'headTxt(top,sc)' in _h and "textContent=`${top.destination_city" not in _h
+               and _got.startswith('["Phoenix à 669 $ aller-retour, 20 déc. → 26 déc., 20 % sous le prix habituel",'
+                                   '"Phoenix à 669 $ aller-retour, 20 déc. → 26 déc. · prix à confirmer",'
+                                   '"Phoenix à 669 $ aller simple, 20 déc.",'
+                                   '"Phoenix à 669 $ aller-retour, 20 déc. → 26 déc. · prix à confirmer",'
+                                   '"Phoenix à 669 $ aller-retour",'
+                                   '"Phoenix à 669 $"]'))
+        print('en-tête de l\'accueil (type de billet, dates, prix à confirmer) :', 'OK' if _ok else 'ÉCHEC ' + (_got + _r.stderr).strip()[-400:]); ok &= _ok
+except Exception as ex:
+    print('en-tête de l\'accueil : ÉCHEC', ex); ok = False
+
 # live() (index.html) : une offre « metamoteur-live » ou « marché » sans verified_at vieillit d'après first_seen (7 jours), au lieu de rester affichée indéfiniment.
 try:
     if not shutil.which('node'):

@@ -69,6 +69,23 @@ def panne(o, d):
 
 it2, n2, e2 = f.eu_longhaul('essai', 60, panne)
 check('trois échecs d\'affilée : arrêt après 3 essais, état inchangé, lignes déjà lues conservées', len(appels) == 3 and (n2, e2) == (0, 3) and open(os.path.join(f.DATA, 'eu_lh.json')).read() == av and len(it2) == 2)
+# 3 bis. une destination refusée en permanence (jamais lue, donc toujours en tête de rotation) ne bloque pas le reste (constat du 13 déc. : REP, 3 échecs par passage, plus aucune lecture depuis le 10 déc.)
+json.dump({'seen': {}, 'items': {}}, open(os.path.join(f.DATA, 'eu_lh.json'), 'w'))
+appels.clear()
+
+
+def refus_dest(o, d):
+    appels.append((o, d))
+    if d == 'DXB':
+        raise RuntimeError('refus')
+    return []
+
+
+_, n4, e4 = f.eu_longhaul('essai', 12, refus_dest)
+check('destination refusée : une seule tentative (pas une par ville), les destinations suivantes sont lues', e4 == 1 and n4 >= 5 and sum(1 for o, d in appels if d == 'DXB') == 1)
+appels.clear()
+_, n5, e5 = f.eu_longhaul('essai', 60, panne)
+check('trois destinations différentes en échec : arrêt (quota, panne)', len(appels) == 3 and len({d for o, d in appels}) == 3 and (n5, e5) == (0, 3))
 vieux = (f.NOW - datetime.timedelta(hours=f.EU_LH_KEEP_H + 1)).isoformat()
 json.dump({'seen': {'PAR-DXB': vieux, 'LON-DXB': f.NOW.isoformat(), 'MAD-DXB': f.NOW.isoformat()},
            'items': {'PAR-DXB|x': {'ds': jour(30), 'p': 1}, 'LON-DXB|y': {'ds': jour(30), 'p': 2}, 'MAD-DXB|z': {'ds': jour(-1), 'p': 3}}}, open(os.path.join(f.DATA, 'eu_lh.json'), 'w'))

@@ -391,14 +391,18 @@ def eu_longhaul(tok, per_run=EU_LH_PER_RUN, fetch=None):
     seen, items = dict(st.get('seen') or {}), dict(st.get('items') or {})
     now_s, today = NOW.isoformat(), NOW.strftime('%Y-%m-%d')
     calls = errs = ko = 0
-    for o, d in eu_lh_pairs(seen, per_run):
+    mauvaises = set()                                  # destinations en échec dans ce passage : leurs autres villes sont sautées (une destination
+    for o, d in eu_lh_pairs(seen, per_run):            # refusée en permanence, jamais lue, resterait en tête de rotation et bloquerait tout le reste)
+        if d in mauvaises:
+            continue
         try:
             rows = fetch(o, d)
             calls += 1
             ko = 0
         except Exception:
             errs += 1
-            ko += 1
+            mauvaises.add(d)
+            ko += 1                                    # donc 3 échecs d'affilée = 3 destinations différentes (quota, panne) : arrêt
             if ko >= 3:
                 break
             continue
@@ -465,10 +469,11 @@ def europe():
             time.sleep(0.6)
         if errs >= 3:
             break
-    lh_n = 0
+    lh_n = lh_ko = 0
     if errs < 3:                                       # long-courrier : destinations lointaines, une paire à la fois, en rotation (eu_longhaul)
         lh, lh_calls, lh_errs = eu_longhaul(tok)
         calls += lh_calls
+        lh_ko = lh_errs                                # lectures en échec ce passage, notées dans le relevé (rien n'était visible avant)
         for k, x in lh.items():
             if k not in best or x['p'] < best[k]['p']:
                 best[k] = dict(x)
@@ -504,7 +509,7 @@ def europe():
                          'note': "Allers simples au départ de l'Europe, prix en cache Aviasales (2 à 7 jours) en CAD, à confirmer chez le vendeur ; "
                                  "un prix par route et par mois (le moins cher relevé) ; an = nettement sous la médiane de nos relevés.",
                          'names': eu_names(items), 'items': items})
-    return f'{len(items)} routes-mois depuis {len(EU_ORIGINS)} villes européennes ({calls} appels, dont {lh_n} routes long-courrier), {n_an} anomalies'
+    return f'{len(items)} routes-mois depuis {len(EU_ORIGINS)} villes européennes ({calls} appels, dont {lh_n} routes long-courrier), {n_an} anomalies' + (f' ; {lh_ko} lecture(s) long-courrier en échec' if lh_ko else '')
 
 
 # grands hubs long-courriers : le planificateur bâtit ses combinaisons sur un billet aller-retour Montréal ⇄ hub

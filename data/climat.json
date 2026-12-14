@@ -600,6 +600,143 @@
    "source": "Wikipédia, tableau « Climate data »",
    "lu": "2026-12-14",
    "note": "Normales anciennes (1981–2000, source du tableau : SMN) : à lire comme un ordre de grandeur ; la page ne donne pas de tableau 1991–2020."
+  },
+  "LAX": {
+   "nom": "Los Angeles",
+   "station": "centre-ville (Dodger Stadium)",
+   "periode": "1991–2020",
+   "tmax": [
+    20.0,
+    20.0,
+    21.1,
+    22.4,
+    23.2,
+    25.1,
+    27.8,
+    28.9,
+    28.3,
+    25.9,
+    22.7,
+    19.7
+   ],
+   "src": "https://en.wikipedia.org/wiki/Los_Angeles",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Source du tableau : NOAA (ensoleillement 1961–1977) et UV Index Today. La page donne aussi un tableau pour l'aéroport LAX, non lu ici."
+  },
+  "PHX": {
+   "nom": "Phoenix",
+   "station": "aéroport Phoenix Sky Harbor",
+   "periode": "1991–2020",
+   "tmax": [
+    19.8,
+    21.6,
+    25.6,
+    29.7,
+    34.7,
+    40.1,
+    41.4,
+    40.6,
+    38.0,
+    31.8,
+    24.7,
+    19.0
+   ],
+   "src": "https://en.wikipedia.org/wiki/Pheonix,_Arizona",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Le tableau est intitulé « Phoenix Int'l » ; sources du tableau : NOAA (humidité, point de rosée, ensoleillement 1961–1990), Weather.com et UV Index Today."
+  },
+  "PSP": {
+   "nom": "Palm Springs",
+   "periode": "1991–2020",
+   "tmax": [
+    21.4,
+    23.2,
+    27.0,
+    30.4,
+    34.8,
+    39.8,
+    42.6,
+    42.3,
+    38.8,
+    32.8,
+    25.9,
+    20.7
+   ],
+   "src": "https://en.wikipedia.org/wiki/Palm_Springs,_California",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Source du tableau : NOAA ; la page ne précise pas la station."
+  },
+  "CAI": {
+   "nom": "Le Caire",
+   "station": "aéroport international du Caire",
+   "periode": "1991–2020",
+   "tmax": [
+    18.9,
+    20.5,
+    23.8,
+    28.1,
+    32.2,
+    34.6,
+    35.0,
+    34.9,
+    33.4,
+    30.0,
+    24.9,
+    20.5
+   ],
+   "src": "https://en.wikipedia.org/wiki/Cairo",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Sources du tableau : NOAA, Egyptian Meteorological Authority, Institut météorologique danois (ensoleillement) et Weather2Travel (ultraviolet)."
+  },
+  "NYC": {
+   "nom": "New York",
+   "station": "Central Park (Belvedere Castle)",
+   "periode": "1991–2020",
+   "tmax": [
+    4.2,
+    5.7,
+    9.9,
+    16.6,
+    21.9,
+    26.5,
+    29.4,
+    28.5,
+    24.6,
+    18.1,
+    12.2,
+    6.8
+   ],
+   "src": "https://en.wikipedia.org/wiki/New_York_City,_New_York",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Source du tableau : NOAA. La page donne aussi des tableaux pour JFK et LaGuardia, non lus ici."
+  },
+  "SRQ": {
+   "nom": "Sarasota–Bradenton",
+   "station": "aéroport international de Sarasota–Bradenton",
+   "periode": "1991–2020",
+   "tmax": [
+    22.5,
+    23.8,
+    25.7,
+    28.1,
+    30.8,
+    32.2,
+    32.8,
+    33.1,
+    32.3,
+    30.2,
+    26.7,
+    24.0
+   ],
+   "src": "https://en.wikipedia.org/wiki/Sarasota,_Florida",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Source du tableau : NOAA."
   }
  }
 }

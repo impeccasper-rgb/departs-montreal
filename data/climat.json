@@ -372,6 +372,121 @@
    "source": "Wikipédia, tableau « Climate data »",
    "lu": "2026-12-14",
    "note": "Le tableau n'affiche pas de période. Sources du tableau : Deutscher Wetterdienst ; NOAA (soleil 1961–1990) et Weather Spark."
+  },
+  "HAV": {
+   "nom": "La Havane",
+   "station": "station Casa Blanca, La Havane",
+   "periode": "1991–2020",
+   "tmax": [
+    26.5,
+    27.2,
+    28.5,
+    29.8,
+    30.8,
+    31.6,
+    32.3,
+    32.4,
+    31.8,
+    30.5,
+    28.6,
+    27.2
+   ],
+   "src": "https://en.wikipedia.org/wiki/Havana",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Sources du tableau : Organisation météorologique mondiale et Climate-Charts.com."
+  },
+  "HND": {
+   "nom": "Tokyo (Haneda)",
+   "station": "Haneda, arrondissement d’Ōta",
+   "periode": "1993–2020",
+   "tmax": [
+    9.8,
+    10.4,
+    13.7,
+    18.5,
+    22.9,
+    25.5,
+    29.5,
+    31.2,
+    27.2,
+    21.9,
+    16.9,
+    12.3
+   ],
+   "src": "https://en.wikipedia.org/wiki/Haneda,_%C5%8Cta,_Tokyo",
+   "source": "Wikipédia, page « Haneda, Ōta, Tokyo », tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Source du tableau : Agence météorologique du Japon (JMA)."
+  },
+  "MAD": {
+   "nom": "Madrid",
+   "station": "aéroport Madrid-Barajas",
+   "periode": "1991–2020",
+   "tmax": [
+    11.0,
+    13.2,
+    16.9,
+    19.4,
+    24.0,
+    30.1,
+    33.9,
+    33.3,
+    27.9,
+    21.3,
+    14.8,
+    11.3
+   ],
+   "src": "https://en.wikipedia.org/wiki/Climate_of_Madrid",
+   "source": "Wikipédia, page « Climate of Madrid », tableau « Climate data for Madrid Barajas Airport »",
+   "lu": "2026-12-14",
+   "note": "Source du tableau : Agencia Estatal de Meteorología. La page donne aussi le parc du Retiro (centre-ville), aux valeurs un peu plus basses."
+  },
+  "FCO": {
+   "nom": "Rome",
+   "station": "aéroport de Rome-Fiumicino, altitude 3 m",
+   "periode": "1961–1990",
+   "tmax": [
+    12.9,
+    13.7,
+    15.3,
+    18.0,
+    22.0,
+    25.6,
+    28.6,
+    28.7,
+    26.0,
+    22.0,
+    17.2,
+    13.9
+   ],
+   "src": "https://en.wikipedia.org/wiki/Climate_of_Rome",
+   "source": "Wikipédia, page « Climate of Rome », tableau « Climate data for Rome (Fiumicino Airport) »",
+   "lu": "2026-12-14",
+   "note": "Normales anciennes (1961–1990, source du tableau : NOAA) : à lire comme un ordre de grandeur ; la page ne donne pas de tableau 1991–2020 pour Fiumicino."
+  },
+  "MDE": {
+   "nom": "Medellín",
+   "station": "aéroport Olaya Herrera, en ville, altitude 1 490 m",
+   "periode": "1991–2020",
+   "tmax": [
+    27.9,
+    28.3,
+    28.2,
+    27.8,
+    27.9,
+    28.3,
+    28.6,
+    28.7,
+    28.1,
+    27.3,
+    27.1,
+    27.3
+   ],
+   "src": "https://en.wikipedia.org/wiki/Medell%C3%ADn",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Station de l’aéroport Olaya Herrera, dans la ville, pas celle de l’aéroport international (Rionegro, code MDE), situé plus haut en altitude. Source du tableau : IDEAM (humidité et soleil 1971–2010)."
   }
  }
 }

@@ -144,6 +144,97 @@
    "src": "https://en.wikipedia.org/wiki/Climate_of_Dubai",
    "source": "Wikipédia, tableau « Climate data »",
    "lu": "2026-12-13"
+  },
+  "POP": {
+   "nom": "Puerto Plata",
+   "station": "aéroport international Gregorio Luperón",
+   "periode": "1991–2020",
+   "tmax": [
+    28.1,
+    28.3,
+    28.5,
+    29.5,
+    30.6,
+    32.0,
+    32.2,
+    32.4,
+    32.3,
+    31.5,
+    29.8,
+    28.7
+   ],
+   "src": "https://en.wikipedia.org/wiki/Puerto_Plata,_Dominican_Republic",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-13",
+   "note": "Station de l'aéroport, pas du centre-ville ; la ligne de source du tableau cite climatestotravel.com."
+  },
+  "CDG": {
+   "nom": "Paris",
+   "station": "parc Montsouris, centre de Paris",
+   "periode": "1991–2020",
+   "tmax": [
+    7.6,
+    8.8,
+    12.8,
+    16.6,
+    20.2,
+    23.4,
+    25.7,
+    25.6,
+    21.5,
+    16.5,
+    11.1,
+    8.0
+   ],
+   "src": "https://en.wikipedia.org/wiki/Climate_of_Paris",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-13",
+   "note": "Station du centre de Paris, pas celle de l'aéroport ; la page donne d'autres stations parisiennes aux valeurs voisines."
+  },
+  "MIA": {
+   "nom": "Miami",
+   "station": "aéroport international de Miami",
+   "periode": "1991–2020",
+   "tmax": [
+    24.6,
+    25.7,
+    27.0,
+    28.7,
+    30.4,
+    31.8,
+    32.6,
+    32.6,
+    31.7,
+    29.9,
+    27.4,
+    25.7
+   ],
+   "src": "https://en.wikipedia.org/wiki/Miami",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-13"
+  },
+  "MCO": {
+   "nom": "Orlando",
+   "station": "aéroport international d'Orlando",
+   "periode": "1991–2020",
+   "tmax": [
+    22.1,
+    23.8,
+    26.1,
+    28.7,
+    31.3,
+    32.7,
+    33.3,
+    33.1,
+    32.0,
+    29.3,
+    25.7,
+    23.2
+   ],
+   "src": "https://en.wikipedia.org/wiki/Orlando,_Florida",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-13",
+   "note": "Source du tableau : NOAA."
   }
  }
 }

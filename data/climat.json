@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-13",
+ "maj": "2026-12-14",
  "avertissement": "Température maximale quotidienne moyenne par mois (normales climatiques), jamais écrite de mémoire : une ville n'est ajoutée à `villes` qu'une fois sa page lue ; chaque entrée garde la station, la période, l'adresse exacte de la page et la date de lecture. Ce sont des normales, pas une prévision. Valeurs recopiées du tableau « Climate data » de Wikipédia (qui cite NOAA et d'autres services météorologiques), lu par copie stockée datant de quelques jours, pas recoupé avec le service d'origine. Ville absente = la page n'affiche rien ; mois non lu (null) = rien non plus.",
  "format_d_une_entree": {
   "nom": "texte court affiché (ville)",
@@ -235,6 +235,143 @@
    "source": "Wikipédia, tableau « Climate data »",
    "lu": "2026-12-13",
    "note": "Source du tableau : NOAA."
+  },
+  "BCN": {
+   "nom": "Barcelone",
+   "station": "aéroport de Barcelone (El Prat), altitude 4 m",
+   "periode": "1981–2010",
+   "tmax": [
+    13.6,
+    14.3,
+    16.1,
+    18.0,
+    21.1,
+    24.9,
+    28.0,
+    28.5,
+    26.0,
+    22.1,
+    17.3,
+    14.3
+   ],
+   "src": "https://en.wikipedia.org/wiki/Climate_of_Barcelona",
+   "source": "Wikipédia, page « Climate of Barcelona », tableau « Climate data for Barcelona Airport »",
+   "lu": "2026-12-14",
+   "note": "Source du tableau : Agencia Estatal de Meteorología. Station côtière ; la page donne aussi l'observatoire Fabra (408 m), plus frais."
+  },
+  "BOG": {
+   "nom": "Bogotá",
+   "station": "aéroport international El Dorado, altitude 2 547 m",
+   "periode": "1991–2020",
+   "tmax": [
+    20.1,
+    20.2,
+    19.8,
+    19.5,
+    19.4,
+    18.9,
+    18.5,
+    18.8,
+    19.2,
+    19.4,
+    19.4,
+    19.8
+   ],
+   "src": "https://en.wikipedia.org/wiki/Bogot%C3%A1",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Sources du tableau : Instituto de Hidrologia Meteorologia y Estudios Ambientales (humidité, soleil 1981–2010) et NOAA (extrêmes)."
+  },
+  "LIM": {
+   "nom": "Lima",
+   "station": "aéroport international Jorge Chávez, altitude 13 m",
+   "periode": "1991–2020",
+   "tmax": [
+    26.8,
+    28.0,
+    27.6,
+    25.4,
+    22.8,
+    20.5,
+    19.6,
+    19.2,
+    19.6,
+    20.8,
+    22.4,
+    24.4
+   ],
+   "src": "https://en.wikipedia.org/wiki/Lima",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Sources du tableau : Deutscher Wetterdienst (précipitations, soleil 1961–1990 ; humidité 1961–1988) et Meteo Climat. La page donne aussi la station Campo de Marte (123 m)."
+  },
+  "MEX": {
+   "nom": "Mexico",
+   "station": "Tacubaya (Ciudad de México)",
+   "periode": "1991–2020",
+   "tmax": [
+    22.4,
+    24.3,
+    26.1,
+    27.5,
+    27.2,
+    25.8,
+    24.7,
+    24.6,
+    23.7,
+    23.5,
+    22.8,
+    22.4
+   ],
+   "src": "https://en.wikipedia.org/wiki/Mexico_City",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Sources du tableau : Servicio Meteorológico Nacional et Organisation météorologique mondiale (humidité et soleil 1981–2010)."
+  },
+  "SJU": {
+   "nom": "San Juan",
+   "station": "aéroport international Luis Muñoz Marín",
+   "periode": "1991–2020",
+   "tmax": [
+    28.4,
+    28.8,
+    29.3,
+    30.1,
+    30.8,
+    31.7,
+    31.5,
+    31.7,
+    31.8,
+    31.4,
+    30.1,
+    29.0
+   ],
+   "src": "https://en.wikipedia.org/wiki/San_Juan,_Puerto_Rico",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Le tableau écrit les °F puis les °C entre parenthèses : valeurs en °C recopiées telles qu'écrites. Sources : NOAA (humidité relative, soleil 1961–1990) et The Weather Channel, Weather Atlas (UV)."
+  },
+  "SJO": {
+   "nom": "San José (Costa Rica)",
+   "station": "aéroport international Juan Santamaría",
+   "tmax": [
+    28.2,
+    29.1,
+    29.9,
+    30.3,
+    28.8,
+    28.2,
+    28.2,
+    28.3,
+    27.8,
+    27.1,
+    27.2,
+    27.9
+   ],
+   "src": "https://en.wikipedia.org/wiki/San_Jos%C3%A9,_Costa_Rica",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Le tableau n'affiche pas de période. Sources du tableau : Deutscher Wetterdienst ; NOAA (soleil 1961–1990) et Weather Spark."
   }
  }
 }

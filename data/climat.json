@@ -487,6 +487,119 @@
    "source": "Wikipédia, tableau « Climate data »",
    "lu": "2026-12-14",
    "note": "Station de l’aéroport Olaya Herrera, dans la ville, pas celle de l’aéroport international (Rionegro, code MDE), situé plus haut en altitude. Source du tableau : IDEAM (humidité et soleil 1971–2010)."
+  },
+  "SJD": {
+   "nom": "San José del Cabo",
+   "periode": "1991–2020",
+   "tmax": [
+    27.6,
+    28.3,
+    29.6,
+    30.6,
+    32.7,
+    34.2,
+    35.4,
+    35.4,
+    34.6,
+    33.8,
+    31.6,
+    28.1
+   ],
+   "src": "https://en.wikipedia.org/wiki/San_Jos%C3%A9_del_Cabo",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Source du tableau : Servicio Meteorológico Nacional."
+  },
+  "TPA": {
+   "nom": "Tampa",
+   "station": "aéroport international de Tampa",
+   "periode": "1991–2020",
+   "tmax": [
+    21.8,
+    23.3,
+    25.4,
+    28.3,
+    31.3,
+    32.5,
+    32.8,
+    32.9,
+    32.3,
+    29.8,
+    26.1,
+    23.3
+   ],
+   "src": "https://en.wikipedia.org/wiki/Tampa,_FL",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Source du tableau : NOAA."
+  },
+  "LAS": {
+   "nom": "Las Vegas",
+   "station": "aéroport international Harry Reid (Paradise, Nevada)",
+   "periode": "1991–2020",
+   "tmax": [
+    14.7,
+    17.2,
+    21.7,
+    25.8,
+    31.4,
+    37.4,
+    40.3,
+    39.3,
+    34.9,
+    27.3,
+    19.5,
+    13.8
+   ],
+   "src": "https://en.wikipedia.org/wiki/Las_Vegas",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Source du tableau : NOAA."
+  },
+  "SAN": {
+   "nom": "San Diego",
+   "station": "aéroport international de San Diego",
+   "periode": "1991–2020",
+   "tmax": [
+    19.1,
+    19.0,
+    19.4,
+    20.4,
+    20.8,
+    22.1,
+    24.1,
+    25.2,
+    25.1,
+    23.7,
+    21.5,
+    18.9
+   ],
+   "src": "https://en.wikipedia.org/wiki/Climate_of_San_Diego",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Source du tableau : NOAA."
+  },
+  "MZT": {
+   "nom": "Mazatlán",
+   "periode": "1981–2000",
+   "tmax": [
+    25.4,
+    25.7,
+    26.2,
+    27.8,
+    29.5,
+    32.1,
+    32.8,
+    32.9,
+    32.7,
+    32.2,
+    29.5,
+    26.8
+   ],
+   "src": "https://en.wikipedia.org/wiki/Mazatl%C3%A1n",
+   "source": "Wikipédia, tableau « Climate data »",
+   "lu": "2026-12-14",
+   "note": "Normales anciennes (1981–2000, source du tableau : SMN) : à lire comme un ordre de grandeur ; la page ne donne pas de tableau 1991–2020."
   }
  }
 }

@@ -901,6 +901,15 @@ function txHtml(d){if(!d||!d.country||d.country==='Canada')return'';loadTX();con
   x=ok?` · montant lu : ${esc(PTF.format(e.montant))} ${esc(e.devise)}${pr?' ('+pr+')':''} (<a href="${esc(url(e.src))}" target="_blank" rel="noopener">source lue le ${esc(fmtD.format(pd(e.lu)))} ↗</a>)`:'';
   return`<p class="note">🧾 <b>Taxe d'entrée ou de sortie possible hors billet (${esc(d.country)}) :</b> à vérifier avant de réserver (redevance réglée à l'arrivée, au départ ou en ligne, rarement incluse dans le billet)${x} · rien n'est ajouté au prix affiché</p>`}
 function txDw(){const q=$('#dwtx');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.tx);if(d)q.innerHTML=txHtml(d)}
+/* climat du voyage : data/climat.json (température maximale moyenne par mois, normales lues sur une page citée) ; rien n'est affiché pour une destination non listée, un trajet à étapes, des dates qui ne sont pas un itinéraire exact ou un mois non lu ; c'est une normale, jamais une prévision */
+const CL={d:null,l:false},MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function loadCL(){if(CL.d||CL.l)return;CL.l=true;fetch('data/climat.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{CL.d=j&&typeof j==='object'?j:{}}).catch(()=>{CL.d={err:1}}).finally(()=>{CL.l=false;clDw()})}
+function clHtml(d){if(!d||typeof d.destination!=='string'||!/^[A-Z]{3}$/.test(d.destination)||/→/.test(d.destination_city||''))return'';loadCL();const V=(CL.d&&CL.d.villes&&typeof CL.d.villes==='object')?CL.d.villes:{},e=Object.prototype.hasOwnProperty.call(V,d.destination)?V[d.destination]:null;if(!e||typeof e!=='object')return'';
+  const[a]=span(d),i=a&&dk(d)==='itinéraire'?a.getMonth():-1,t=i>=0&&Array.isArray(e.tmax)&&e.tmax.length===12?e.tmax[i]:null,s=(v,n)=>typeof v==='string'&&v&&v.length<=n?esc(v):'';
+  if(typeof t!=='number'||!isFinite(t)||t<-60||t>60||!url(e.src)||!pd(e.lu)||!s(e.nom,60))return'';
+  const st=[s(e.station,100),s(e.periode,100)?'normales '+s(e.periode,100):''].filter(Boolean).join(', '),nt=s(e.note,260);
+  return`<p class="note">🌡️ <b>En ${MOIS[i]} à ${s(e.nom,60)} :</b> environ ${Math.round(t)} °C de température maximale moyenne${st?' ('+st+')':''} · normale climatique, pas une prévision (source : <a href="${esc(url(e.src))}" target="_blank" rel="noopener">${s(e.source,80)||'page lue'} ↗</a>, lue le ${esc(fmtD.format(pd(e.lu)))})${nt?' · '+nt:''}</p>`}
+function clDw(){const q=$('#dwcl');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.cl);if(d)q.innerHTML=clHtml(d)}
 /* annulation sous 24 h par transporteur : data/annulation.json ; une règle n'est affichée que lue (statut « lu » + phrase + source https + date), sinon « à vérifier » ; jamais ajoutée au prix ni à la note */
 const AN={d:null,l:false};
 function loadAN(){if(AN.d||AN.l)return;AN.l=true;fetch('data/annulation.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{AN.d=j&&typeof j==='object'?j:{}}).catch(()=>{AN.d={err:1}}).finally(()=>{AN.l=false;anDw()})}
@@ -1407,6 +1416,7 @@ function openD(id){const d=S.deals.find(x=>x.id===id);if(!d)return;openId=id;if(
   ${nuitHtml(d)}
   <div id="dwfx" data-fx="${esc(d.id)}">${fxHtml(d)}</div>
   <div id="dwtx" data-tx="${esc(d.id)}">${txHtml(d)}</div>
+  <div id="dwcl" data-cl="${esc(d.id)}">${clHtml(d)}</div>
   <div id="dwan" data-an="${esc(d.id)}">${anHtml(d)}</div>
   <div id="dwas" data-as="${esc(d.id)}">${asHtml(d)}</div>
   <div id="dwdr" data-dr="${esc(d.id)}">${drHtml(d)}</div>

@@ -97,6 +97,28 @@ try:
     ok &= rr.returncode == 0
 except Exception as ex:
     print('taxes_destination.json : ÉCHEC', ex); ok = False
+# Climat du voyage : une ville seulement une fois sa page lue ; 12 températures en °C, source https et date de lecture. Ligne de la page : test_climat.py.
+try:
+    cl = json.load(open(os.path.join(ROOT, 'data', 'climat.json'), encoding='utf-8'))
+    bad = []
+    if not isinstance(cl.get('villes'), dict):
+        bad.append('villes')
+    for k, e in (cl.get('villes') or {}).items():
+        if not (isinstance(e, dict) and re.match(r'^[A-Z]{3}$', k) and isinstance(e.get('tmax'), list) and len(e['tmax']) == 12
+                and all(t is None or (isinstance(t, (int, float)) and -60 <= t <= 60) for t in e['tmax'])
+                and str(e.get('src', '')).startswith('https://') and re.match(r'^\d{4}-\d{2}-\d{2}$', str(e.get('lu'))) and e.get('nom')):
+            bad.append(k)
+    hh = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    if not ('id="dwcl"' in hh and 'clHtml(d)' in hh):
+        bad.append('page')
+    print('climat.json :', 'OK' if not bad else 'ÉCHEC ' + ', '.join(bad)); ok &= not bad
+    rr = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_climat.py')], capture_output=True, text=True, timeout=120)
+    lignes = rr.stdout.strip().splitlines()
+    print('ligne climat du voyage :', ('SAUTÉ (node absent)' if any(l.startswith('SAUTÉ') for l in lignes) else 'OK (%d contrôles)' % sum(l.startswith('OK') for l in lignes)) if rr.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(l for l in lignes if l.startswith('ÉCHEC'))[:500] + ' ' + rr.stderr.strip()[-300:])
+    ok &= rr.returncode == 0
+except Exception as ex:
+    print('climat.json : ÉCHEC', ex); ok = False
 # Recherche ponctuelle des Fêtes (scripts/fetes.py) : une page Google vide n'est jamais notée « aucun résultat » (faux Google, hors ligne).
 try:
     rr = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_fetes.py')], capture_output=True, text=True, timeout=120)

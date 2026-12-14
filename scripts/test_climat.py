@@ -34,6 +34,8 @@ CAS = [  # (nom, données du fichier, offre)
     ('février', F, D),
     ('décembre', F, dict(D, date_start='2099-12-20', date_end='2099-12-27')),
     ('ville non listée', F, dict(D, destination='LIS')),
+    ('Paris code PAR', {'villes': {'CDG': dict(V, nom='Paris', station='Paris-Montsouris', tmax=TM)}}, dict(D, destination='PAR', destination_city='Paris')),
+    ('PAR sans fiche CDG', F, dict(D, destination='PAR', destination_city='Paris')),
     ('fichier absent', {'err': 1}, D),
     ('fichier sans villes', {}, D),
     ('trajet à étapes', F, dict(D, destination_city='Lisbonne → Madrid')),
@@ -97,6 +99,7 @@ CH = [  # (nom, données du fichier, offre, température attendue ; None = pas d
 NOTES = [(c, n, u) for c in ('', '25') for n in (0, 1, 3) for u in (0, 1)] + [('<b>', 2, 0)]
 JS2 = SRC + '\nconst CH=' + json.dumps([[c[0], c[1], c[2]] for c in CH]) + ';\nconst out={t:CH.map(([n,f,d])=>{CL.d=f;return clDeal(d)}),'
 JS2 += 'k:[]};CL.d=FC_;out.k=[clT("CUN",0),clT("CUN",11),clT("CUN",12),clT("CUN",-1),clT("cun",0),clT("CUN",0.5),clT("XXX",0),clT(null,0)];'
+JS2 += 'CL.d={villes:{CDG:Object.assign({},V_,{nom:"Paris"})}};out.p=[clT("PAR",0),clT("CDG",0),clT("par",0),clT("ORY",0),clT("PAR",12)];CL.d=FC_;out.p.push(clT("PAR",0));'
 JS2 += 'out.o=[chOk("15"),chOk(20),chOk("25"),chOk("30"),chOk("22"),chOk(null),chOk("x"),chOk("")];'
 JS2 += 'out.n={};const NT=' + json.dumps(NOTES) + ';CL.d=null;out.n.encours=chNote("25",0);CL.d={err:1};out.n.err=chNote("25",0);CL.d=FC_;out.n.liste=NT.map(([c,n,u])=>chNote(c,n,u));CL.d={villes:{CUN:V_}};out.n.une=chNote("25",1);console.log(JSON.stringify(out));\n'
 JS2 = 'const FC_=' + json.dumps(FC) + ',V_=' + json.dumps(V) + ';\n' + JS2
@@ -113,6 +116,10 @@ check('froide : lue (donc écartée par seuil, pas « sans donnée ») ; même v
 check('sans donnée, mois non lu, validité, trajet à étapes, fichier absent ou pas encore lu, source non https, valeur texte, clé héritée : aucune température (jamais supposée)',
       all(T[c[0]] is None for c in CH if c[3] is None), {c[0]: T[c[0]] for c in CH if c[3] is not None and False} or [c[0] for c in CH if T[c[0]] is not None and c[3] is None])
 check('clT : mois 0 à 11 seulement, code en 3 majuscules, ville lue seulement', O['k'] == [28.5, 28.9, None, None, None, None, None, None], O['k'])
+check('Paris : le code « toute la ville » PAR des billets du marché lit la fiche CDG (même ville) ; sans fiche CDG, ou code ORY/minuscules/mois 12 : rien',
+      O['p'] == [28.5, 28.5, None, None, None, None], O['p'])
+check('ligne du tiroir : une offre PAR affiche la normale de Paris ; sans fiche CDG, rien',
+      'En février à Paris' in S['Paris code PAR'] and 'environ 29 °C' in S['Paris code PAR'] and S['PAR sans fiche CDG'] == '', (S['Paris code PAR'][:80], S['PAR sans fiche CDG']))
 check('chOk : 15, 20, 25 ou 30 seulement', O['o'] == ['15', '20', '25', '30', '', '', '', ''], O['o'])
 N = O['n']
 check('note : « lecture en cours » avant le chargement, « ignoré » si le fichier manque', 'en cours' in N['encours'] and 'indisponibles' in N['err'] and 'ignoré' in N['err'], (N['encours'], N['err']))

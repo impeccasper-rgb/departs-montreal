@@ -904,8 +904,8 @@ function txHtml(d){if(!d||!d.country||d.country==='Canada')return'';loadTX();con
 function txDw(){const q=$('#dwtx');if(!q)return;const d=S.deals.find(x=>x.id===q.dataset.tx);if(d)q.innerHTML=txHtml(d)}
 /* climat du voyage : data/climat.json (température maximale moyenne par mois, normales lues sur une page citée) ; rien n'est affiché pour une destination non listée, un trajet à étapes, des dates qui ne sont pas un itinéraire exact ou un mois non lu ; c'est une normale, jamais une prévision */
 const CL={d:null,l:false},MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
-/* code « toute la ville » des billets du marché (Aviasales) : Paris s'écrit PAR dans auto.json et dans les routes, CDG dans data/climat.json ; même ville, même normale */
-const CLAL={PAR:'CDG'},clC=c=>typeof c==='string'&&Object.prototype.hasOwnProperty.call(CLAL,c)?CLAL[c]:c;
+/* code « toute la ville » des billets du marché (Aviasales) : Paris s'écrit PAR dans auto.json et dans les routes, CDG dans data/climat.json ; même ville, même normale (Rome ROM→FCO, Tokyo TYO→HND, Orlando ORL→MCO ; NRT reste exclu : autre aéroport, autre station) */
+const CLAL={PAR:'CDG',ROM:'FCO',TYO:'HND',ORL:'MCO'},clC=c=>typeof c==='string'&&Object.prototype.hasOwnProperty.call(CLAL,c)?CLAL[c]:c;
 function loadCL(){if(CL.d||CL.l)return;CL.l=true;fetch('data/climat.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{CL.d=j&&typeof j==='object'?j:{}}).catch(()=>{CL.d={err:1}}).finally(()=>{CL.l=false;clDw()})}
 function clHtml(d){if(!d||typeof d.destination!=='string'||!/^[A-Z]{3}$/.test(d.destination)||/→/.test(d.destination_city||''))return'';loadCL();const V=(CL.d&&CL.d.villes&&typeof CL.d.villes==='object')?CL.d.villes:{},e=Object.prototype.hasOwnProperty.call(V,clC(d.destination))?V[clC(d.destination)]:null;if(!e||typeof e!=='object')return'';
   const[a]=span(d),i=a&&dk(d)==='itinéraire'?a.getMonth():-1,t=i>=0&&Array.isArray(e.tmax)&&e.tmax.length===12?e.tmax[i]:null,s=(v,n)=>typeof v==='string'&&v&&v.length<=n?esc(v):'';

@@ -564,6 +564,73 @@ try:
 except Exception as ex:
     print('titre de l\'onglet : ÉCHEC', ex); ok = False
 
+# Flux de veille hors service (index.html, fluxHs) : la page « Santé du système » nomme un flux en échec depuis 6 passages ou plus (statut de data/signals.json) ; un flux qui répond, un échec récent, une entrée vide ou sans nom = rien ; noms échappés ; exécuté par node.
+try:
+    if not shutil.which('node'):
+        print('flux hors service : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _e = re.search(r'^const esc=.*$', _h, re.M).group(0)
+        _f = re.search(r'^const fluxHs=.*$', _h, re.M).group(0)
+        _js = (_e + '\n' + _f + '\n'
+               'console.log(JSON.stringify([fluxHs([{source:"Travelzoo Canada",ok:false,fails:13},{source:"Bon",ok:true,new:2},{source:"Récent",ok:false,fails:2},{source:"<b>x</b>",ok:false,fails:6},null,{ok:false,fails:9}]),fluxHs(undefined),fluxHs("x"),fluxHs([])]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _got = _r.stdout.strip()
+        _ok = (_r.returncode == 0 and 'S.sigSt=g.status' in _h and 'fluxHs(S.sigSt)' in _h
+               and _got == '[["Travelzoo Canada (13 échecs de suite)","&lt;b&gt;x&lt;/b&gt; (6 échecs de suite)"],[],[],[]]')
+        print('flux de veille hors service (page Santé du système) :', 'OK' if _ok else 'ÉCHEC ' + (_got + _r.stderr).strip()[-400:]); ok &= _ok
+except Exception as ex:
+    print('flux hors service : ÉCHEC', ex); ok = False
+
+# Contraste des couleurs de texte (index.html, jetons de :root) : chaque texte de couleur d'accent ou « discret » garde au moins 4,5:1 (WCAG AA) sur ses fonds, en clair et en sombre.
+try:
+    _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    _tok = {}
+    for _n, _v in re.findall(r'--([a-z0-9-]+):(light-dark\(#[0-9a-fA-F]{6},#[0-9a-fA-F]{6}\)|#[0-9a-fA-F]{6})[;}]', _h):
+        _m = re.match(r'light-dark\((#[0-9a-fA-F]{6}),(#[0-9a-fA-F]{6})\)', _v)
+        _tok.setdefault(_n, (_m.group(1), _m.group(2)) if _m else (_v, _v))
+    def _lum(c):
+        _f = lambda x: x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4
+        _r, _g, _b = [_f(int(c[i:i + 2], 16) / 255) for i in (1, 3, 5)]
+        return .2126 * _r + .7152 * _g + .0722 * _b
+    def _cr(a, b):
+        _x, _y = sorted((_lum(a), _lum(b)), reverse=True); return (_x + .05) / (_y + .05)
+    _fonds = ['bg', 'card', 'soft']
+    _paires = [(f, g) for f in ('mute', 'coral-ink', 'sun-ink', 'sky-ink', 'ok') for g in _fonds] + [('onsea', 'sea'), ('onsea', 'ocean'), ('onsea2', 'sea'), ('onsea2', 'ocean'), ('blanc', 'coral-deep')]
+    _mal = []
+    for _a, _b in _paires:
+        _a2 = ('#ffffff', '#ffffff') if _b == 'coral-deep' else _tok.get(_a)  # texte blanc des boutons et étiquettes sur fond corail foncé
+        if not _a2 or _b not in _tok:
+            _mal.append(_a + '/' + _b + ' : jeton introuvable'); continue
+        for _i, _mode in enumerate(('clair', 'sombre')):
+            _c = _cr(_a2[_i], _tok[_b][_i])
+            if _c < 4.5: _mal.append('%s sur %s (%s) : %.2f' % (_a, _b, _mode, _c))
+    _ok = not _mal
+    print('contraste du texte (≥ 4,5:1, clair et sombre, %d paires) :' % len(_paires), 'OK' if _ok else 'ÉCHEC ' + ' ; '.join(_mal)[:400]); ok &= _ok
+except Exception as ex:
+    print('contraste du texte : ÉCHEC', ex); ok = False
+
+# Grandes grilles (index.html, grid) : au-delà de 80 cartes, 60 s'affichent puis un bouton « Voir N offres de plus (M restantes) » révèle la suite par tranches de 60 ; 80 cartes ou moins = tout affiché, sans bouton ; grille vide = message ; exécuté par node.
+try:
+    if not shutil.which('node'):
+        print('grandes grilles : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _g1 = re.search(r'^const GMAX=.*$', _h, re.M).group(0)
+        _g2 = re.search(r'^const grid=.*$', _h, re.M).group(0)
+        _js = ('const card=d=>"<i></i>";const ldEmpty=a=>"VIDE:"+a;const ldBtn=()=>"";\n' + _g1 + '\n' + _g2 + '\n'
+               'const n=(s,x)=>(s.match(x)||[]).length,A=k=>Array.from({length:k},(_,i)=>i);\n'
+               'const a=grid(A(5)),b=grid(A(80)),c=grid(A(130)),d=grid(A(200)),e=grid([],"x");\n'
+               'console.log(JSON.stringify([n(a,/<i>/g),n(a,/data-more/g),n(b,/<i>/g),n(b,/data-more/g),n(c,/<i>/g),(c.match(/data-more="(\\d+)"/)||[])[1],'
+               '(c.match(/>(Voir[^<]*)</)||[])[1],(d.match(/data-more="(\\d+)"/)||[])[1],GREST.length,GREST[0].length,GREST[1].length,e.slice(0,5)]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _got = _r.stdout.strip()
+        _ok = (_r.returncode == 0 and 'GREST.length=0;syncDyn();' in _h and "closest('[data-more]')" in _h
+               and _got == '[5,0,80,0,60,"0","Voir 60 offres de plus (70 restantes)","1",2,70,140,"VIDE:"]')
+        print('grandes grilles (60 cartes puis « Voir plus » au-delà de 80) :', 'OK' if _ok else 'ÉCHEC ' + (_got + _r.stderr).strip()[-400:]); ok &= _ok
+except Exception as ex:
+    print('grandes grilles : ÉCHEC', ex); ok = False
+
 # live() (index.html) : une offre « metamoteur-live » ou « marché » sans verified_at vieillit d'après first_seen (7 jours), au lieu de rester affichée indéfiniment.
 try:
     if not shutil.which('node'):

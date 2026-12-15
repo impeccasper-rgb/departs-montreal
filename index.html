@@ -543,7 +543,7 @@ try{const f=JSON.parse(localStorage.getItem('tdi-f')||'{}');S.budget=+f.budget||
 let db=null;
 const span=d=>{const a=pd(d.date_start),b=pd(d.date_end)||a;return[a,b]};
 const dk=d=>{if(d.dates_kind)return d.dates_kind;const[a,b]=span(d);if(!a)return'inconnu';return(b-a)/864e5<=24?'itinéraire':'validité'};
-const life=d=>{const[a,b]=span(d);const ex=pt(d.expires_at);if(d.life==='disparu')return'disparu';if((b&&b<today)||(ex&&ex<now)||(d.dates_kind==='itinéraire'&&a&&b&&a<today&&(b-a)<=21*864e5))return'expiré';return d.life||'actif'};
+const life=d=>{const[a,b]=span(d);const ex=pt(d.expires_at);if(d.life==='disparu')return'disparu';if((b&&b<today)||(ex&&ex<now)||(d.dates_kind==='itinéraire'&&a&&b&&a<today))return'expiré';return d.life||'actif'};
 const live=d=>{if(['disparu','expiré'].includes(life(d)))return false;if(d.confidence_tier==='metamoteur-live'){const v=pt(d.verified_at||d.first_seen);if(v&&(now-v)>168*36e5)return false}if(d.confidence_tier==='marche'){const v=pt(d.verified_at||d.first_seen);if(v&&(now-v)>7*864e5)return false}return true};
 // Prix relu chez le vendeur ou sur Google Flights depuis moins de 48 h (même fraîcheur que HV) ; un prix « metamoteur-live » compte même sans frais de bagages connus (confiance .76, sous le seuil .8).
 const relu48=d=>{const v=pt(d.verified_at);return!!v&&(now-v)<48*36e5&&!d._s.solo&&(d._s.C>=.8||['metamoteur-live','vendeur'].includes(d.confidence_tier))};

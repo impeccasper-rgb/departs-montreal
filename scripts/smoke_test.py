@@ -564,6 +564,24 @@ try:
 except Exception as ex:
     print('titre de l\'onglet : ÉCHEC', ex); ok = False
 
+# Fin de vie d'une offre (index.html, life) : un itinéraire explicite dont le départ est passé est expiré, quelle que soit sa durée (avant : seulement jusqu'à 21 jours) ; une « validité » commencée hier reste active ; exécuté par node.
+try:
+    if not shutil.which('node'):
+        print('fin de vie des itinéraires : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _l = [re.search(r'^const ' + n + r'=.*$', _h, re.M).group(0) for n in ('pd', 'pt', 'span', 'life')]
+        _js = ('const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());\n' + '\n'.join(_l) + '\n'
+               'const iso=n=>{const x=new Date(today.getFullYear(),today.getMonth(),today.getDate()+n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};\n'
+               'const D=(k,a,b)=>({dates_kind:k,date_start:iso(a),date_end:iso(b)});\n'
+               'console.log(JSON.stringify([life(D("itinéraire",-1,29)),life(D("itinéraire",-1,9)),life(D("validité",-1,59)),life(D("itinéraire",1,31)),life(D("itinéraire",0,14)),life({dates_kind:"itinéraire"})]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _got = _r.stdout.strip()
+        _ok = _r.returncode == 0 and _got == '["expiré","expiré","actif","actif","actif","actif"]'
+        print('fin de vie des itinéraires (30 jours parti hier = expiré, validité de 60 jours = active) :', 'OK' if _ok else 'ÉCHEC ' + (_got + _r.stderr).strip()[-400:]); ok &= _ok
+except Exception as ex:
+    print('fin de vie des itinéraires : ÉCHEC', ex); ok = False
+
 # Flux de veille hors service (index.html, fluxHs) : la page « Santé du système » nomme un flux en échec depuis 6 passages ou plus (statut de data/signals.json) ; un flux qui répond, un échec récent, une entrée vide ou sans nom = rien ; noms échappés ; exécuté par node.
 try:
     if not shutil.which('node'):

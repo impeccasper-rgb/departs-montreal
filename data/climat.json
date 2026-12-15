@@ -737,6 +737,144 @@
    "source": "Wikipédia, tableau « Climate data »",
    "lu": "2026-12-14",
    "note": "Source du tableau : NOAA."
+  },
+  "NAS": {
+   "nom": "Nassau",
+   "station": "aéroport Lynden Pindling, altitude 7 m",
+   "periode": "1991–2020",
+   "tmax": [
+    26.1,
+    26.6,
+    27.2,
+    28.7,
+    30.2,
+    31.8,
+    32.7,
+    32.8,
+    32.2,
+    30.6,
+    28.3,
+    26.8
+   ],
+   "src": "https://en.wikipedia.org/wiki/Nassau,_Bahamas",
+   "source": "Wikipédia, page « Nassau, Bahamas », tableau « Climate data for Nassau (Lynden Pindling International Airport) »",
+   "lu": "2026-12-14",
+   "note": "Sources du tableau : Département de météorologie des Bahamas, Weather.Directory et Weather Atlas (indice UV)."
+  },
+  "IST": {
+   "nom": "Istanbul",
+   "station": "station Kireçburnu (Sarıyer), au nord de la ville",
+   "periode": "1991–2020",
+   "tmax": [
+    8.8,
+    9.4,
+    12.0,
+    16.1,
+    21.0,
+    25.7,
+    28.0,
+    28.2,
+    24.6,
+    19.9,
+    15.0,
+    10.7
+   ],
+   "src": "https://en.wikipedia.org/wiki/Climate_of_Istanbul",
+   "source": "Wikipédia, page « Climate of Istanbul », tableau « Climate data for Kireçburnu, Sarıyer, Istanbul »",
+   "lu": "2026-12-14",
+   "note": "Station du nord d’Istanbul, un peu plus fraîche que la côte sud ; la ligne « Source » du tableau est vide sur la page."
+  },
+  "GZP": {
+   "nom": "Alanya",
+   "station": "Alanya",
+   "periode": "1991–2020",
+   "tmax": [
+    16.5,
+    17.0,
+    19.1,
+    21.8,
+    25.7,
+    29.7,
+    32.7,
+    33.4,
+    31.3,
+    27.4,
+    22.4,
+    18.1
+   ],
+   "src": "https://en.wikipedia.org/wiki/Alanya",
+   "source": "Wikipédia, page « Alanya », tableau « Climate data for Alanya (1991-2020, extremes 1970-present) »",
+   "lu": "2026-12-14",
+   "note": "Sources du tableau : NOAA et Service météorologique d’État de Turquie."
+  },
+  "YVR": {
+   "nom": "Vancouver",
+   "station": "aéroport de Vancouver (Richmond), altitude 4 m",
+   "periode": "1991–2020",
+   "tmax": [
+    6.8,
+    7.9,
+    10.1,
+    13.1,
+    16.9,
+    19.6,
+    22.4,
+    22.4,
+    19.1,
+    13.5,
+    9.3,
+    6.6
+   ],
+   "src": "https://en.wikipedia.org/wiki/Climate_of_Vancouver",
+   "source": "Wikipédia, page « Climate of Vancouver », tableau « Climate data for Richmond (Vancouver International Airport) »",
+   "lu": "2026-12-14",
+   "note": "Sources du tableau : Environnement et Changement climatique Canada (soleil 1981–2010), Weather Atlas et weatherstats.ca."
+  },
+  "ATH": {
+   "nom": "Athènes",
+   "station": "centre-ville d’Athènes",
+   "periode": "1991–2020",
+   "tmax": [
+    13.3,
+    14.2,
+    17.0,
+    21.1,
+    26.5,
+    31.6,
+    34.3,
+    34.3,
+    29.6,
+    24.4,
+    18.9,
+    14.4
+   ],
+   "src": "https://en.wikipedia.org/wiki/Athens",
+   "source": "Wikipédia, page « Athens », tableau « Climate data for downtown Athens »",
+   "lu": "2026-12-14",
+   "note": "Sources du tableau : Cosmos (revue scientifique de l’Observatoire national d’Athènes) et Meteoclub."
+  },
+  "YTO": {
+   "nom": "Toronto",
+   "station": "aéroport Pearson (Mississauga), altitude 173 m",
+   "periode": "1991–2020",
+   "tmax": [
+    -1.2,
+    -0.3,
+    5.0,
+    12.0,
+    19.2,
+    24.5,
+    27.4,
+    26.3,
+    22.3,
+    14.6,
+    7.9,
+    1.9
+   ],
+   "src": "https://en.wikipedia.org/wiki/Geography_of_Toronto",
+   "source": "Wikipédia, page « Geography of Toronto », tableau « Climate data for Lester B. Pearson International Airport »",
+   "lu": "2026-12-14",
+   "note": "Station de l’aéroport, en banlieue ouest ; sources du tableau : Environnement et Changement climatique Canada et weatherstats.ca."
   }
  }
 }

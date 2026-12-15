@@ -545,6 +545,25 @@ try:
 except Exception as ex:
     print('en-tête de l\'accueil : ÉCHEC', ex); ok = False
 
+# Titre de l'onglet à l'ouverture d'une offre (index.html, docTitle) : « Ville à N $ · Départs Montréal » ; sans nom de ville ou sans prix lu, jamais de « undefined » ni de prix inventé ; fermeture du tiroir = titre d'origine ; exécuté par node.
+try:
+    if not shutil.which('node'):
+        print('titre de l\'onglet : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _fn = re.search(r'^const docTitle=.*$', _h, re.M).group(0)
+        _js = ('const $$=n=>n==null||isNaN(n)?"—":n+" $";const T0="Départs Montréal : aubaines";\n' + _fn + '\n'
+               'console.log(JSON.stringify([docTitle({destination_city:"Lisbonne"},{tot:669}),docTitle({title:"Sunwing Cancún"},{tot:1299}),'
+               'docTitle({destination_city:"Lisbonne"},{tot:0}),docTitle({destination_city:"Lisbonne"},null),docTitle({},{tot:500}),docTitle(null,null)]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _got = _r.stdout.strip()
+        _ok = (_r.returncode == 0 and 'document.title=docTitle(d,sc)' in _h and 'document.title=T0' in _h
+               and _got == '["Lisbonne à 669 $ · Départs Montréal","Sunwing Cancún à 1299 $ · Départs Montréal","Lisbonne · Départs Montréal","Lisbonne · Départs Montréal",'
+                           '"Départs Montréal : aubaines","Départs Montréal : aubaines"]')
+        print('titre de l\'onglet (ville, prix lu, repli sur le titre d\'origine) :', 'OK' if _ok else 'ÉCHEC ' + (_got + _r.stderr).strip()[-400:]); ok &= _ok
+except Exception as ex:
+    print('titre de l\'onglet : ÉCHEC', ex); ok = False
+
 # live() (index.html) : une offre « metamoteur-live » ou « marché » sans verified_at vieillit d'après first_seen (7 jours), au lieu de rester affichée indéfiniment.
 try:
     if not shutil.which('node'):

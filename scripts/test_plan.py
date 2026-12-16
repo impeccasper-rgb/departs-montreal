@@ -144,7 +144,7 @@ JS = r'''const fs=require('fs');const fx=JSON.parse(fs.readFileSync(process.argv
 const PLACE={};for(const k in fx.places)PLACE[k]={n:k,c:fx.places[k]};
 const idx={};for(const k in fx.legs){const [o,d]=k.split('-');const m=new Map();for(const [j,p,s,ao] of fx.legs[k])m.set(j,[j,p,'XX',s,480,null,ao,null,0,1,0,null,null]);idx[k]={h:0,ap:[o,d],m}}
 const PS={legs:{base:pd(fx.base),idx,al:{},n:0,pairs:0},rt:null};const today=pd(fx.base),REGC=()=>'Europe';
-const out={};for(const k in fx.cases){const R=plan(fx.cases[k]);out[k]=R.err?{err:R.err}:{res:R.res.map(it=>({cost:it.cost,legs:it.legs.map(l=>[l.o,l.d,l.day])}))}}
+const out={};for(const k in fx.cases){const R=plan(fx.cases[k]);out[k]=R.err?{err:R.err}:{res:R.res.map(it=>({cost:it.cost,legs:it.legs.map(l=>[l.o,l.d,l.day])})),cov:R.cov,D0:R.D0,D1:R.D1}}
 console.log(JSON.stringify(out));'''
 d = tempfile.mkdtemp()
 fj, fi = os.path.join(d, 'fx.json'), os.path.join(d, 'run.js')
@@ -175,6 +175,21 @@ for nom, (cfg, brut) in CAS.items():
 # le cas « vol avec escale » doit vraiment changer le résultat (sinon le test ne prouverait rien)
 c1, c2 = S['aller-retour simple, 1 escale au plus']['res'], S['aller-retour simple, 2 escales permises']['res']
 check('vol avec escale : le plafond d\'escales exclut les 2 escales (moins cher avec 2 escales permises)', c2[0]['cost'] < c1[0]['cost'], (c1[0]['cost'], c2[0]['cost']))
+# couverture affichée (« Montréal → Lisbonne : N jours connus sur M ») : jours distincts avec prix, comptés ici à la main sur le jeu fixe
+def jours_connus(paires, D0, D1):
+    return len(set().union(*[{j for j in LEGS.get(p, {}) if D0 <= j <= D1} for p in paires]))
+
+
+LIENS = {'ordre fixe, fenêtre qui commence avant le jour 2': [[('YUL', 'LIS')], [('LIS', 'ROM'), ('LIS', 'MIL')], [('ROM', 'YUL'), ('MIL', 'YUL')]],
+         'aller-retour simple, 1 escale au plus': [[('YUL', 'LIS')], [('LIS', 'YUL')]]}
+for nom, liens in LIENS.items():
+    R = S[nom]; cov = R.get('cov') or []
+    check(nom + ' : couverture, un chiffre par tronçon (%d)' % len(liens), len(cov) == len(liens), cov)
+    if len(cov) == len(liens):
+        N = R['D1'] - R['D0'] + 1
+        check(nom + ' : jours connus = compte à la main, sur %d jours de fenêtre' % N,
+              all(c['k'] == jours_connus(p, R['D0'], R['D1']) and c['N'] == N for c, p in zip(cov, liens)), cov)
+        check(nom + ' : jamais plus de jours connus que de jours dans la fenêtre', all(0 <= c['k'] <= c['N'] for c in cov), cov)
 check('fenêtre vide : message d\'erreur', 'fenêtre' in S['fenêtre vide'].get('err', '').lower(), S['fenêtre vide'])
 check('aucune étape : message d\'erreur', 'étape' in S['aucune étape'].get('err', '').lower(), S['aucune étape'])
 print('RÉSULTAT plan() :', 'OK' if ok else 'ÉCHEC')

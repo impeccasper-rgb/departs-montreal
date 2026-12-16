@@ -334,7 +334,7 @@ def dedupe(deals):
 def alt_dates(deals, items, k=4):
     """Calendrier des prix : pour chaque offre du marché (cache Aviasales), les autres dates relevées sur la MÊME route, une par date de départ,
     les moins chères d'abord (au plus k), hors dates déjà publiées comme offres (le tiroir les montre déjà). {id: [{ds, de, p}]}. Rien d'inventé :
-    chaque ligne est un billet du cache ; aucun prix modifié."""
+    chaque ligne est un billet du cache (relevé il y a 7 jours au plus quand sa date `found` est connue, qui est gardée dans `f`) ; aucun prix modifié."""
     pris = {(d.get('origin'), d.get('destination'), d.get('date_start'), d.get('date_end')) for d in deals}
     routes = {}
     for it in items:
@@ -345,22 +345,27 @@ def alt_dates(deals, items, k=4):
         except Exception:
             continue
         p = it.get('price_cad')
-        if len(r) != 2 or not p or p > 6000 or not (2 <= (d1 - d0).days <= 60) or (d0 - TODAY).days < 3:
+        f = str(it.get('found') or '')[:10]                 # date du relevé de ce billet dans le cache : au-delà de 7 jours le prix est trop vieux pour être montré
+        try:
+            age = (TODAY - datetime.date.fromisoformat(f)).days if f else None
+        except Exception:
+            f, age = '', None
+        if len(r) != 2 or not p or p > 6000 or not (2 <= (d1 - d0).days <= 60) or (d0 - TODAY).days < 3 or (age is not None and age > 7):
             continue
         cell = routes.setdefault((r[0], r[1]), {})
         key = (it['depart'][:10], it['retour'][:10])
-        if key not in cell or p < cell[key]:
-            cell[key] = p
+        if key not in cell or p < cell[key][0]:
+            cell[key] = (p, f)
     out = {}
     for d in deals:
         if not str(d.get('id', '')).startswith('tp-') or d.get('confidence_tier') != 'marche' or d.get('trip_type') != 'aller-retour':
             continue
         seen, alts = set(), []
-        for (ds, de), p in sorted(routes.get((d.get('origin'), d.get('destination')), {}).items(), key=lambda x: x[1]):
+        for (ds, de), (p, f) in sorted(routes.get((d.get('origin'), d.get('destination')), {}).items(), key=lambda x: x[1][0]):
             if (d.get('origin'), d.get('destination'), ds, de) in pris or ds in seen:
                 continue
             seen.add(ds)
-            alts.append({'ds': ds, 'de': de, 'p': p})
+            alts.append({'ds': ds, 'de': de, 'p': p, **({'f': f} if f else {})})
             if len(alts) >= k:
                 break
         if alts:

@@ -67,4 +67,19 @@ check('un aller simple n\'en reçoit pas', 'tp-yul-lis-d' not in a, a.keys())
 check('séjour d\'une nuit, départ imminent, prix absent ou trop haut : ignorés', all(x['p'] not in (400, 300, 100, 7000) for x in l + a.get('tp-yul-lis-b', [])), a)
 check('aucun prix d\'offre modifié', [dict(d) for d in (offre, publie, ailleurs, live, simple)] == avant)
 check('sans relevé, rien', BA.alt_dates([offre], []) == {})
+# fraîcheur : un billet du cache relevé il y a plus de 7 jours n'est pas montré ; la date du relevé (found) est gardée dans f quand elle est lue
+yyz = deal('tp-yul-yyz-a', 'YYZ', '2099-12-22', '2100-01-02', 400)
+fr = [
+    dict(it('YUL-YYZ', '2100-03-01', '2100-03-08', 200), found='2099-11-18'),   # 2 jours : gardé, avec f
+    dict(it('YUL-YYZ', '2100-03-05', '2100-03-12', 150), found='2099-11-05'),   # 15 jours : écarté
+    dict(it('YUL-YYZ', '2100-03-09', '2100-03-16', 170), found='2099-11-13'),   # 7 jours pile : gardé
+    it('YUL-YYZ', '2100-03-15', '2100-03-22', 250),                             # date de relevé inconnue : gardé, sans f
+    dict(it('YUL-YYZ', '2100-03-20', '2100-03-27', 260), found='pas une date'), # date illisible : gardé, sans f
+]
+b = BA.alt_dates([yyz], fr).get('tp-yul-yyz-a', [])
+check('billet de plus de 7 jours écarté', all(x['p'] != 150 for x in b), b)
+check('7 jours pile gardé, avec sa date de relevé', {'ds': '2100-03-09', 'de': '2100-03-16', 'p': 170, 'f': '2099-11-13'} in b, b)
+check('relevé récent : f = date du relevé', {'ds': '2100-03-01', 'de': '2100-03-08', 'p': 200, 'f': '2099-11-18'} in b, b)
+check('date de relevé inconnue ou illisible : gardé, sans f', {'ds': '2100-03-15', 'de': '2100-03-22', 'p': 250} in b and {'ds': '2100-03-20', 'de': '2100-03-27', 'p': 260} in b, b)
+check('triées par prix, 4 au plus', [x['p'] for x in b] == [170, 200, 250, 260], b)
 sys.exit(0 if ok else 1)

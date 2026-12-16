@@ -754,6 +754,37 @@ try:
 except Exception as ex:
     print('lien de partage du planificateur : ÉCHEC', ex); ok = False
 
+# Suivi d'itinéraires du planificateur (index.html : svQ / svNorm / svPush / svNote), exécuté par node : le plan suivi est le même que celui du lien de partage,
+# une liste stockée abîmée ou hostile est nettoyée (3 plans au plus, dates réelles, prix positifs arrondis, 30 jours au plus), un prix par jour, comparaison à la dernière visite.
+try:
+    if not shutil.which('node'):
+        print('suivi d\'itinéraires : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _fn = '\n'.join(re.search(r'^const ' + n + r'=.*$', _h, re.M).group(0) for n in ('pd', 'iso', 'planPick', 'planLink', 'planFromShare', 'SV_MAX', 'svQ', 'svD', 'svNorm', 'svPush', 'svNote'))
+        _js = (_fn + '\nconst PLACE={"c:TH":1,"c:JP":1},MODES=[["simple"],["multi"]],CONN=[[150]];'
+               'const d={mode:"simple",dest:{p:"c:TH",mn:7,mx:14},stop:{p:"c:TH",when:"aller",mn:0,mx:3},stayN:4,smax:1,other:true,agency:false,steps:[{p:"c:JP",mn:6,mx:10}],free:false,open:true,maxh:24,apchg:false,conn:150,from:"2027-01-05",to:"2027-05-30",dmin:"",dmax:"",bud:""};'
+               'const P1=Object.assign({},d,{mode:"multi",steps:[{p:"c:JP",mn:6,mx:10,opt:false},{p:"c:TH",mn:2,mx:5,opt:true}],bud:2500});'
+               'const Q=svQ(P1),R=planFromShare(Q,d,"2026-12-12");'
+               'const ok1=[["2027-01-01",900.4]],bad=[null,5,"x",{q:"<script>",at:"2027-01-01",h:[]},{q:"abc",at:"2027-02-31",h:[]}];'
+               'const many=[1,2,3,4,5].map(i=>({q:"q"+i,at:"2027-01-0"+i,h:[]})),N=svNorm([{q:"abc-_9",at:"2027-01-01",g:7,h:[["2027-01-01",900.4],["2027-01-02",-5],["2027-01-03","x"],["2027-13-01",5],["2027-01-04",1000],"zz"]}]);'
+               'const big=Array.from({length:40},(_,i)=>["2027-01-"+String(i%28+1).padStart(2,"0"),100+i]),H=[["2027-01-01",900],["2027-01-02",1000],["2027-01-03",950]];'
+               'let P=svPush(H,"2027-01-03",800);const Z=svPush(H,"2027-01-03",null),F=svPush([],"2027-01-09",NaN);'
+               'let T=[];for(let i=1;i<=40;i++)T=svPush(T,"2027-02-"+String(i%28+1).padStart(2,"0"),500+i);'
+               'const A=svNote(H,"2027-01-03"),B=svNote(H,"2027-01-05"),C=svNote([],"2027-01-05");'
+               'console.log(JSON.stringify([Q===planLink(P1,"https://x.test/").split("?plan=")[1].split("#")[0]&&!/[+/=?#]/.test(Q),JSON.stringify(planPick(R))===JSON.stringify(planPick(P1)),'
+               'svNorm("x").length===0&&svNorm(bad).length===0&&JSON.stringify(svNorm([{q:"abc",at:"2027-01-01",h:"x"}])[0].h)==="[]",svNorm(many).length===SV_MAX,'
+               'N.length===1&&N[0].q==="abc-_9"&&N[0].g===""&&JSON.stringify(N[0].h)==="[[\\"2027-01-01\\",900],[\\"2027-01-04\\",1000]]",'
+               'JSON.stringify(P)==="[[\\"2027-01-01\\",900],[\\"2027-01-02\\",1000],[\\"2027-01-03\\",800]]"&&P.length===3,JSON.stringify(Z)==="[[\\"2027-01-01\\",900],[\\"2027-01-02\\",1000]]"&&F.length===0,'
+               'svNorm([{q:"a",at:"2027-01-01",h:big}])[0].h.length===30,T.length<=30&&T.every((e,i)=>i===0||T[i-1][0]<e[0]),'
+               'A.now===950&&A.prev[1]===1000&&A.low[1]===900,B.now===null&&B.prev[1]===950&&B.low[1]===900,C.now===null&&C.prev===null&&C.low===null]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _ok = (_r.returncode == 0 and _r.stdout.strip() == '[true,true,true,true,true,true,true,true,true,true,true,true]'
+               and 'id="pfollow"' in _h and 'data-svdel' in _h and 'data-svopen' in _h and "LS('tdi-suivi'" in _h and 'id="psuivi"' in _h and 'svKick();if(cur()===\'circuit\')' in _h)
+        print('suivi d\'itinéraires (plan du lien, liste abîmée ou hostile, un prix par jour, dernière visite) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-300:]); ok &= _ok
+except Exception as ex:
+    print('suivi d\'itinéraires : ÉCHEC', ex); ok = False
+
 # Vérification en direct des tronçons du planificateur (fetch_signals.legs_candidates / annotate_legs, hors ligne, données factices) : les 2 moins chers de chaque paire,
 # départ dans 3 à 120 jours, rien de revérifié avant 48 h ; legs_live.json ne garde que le vérifié de moins de 48 h, au prix vraisemblable, au départ futur.
 try:

@@ -565,6 +565,22 @@ try:
 except Exception as ex:
     print('titre de l\'onglet : ÉCHEC', ex); ok = False
 
+# Trajet très long (index.html, longTrip) : plus de 24 h dans un sens ou balise « trajet-long » = pénalité de qualité dans score() (avant : la durée n'entrait pas dans le score) ; sans durée lue (forfait, tout-inclus), aucune pénalité ; exécuté par node.
+try:
+    if not shutil.which('node'):
+        print('pénalité trajet très long : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _fn = re.search(r'^const longTrip=.*$', _h, re.M).group(0)
+        _js = (_fn + '\nconsole.log(JSON.stringify([longTrip({dur_to:2750,dur_back:4570}),longTrip({dur_to:600,dur_back:1500}),longTrip({dur_to:600,dur_back:700}),'
+               'longTrip({dur_to:1440,dur_back:1440}),longTrip({tags:["trajet-long"]}),longTrip({category:"forfait"}),longTrip({}),longTrip(null)]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _got = _r.stdout.strip()
+        _ok = (_r.returncode == 0 and 'if(longTrip(d))q-=3;' in _h and _got == '[true,true,false,false,true,false,false,false]')
+        print('pénalité trajet très long (> 24 h, balise, sans durée = rien) :', 'OK' if _ok else 'ÉCHEC ' + (_got + _r.stderr).strip()[-400:]); ok &= _ok
+except Exception as ex:
+    print('pénalité trajet très long : ÉCHEC', ex); ok = False
+
 # Fin de vie d'une offre (index.html, life) : un itinéraire explicite dont le départ est passé est expiré, quelle que soit sa durée (avant : seulement jusqu'à 21 jours) ; une « validité » commencée hier reste active ; exécuté par node.
 try:
     if not shutil.which('node'):

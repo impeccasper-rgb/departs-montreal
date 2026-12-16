@@ -559,6 +559,7 @@ function tierOf(d){if(d.confidence_tier&&TIER[d.confidence_tier])return d.confid
 function carrierRisk(d){const a=String(d.airline||'')+' '+String(d.source_name||'');return S.alerts.find(x=>(x.carriers||[]).some(c=>a.toLowerCase().includes(String(c).toLowerCase()))&&(!x.until||pd(x.until)>=today))}
 function affinity(){const a={};for(const d of S.deals){const f=S.fb[d.id];if(!f||!f.r)continue;const v=f.r==='love'?2:f.r==='like'?1:-2;for(const k of['r:'+d.region,'c:'+d.category])a[k]=(a[k]||0)+v}return a}
 let AFF={};
+const longTrip=d=>!!d&&(Math.max(+d.dur_to||0,+d.dur_back||0)>1440||(d.tags||[]).includes('trajet-long'));   // trajet de plus de 24 h dans un sens (escales comprises) : même seuil que la balise « trajet-long » de build_auto.py
 function score(d){
   const w=Object.assign({},W0,S.cfg.weights||{});for(const k in w)if(!(k in W0))delete w[k];
   const o=ORIG[d.origin]||ORIG.YUL;
@@ -591,6 +592,7 @@ function score(d){
   const bg=String(d.bags||'');if(/soute|checked|inclus|23 ?kg/i.test(bg)&&!/aucun|non inclus|cabine seulement|pas de|payant/i.test(bg))q+=2;
   if(['tout-inclus','forfait','croisiere'].includes(cat)&&n>=5&&n<=14)q+=2;
   if((d.risks||[]).some(r=>/correspondance (courte|serrée)|billets séparés|nuit à|escale de nuit/i.test(r)))q-=3;
+  if(longTrip(d))q-=3;
   p.qual=w.qual*clamp(q,0,15)/15;
   let r=5;const tg=d.tags||[];
   if(z!=null)r=z<=-3?15:z<=-2?11:z<=-1?7:z<1?4:1;

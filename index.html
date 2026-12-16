@@ -499,6 +499,7 @@ label.tg input,.pp input[type=checkbox],.wed input[type=checkbox]{width:22px;hei
   <input type="search" id="q" placeholder="Destination, pays, compagnie…" aria-label="Rechercher">
   <label class="tg"><input type="checkbox" id="onlyv"> Vérifiées seulement</label>
   <label class="tg"><input type="checkbox" id="hideno" checked> Masquer « pas pour moi »</label>
+  <select id="maxd" aria-label="Durée maximale du trajet, par sens"><option value="">Durée par sens : toutes</option><option value="24">Au plus 24 h par sens</option><option value="16">Au plus 16 h par sens</option></select>
 </div></section>
 <div class="ld-bar" id="ldbar" aria-hidden="true"><i></i></div><div class="ld-sr" id="ldlive" role="status" aria-live="polite" aria-atomic="true"></div>
 <script>/* STABILITE (agent B) : réserve dès le premier affichage la carte et les filtres de la vue demandée par l'adresse, pour que rien ne saute à l'arrivée des données */
@@ -540,7 +541,7 @@ let STATIC=false;const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localSt
 {const hw=document.getElementById('howto');if(hw){if(LS('tdi-howto')||matchMedia('(max-width:600px)').matches)hw.open=false;hw.querySelector('summary').addEventListener('click',()=>setTimeout(()=>LS('tdi-howto',hw.open?null:1)))}}
 const hav=(a,b,c,d)=>{const r=Math.PI/180,R=6371,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const S={deals:[],levers:[],runs:[],fb:{},cfg:{},alerts:[],obs:{},ready:false,err:'',budget:0,month:null,draft:null};
-try{const f=JSON.parse(localStorage.getItem('tdi-f')||'{}');S.budget=+f.budget||0;S.month=f.month||null}catch(e){}
+try{const f=JSON.parse(localStorage.getItem('tdi-f')||'{}');S.budget=+f.budget||0;S.month=f.month||null;if([16,24].includes(+f.maxd))$('#maxd').value=String(+f.maxd)}catch(e){}
 let db=null;
 const span=d=>{const a=pd(d.date_start),b=pd(d.date_end)||a;return[a,b]};
 const dk=d=>{if(d.dates_kind)return d.dates_kind;const[a,b]=span(d);if(!a)return'inconnu';return(b-a)/864e5<=24?'itinéraire':'validité'};
@@ -559,6 +560,8 @@ function tierOf(d){if(d.confidence_tier&&TIER[d.confidence_tier])return d.confid
 function carrierRisk(d){const a=String(d.airline||'')+' '+String(d.source_name||'');return S.alerts.find(x=>(x.carriers||[]).some(c=>a.toLowerCase().includes(String(c).toLowerCase()))&&(!x.until||pd(x.until)>=today))}
 function affinity(){const a={};for(const d of S.deals){const f=S.fb[d.id];if(!f||!f.r)continue;const v=f.r==='love'?2:f.r==='like'?1:-2;for(const k of['r:'+d.region,'c:'+d.category])a[k]=(a[k]||0)+v}return a}
 let AFF={};
+const FV=['dispos','aventures','surprises','mois','watchlist'];   // vues qui montrent la barre de filtres
+const overMax=(d,h)=>!!d&&h>0&&!['tout-inclus','forfait','croisiere'].includes(d.category)&&Math.max(+d.dur_to||0,+d.dur_back||0)>h*60;   // durée max. par sens (filtre de l'accueil) : une durée non lue ne masque jamais l'offre
 const longTrip=d=>!!d&&(Math.max(+d.dur_to||0,+d.dur_back||0)>1440||(d.tags||[]).includes('trajet-long'));   // trajet de plus de 24 h dans un sens (escales comprises) : même seuil que la balise « trajet-long » de build_auto.py
 function score(d){
   const w=Object.assign({},W0,S.cfg.weights||{});for(const k in w)if(!(k in W0))delete w[k];
@@ -996,7 +999,7 @@ const isTrip=d=>d.category!=='train-bus'&&d.price_cad;
 /* Escapade de week-end : vol aller-retour de 2 à 4 nuits (calculées sur les dates), départ un jeudi, un vendredi ou un samedi, pas encore parti. */
 const weekendTrip=(d,t0)=>{const a=pd(d.date_start),b=pd(d.date_end);if(!a||!b||d.category!=='vol'||d.trip_type!=='aller-retour'||a<(t0||today))return false;const n=Math.round((b-a)/864e5);return n>=2&&n<=4&&a.getDay()>=4&&a.getDay()<=6};
 function filtered(base){const q=($('#q').value||'').toLowerCase().trim();const c=$('#cat').value;let a=base.filter(d=>live(d)&&(c==='train-bus'?d.category==='train-bus':isTrip(d)));
-  if(S.budget)a=a.filter(d=>d._s.tot&&d._s.tot<=S.budget);if(c&&c!=='train-bus')a=a.filter(d=>d.category===c);if($('#onlyv').checked)a=a.filter(d=>d._s.C>=.8);
+  if(S.budget)a=a.filter(d=>d._s.tot&&d._s.tot<=S.budget);if(c&&c!=='train-bus')a=a.filter(d=>d.category===c);if($('#onlyv').checked)a=a.filter(d=>d._s.C>=.8);{const mx=FV.includes(cur())?+$('#maxd').value||0:0;if(mx)a=a.filter(d=>!overMax(d,mx))}
   if($('#hideno').checked)a=a.filter(d=>(S.fb[d.id]||{}).r!=='no');
   if(q)a=a.filter(d=>[d.destination_city,d.country,d.region,d.airline,d.title,d.destination,d.hotel].join(' ').toLowerCase().includes(q));
   const s=$('#sort').value;const k={score:d=>-d._s.t,price:d=>d._s.tot||1e9,sav:d=>-(d._s.sav*(BK[d._s.kind]||0)),date:d=>+(span(d)[0]||9e15),new:d=>-(+(pt(d.first_seen)||0))}[s];
@@ -1133,7 +1136,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   else if(a==='eu'){EUD=null;EUL=false;loadEU();render()}
   else if(a==='xreset'){X=Object.assign({},X0);saveX();render()}
   else if(a==='search'){const q=$('#sq');q.scrollIntoView({behavior:LDR.matches?'auto':'smooth',block:'center'});q.focus({preventScroll:true})}
-  else if(a==='filters'){S.budget=0;$('#cat').value='';$('#q').value='';$('#onlyv').checked=false;render()}});
+  else if(a==='filters'){S.budget=0;$('#cat').value='';$('#q').value='';$('#onlyv').checked=false;$('#maxd').value='';render()}});
 /* === FIN CHARGEMENT (JS) === */
 let RND=false;function render(){if(RND)return;RND=true;try{render0();try{ldAfter()}catch(e){}}finally{RND=false}}
 function render0(){GREST.length=0;syncDyn();AFF=affinity();for(const d of S.deals)d._s=score(d);head();const v=cur();
@@ -1185,9 +1188,9 @@ function render0(){GREST.length=0;syncDyn();AFF=affinity();for(const d of S.deal
     <section class="sec"><h2>Ce que ce système fait que les autres ne font pas</h2><ul class="diff"><li><b>Vos disponibilités d'abord</b> : Google Flights exige une route et des dates ; les pages de deals publient pour tout le monde. Ici, chaque offre est confrontée à vos plages, et on vous montre ce que décaler de quelques jours fait gagner.</li><li><b>Un seul classement</b> pour vols, tout-inclus, croisières et trains, au <b>prix réel</b> (bagages et frais connus compris).</li><li><b>Une couche d'honnêteté</b> : niveau de confiance de chaque prix, heure de vérification, prix barrés démasqués, références croisées entre revendeurs.</li><li><b>Codes du jour et risques</b> (grèves, dates interdites) intégrés au score.</li><li><b>Mémoire</b> : historique maison par offre, survie des deals, et un score qui apprend de vos réactions.</li><li><b>Votre profil</b> : âge, statut étudiant, congrès à combiner, points et cartes.</li></ul></section>
     <section class="sec"><h2>Pondération de la note d'aubaine</h2><p class="lead">Score = valeur (ces cinq critères) × confiance dans le prix (vendeur 100 %, Google Flights ou page de route 80 %, métamoteur 50 %, publicateur 45 %, IA 40 %). Le modificateur personnel (±8) apprend de vos réactions.</p>${Object.keys(W0).map(k=>`<div class="wt"><label for="w-${k}">${WL[k]}</label><input type="range" id="w-${k}" min="0" max="40" step="1" value="${+w[k]}" data-w="${k}"><span class="num" id="wv-${k}">${+w[k]}</span></div>`).join('')}<div class="act"><button class="btn" id="wsave">Enregistrer la pondération</button><button class="btn" id="wreset">Valeurs par défaut</button></div>
     <details><summary>Méthode détaillée</summary><p class="note">Économie démontrée : 1 − prix / référence, pondérée par la solidité de la référence (prix habituel affiché par Google Flights 100 %, référence croisée, panel de prix ordinaires ou historique maison 90 %, estimation 60 %, modèle de distance 40 %, prix barré de vendeur 0 %). Le modèle de distance (125 $ + 0,075 $/km par trajet, ×3,5 en affaires, ×1,8 du 18 déc. au 2 janv.) ne sert qu'en dernier recours. Coût réel : $ par 1 000 km (atténué pour ne pas favoriser les longs trajets) ou $ par nuit, sur le prix total. Rareté : seulement l'historique (écart robuste à la médiane après 5 observations) ou des signaux prouvés. Adéquation : voyage contenu dans une de vos plages, aéroport de départ, délai. Une piste sans dates plafonne à 50.</p></details></section>`}
-  $('#filters').hidden=!['dispos','aventures','surprises','mois','watchlist'].includes(v);$('#mapband').hidden=!['explorer','tout-inclus'].includes(v);syncSearch();
+  $('#filters').hidden=!FV.includes(v);$('#mapband').hidden=!['explorer','tout-inclus'].includes(v);syncSearch();
   tray();$('#view').innerHTML=h;mapSet=(v==='leviers'||v==='systeme'||v==='historique')?all:set.filter(d=>live(d)&&isTrip(d));drawMap();
-  try{localStorage.setItem('tdi-f',JSON.stringify({budget:S.budget,month:S.month}))}catch(e){}}
+  try{localStorage.setItem('tdi-f',JSON.stringify({budget:S.budget,month:S.month,maxd:+$('#maxd').value||0}))}catch(e){}}
 function spark(a,W,H){if(a.length<2)return'<span class="note">—</span>';const mn=Math.min(...a),mx=Math.max(...a),r=mx-mn||1;const pts=a.map((v,i)=>`${(i/(a.length-1)*(W-4)+2).toFixed(1)},${(H-3-(v-mn)/r*(H-6)).toFixed(1)}`).join(' ');return`<svg width="${W}" height="${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--coral)" stroke-width="2"/></svg>`}
 /* liens Google Flights exacts (paramètre tfs : protobuf en base64, format décrit par le projet libre fast-flights) */
 const PBv=n=>{const o=[];while(n>127){o.push((n&127)|128);n=Math.floor(n/128)}o.push(n);return o};
@@ -1530,7 +1533,7 @@ document.addEventListener('change',e=>{if(e.target.id==='nt'&&openId){saveFb(ope
   const M={xrt:'rt',xfrom:'from',xto:'to',xnmin:'nmin',xnmax:'nmax',xbud:'budget',xstops:'stops',xmeal:'meal',xsort:'sort',xq:'q',xch:'chaud'};if(e.target.id==='xch')e.target.value=chOk(e.target.value);if(e.target.id==='xvt'){setVt(e.target.value);S._xtyping=false;saveX();render();return}if(M[e.target.id]){X[M[e.target.id]]=e.target.value;S._xtyping=false;saveX();render();return}
   const C2={xwins:'wins',xair:'airline',xsep:'nosep',xrel:'rel',xna:'nona',xnp:'nopre',xnn:'nonuit'};if(C2[e.target.id]){X[C2[e.target.id]]=e.target.checked;saveX();render()}});
 document.addEventListener('keyup',e=>{if(['xq','xbud','xvt'].includes(e.target.id)){S._xtyping=true;clearTimeout(qt);qt=setTimeout(()=>{if(e.target.id==='xvt')setVt(e.target.value);else X[e.target.id==='xq'?'q':'budget']=e.target.value;saveX();S._xtyping=false;const p=e.target.selectionStart,id=e.target.id;render();const el=$('#'+id);if(el){el.focus();try{el.setSelectionRange(p,p)}catch(_){}}},350)}});
-['#cat','#sort','#onlyv','#hideno'].forEach(s=>$(s).addEventListener('change',render));
+['#cat','#sort','#onlyv','#hideno','#maxd'].forEach(s=>$(s).addEventListener('change',render));
 let qt;$('#q').addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(render,200)});
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#o-')){openD(location.hash.slice(3));return}render();scrollTo({top:$('nav.tabs').offsetTop,behavior:'instant'})});
 render();

@@ -581,6 +581,25 @@ try:
 except Exception as ex:
     print('pénalité trajet très long : ÉCHEC', ex); ok = False
 
+# Filtre « durée par sens » de la barre de filtres (index.html, overMax) : une offre de plus de N h dans un sens est masquée ; une durée non lue, un forfait ou un tout-inclus ne le sont jamais ; sans réglage, rien ne change
+try:
+    if not shutil.which('node'):
+        print('filtre durée par sens : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _fn = re.search(r'^const overMax=.*$', _h, re.M).group(0)
+        _js = (_fn + '\nconst o=(a,b,c)=>({category:c||"vol",dur_to:a,dur_back:b});'
+               'console.log(JSON.stringify([overMax(o(2750,4570),24),overMax(o(600,1500),24),overMax(o(600,1440),24),overMax(o(600,1440),16),'
+               'overMax(o(undefined,undefined),16),overMax(o(0,0),16),overMax(o(2750,4570,"forfait"),16),overMax(o(2750,0,"tout-inclus"),16),'
+               'overMax(o(2750,4570),0),overMax(null,16)]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _got = _r.stdout.strip()
+        _ok = (_r.returncode == 0 and _got == '[true,true,false,true,false,false,false,false,false,false]'
+               and "a.filter(d=>!overMax(d,mx))" in _h and "'#maxd'" in _h and 'id="maxd"' in _h and "maxd:+$('#maxd').value||0" in _h)
+        print('filtre durée par sens (45 h masqué sous 24 h ; durée non lue, forfait, 24 h pile et sans réglage gardés ; câblage) :', 'OK' if _ok else 'ÉCHEC ' + (_got + _r.stderr).strip()[-400:]); ok &= _ok
+except Exception as ex:
+    print('filtre durée par sens : ÉCHEC', ex); ok = False
+
 # Fin de vie d'une offre (index.html, life) : un itinéraire explicite dont le départ est passé est expiré, quelle que soit sa durée (avant : seulement jusqu'à 21 jours) ; une « validité » commencée hier reste active ; exécuté par node.
 try:
     if not shutil.which('node'):

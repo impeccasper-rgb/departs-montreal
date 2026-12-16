@@ -309,6 +309,15 @@ try:
     ok &= r.returncode == 0
 except Exception as ex:
     print('balayage (tests hors ligne) : ÉCHEC', ex); ok = False
+# Calendrier des prix : alt_dates() de build_auto (autres dates du cache pour la même route), hors ligne.
+try:
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_alt_dates.py')], capture_output=True, text=True, timeout=120)
+    lignes = r.stdout.strip().splitlines()
+    print('alt_dates (tests hors ligne) :', ('OK (%d contrôles)' % sum(l.startswith('OK') for l in lignes)) if r.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(l for l in lignes if l.startswith('ÉCHEC'))[:500] + ' ' + r.stderr.strip()[-300:])
+    ok &= r.returncode == 0
+except Exception as ex:
+    print('alt_dates (tests hors ligne) : ÉCHEC', ex); ok = False
 # Planificateur : plan() extrait de index.html, exécuté par node sur un jeu de tronçons fixe et comparé à une recherche exhaustive (ordre fixe ou libre,
 # durée, budget, fenêtre dans le passé, aller-retour simple avec « vol avec escale »). Sauté sans échec si node est absent.
 try:

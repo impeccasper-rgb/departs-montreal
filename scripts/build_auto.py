@@ -331,6 +331,43 @@ def dedupe(deals):
     return [d for _, d in best.values()]
 
 
+def alt_dates(deals, items, k=4):
+    """Calendrier des prix : pour chaque offre du marché (cache Aviasales), les autres dates relevées sur la MÊME route, une par date de départ,
+    les moins chères d'abord (au plus k), hors dates déjà publiées comme offres (le tiroir les montre déjà). {id: [{ds, de, p}]}. Rien d'inventé :
+    chaque ligne est un billet du cache ; aucun prix modifié."""
+    pris = {(d.get('origin'), d.get('destination'), d.get('date_start'), d.get('date_end')) for d in deals}
+    routes = {}
+    for it in items:
+        r = (it.get('route') or '').split('-')
+        try:
+            d0 = datetime.date.fromisoformat(it['depart'][:10])
+            d1 = datetime.date.fromisoformat(it['retour'][:10])
+        except Exception:
+            continue
+        p = it.get('price_cad')
+        if len(r) != 2 or not p or p > 6000 or not (2 <= (d1 - d0).days <= 60) or (d0 - TODAY).days < 3:
+            continue
+        cell = routes.setdefault((r[0], r[1]), {})
+        key = (it['depart'][:10], it['retour'][:10])
+        if key not in cell or p < cell[key]:
+            cell[key] = p
+    out = {}
+    for d in deals:
+        if not str(d.get('id', '')).startswith('tp-') or d.get('confidence_tier') != 'marche' or d.get('trip_type') != 'aller-retour':
+            continue
+        seen, alts = set(), []
+        for (ds, de), p in sorted(routes.get((d.get('origin'), d.get('destination')), {}).items(), key=lambda x: x[1]):
+            if (d.get('origin'), d.get('destination'), ds, de) in pris or ds in seen:
+                continue
+            seen.add(ds)
+            alts.append({'ds': ds, 'de': de, 'p': p})
+            if len(alts) >= k:
+                break
+        if alts:
+            out[d['id']] = alts
+    return out
+
+
 def main():
     global INS, HISTF
     INS = load('insights.json', {}).get('items', {}) or {}
@@ -507,8 +544,11 @@ def main():
     prot = [d for d in deals if d.get('_p')]         # meilleurs billets de fenêtre qui sont des aubaines : hors du plafond aussi
     deals = sorted([d for d in deals if not d.get('_p')], key=key)[:max(150, CAP - len(prot) - len(sonde) - len(exp))] + prot + sonde + exp
     deals = sorted(dedupe(deals), key=key)
+    alts = alt_dates(deals, items)
     for d in deals:
         d.pop('_p', None)
+        if d['id'] in alts:
+            d['alt_dates'] = alts[d['id']]
         v = hint_map.get(d.get('destination'))
         if v and 'Signalé aussi' not in (d.get('verification_notes') or ''):
             d['signale_par'] = v.get('src')

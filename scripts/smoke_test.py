@@ -511,7 +511,8 @@ try:
                'h.includes("Arrivée de nuit (entre 0 h et 5 h) : vérifier le transport et l\'hôtel")&&h.includes("1 h 20")&&h.includes("aucun coût"),nuitHtml(v("14:00")),nuitHtml({}),nuitHtml(v("<b>"))]));')
         _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
         _exp = '[true,true,true,false,false,false,false,false,false,false,true,"","",""]'
-        _ok = (_r.returncode == 0 and _r.stdout.strip() == _exp and "if(X.nonuit&&isNuit(d))return false;" in _h and 'id="xnn"' in _h and "xnn:'nonuit'" in _h)
+        _ok = (_r.returncode == 0 and _r.stdout.strip() == _exp and "if(X.nonuit&&isNuit(d))return false;" in _h and 'id="xnn"' in _h and "xnn:'nonuit'" in _h
+               and all(t in _h for t in ('id="snonuit"', "u:g('snonuit')", "set('snonuit',s.u,1)", "nonuit:v('snonuit')==='1'", "nonuit:UQ.nonuit", "UQ.nopre,UQ.nonuit,UQ.chaud", "p.nonuit=v('snonuit')==='1'")))  # « Mon meilleur voyage » : même option que l'Explorer, mémorisée avec la recherche
         print('arrivée de nuit (étiquette et filtre) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-300:]); ok &= _ok
 except Exception as ex:
     print('arrivée de nuit : ÉCHEC', ex); ok = False

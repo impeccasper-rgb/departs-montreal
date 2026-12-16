@@ -36,7 +36,11 @@ def une_ligne(motif):
 a, b = h.find('function buildSteps(c){'), h.find('function legUrls(l){')
 if a < 0 or b < a:
     print('ÉCHEC  buildSteps()/plan() introuvables dans index.html'); sys.exit(1)
-SRC = '\n'.join([une_ligne(r'^const pd=.*$'), une_ligne(r'^const aoff=.*$'), une_ligne(r'^function perms\(a\).*$'), h[a:b]])
+c1_, c2_ = h.find('function consVariants('), h.find('const consWhen=')
+if c1_ < 0 or c2_ < c1_:
+    print('ÉCHEC  consVariants() introuvable dans index.html'); sys.exit(1)
+CONS = h[c1_:c2_]
+SRC = '\n'.join([une_ligne(r'^const pd=.*$'), une_ligne(r'^const aoff=.*$'), une_ligne(r'^function perms\(a\).*$'), h[a:b], une_ligne(r'^const iso=.*$'), une_ligne(r'^const addD=.*$'), CONS])
 
 # ---- jeu de tronçons : {(origine, destination): {jour: (prix, escales, décalage d'arrivée)}}, jour 0 = 1er mars 2099 ----
 rng = random.Random(20990301)
@@ -134,8 +138,11 @@ SIMPLE = {'mode': 'simple', 'conn': 0, 'from': J(1), 'to': J(27), 'dest': {'p': 
 CAS['aller-retour simple, 1 escale au plus'] = (dict(SIMPLE), brute(P1, 2, 27, smx=1))
 CAS['aller-retour simple, 2 escales permises'] = (dict(SIMPLE, smax=2), brute(P1, 2, 27, smx=2))
 
+# « le prix de chaque contrainte » : fenêtre jours 5 à 20, durée 6 à 9 jours, vols de 24 h au plus ; une contrainte relâchée à la fois
+CONS_CFG = cfg_multi(**{'from': J(5), 'to': J(20), 'dmin': 6, 'dmax': 9, 'maxh': 24})
+fx_cons = {'cfg': CONS_CFG, 'lo': J(2), 'debut': cfg_multi(), 'un_jour': cfg_multi(**{'from': J(3)})}
 fx = {'base': BASE, 'legs': {o + '-' + d: [[j, *v] for j, v in sorted(m.items())] for (o, d), m in LEGS.items()},
-      'places': PLACES, 'cases': {k: v[0] for k, v in CAS.items()}}
+      'places': PLACES, 'cons': fx_cons, 'cases': {k: v[0] for k, v in CAS.items()}}
 cfg_vide = cfg_multi(**{'from': J(20), 'to': J(10)}); cfg_sans = cfg_multi(steps=[])
 fx['cases']['fenêtre vide'] = cfg_vide; fx['cases']['aucune étape'] = cfg_sans
 
@@ -145,7 +152,9 @@ const PLACE={};for(const k in fx.places)PLACE[k]={n:k,c:fx.places[k]};
 const idx={};for(const k in fx.legs){const [o,d]=k.split('-');const m=new Map();for(const [j,p,s,ao] of fx.legs[k])m.set(j,[j,p,'XX',s,480,null,ao,null,0,1,0,null,null]);idx[k]={h:0,ap:[o,d],m}}
 const PS={legs:{base:pd(fx.base),idx,al:{},n:0,pairs:0},rt:null};const today=pd(fx.base),REGC=()=>'Europe';
 const out={};for(const k in fx.cases){const R=plan(fx.cases[k]);out[k]=R.err?{err:R.err}:{res:R.res.map(it=>({cost:it.cost,legs:it.legs.map(l=>[l.o,l.d,l.day])})),cov:R.cov,D0:R.D0,D1:R.D1}}
-console.log(JSON.stringify(out));'''
+console.log(JSON.stringify(out));
+const CC=fx.cons.cfg,bs=JSON.stringify(CC),base=plan(CC),V=consVariants(CC,fx.cons.lo);
+console.log(JSON.stringify({base:base.res[0].cost,intact:JSON.stringify(CC)===bs,v:V.map(v=>{const r=plan(v.cfg);return{t:v.t,cfg:v.cfg,cost:r.res&&r.res.length?r.res[0].cost:null,diff:Object.keys(v.cfg).filter(k=>JSON.stringify(v.cfg[k])!==JSON.stringify(CC[k]))}}),debut:consVariants(fx.cons.debut,fx.cons.lo).map(v=>v.t),un_jour:consVariants(fx.cons.un_jour,fx.cons.lo).map(v=>v.t)}));'''
 d = tempfile.mkdtemp()
 fj, fi = os.path.join(d, 'fx.json'), os.path.join(d, 'run.js')
 open(fj, 'w', encoding='utf-8').write(json.dumps(fx))
@@ -154,7 +163,8 @@ r = subprocess.run(['node', fi, fj], capture_output=True, text=True, timeout=120
 if r.returncode != 0:
     check('plan() s\'exécute sous node', False, r.stderr.strip()[-300:])
     sys.exit(1)
-S = json.loads(r.stdout)
+L_ = r.stdout.strip().split('\n')
+S = json.loads(L_[0]); K = json.loads(L_[1])
 check('plan() s\'exécute sous node', True)
 
 for nom, (cfg, brut) in CAS.items():
@@ -192,5 +202,52 @@ for nom, liens in LIENS.items():
         check(nom + ' : jamais plus de jours connus que de jours dans la fenêtre', all(0 <= c['k'] <= c['N'] for c in cov), cov)
 check('fenêtre vide : message d\'erreur', 'fenêtre' in S['fenêtre vide'].get('err', '').lower(), S['fenêtre vide'])
 check('aucune étape : message d\'erreur', 'étape' in S['aucune étape'].get('err', '').lower(), S['aucune étape'])
+# ---- « le prix de chaque contrainte » : chaque variante relâche UNE contrainte et son meilleur prix est refait à la main (recherche exhaustive) ----
+def meilleur_prix(places, D0, D1, **kw):
+    r = brute(places, D0, D1, **kw)
+    return min(r.values()) if r else None
+
+
+LIS, ITA = (['LIS'], 2, 4), (['ROM', 'MIL'], 2, 3)
+ATT = {  # intitulé -> meilleur prix attendu (jours 5 à 20, durée 6 à 9 jours, sauf la contrainte relâchée)
+    'Partir 2 jours plus tôt': meilleur_prix(P2, 3, 20, dmin=6, dmax=9),
+    'Rentrer 2 jours plus tard': meilleur_prix(P2, 5, 22, dmin=6, dmax=9),
+    'Voyage de 11 jours au plus (au lieu de 9)': meilleur_prix(P2, 5, 20, dmin=6, dmax=11),
+    'Voyage d\'au moins 4 jours (au lieu de 6)': meilleur_prix(P2, 5, 20, dmin=4, dmax=9),
+    'Aucune limite de durée par vol (au lieu de 24 h)': meilleur_prix(P2, 5, 20, dmin=6, dmax=9),
+    'Une nuit de plus : c:LIS': meilleur_prix([(['LIS'], 2, 5), ITA], 5, 20, dmin=6, dmax=9),
+    'Une nuit de moins : c:LIS': meilleur_prix([(['LIS'], 1, 4), ITA], 5, 20, dmin=6, dmax=9),
+    'Une nuit de plus : c:ITA': meilleur_prix([LIS, (['ROM', 'MIL'], 2, 4)], 5, 20, dmin=6, dmax=9),
+    'Une nuit de moins : c:ITA': meilleur_prix([LIS, (['ROM', 'MIL'], 1, 3)], 5, 20, dmin=6, dmax=9),
+}
+base_att = meilleur_prix(P2, 5, 20, dmin=6, dmax=9)
+check('prix des contraintes : le meilleur prix de départ est celui de la recherche exhaustive (%s $)' % base_att, K['base'] == base_att, (K['base'], base_att))
+check('prix des contraintes : le plan de départ n\'est pas modifié', K['intact'])
+vus = {v['t']: v for v in K['v']}
+check('prix des contraintes : %d variantes, une par contrainte relâchable' % len(ATT), sorted(vus) == sorted(ATT), sorted(vus))
+for t, att in ATT.items():
+    v = vus.get(t)
+    if v is None:
+        continue
+    check('prix des contraintes : « %s » = recherche exhaustive (%s $)' % (t, att), v['cost'] == att, (v['cost'], att))
+    check('prix des contraintes : « %s » ne change qu\'une chose (%s)' % (t, ','.join(v['diff'])), len(v['diff']) == 1, v['diff'])
+VALEURS = {  # la contrainte relâchée prend exactement la valeur annoncée (une jambe de plus ou de moins se verrait ici, pas dans le prix)
+    'Partir 2 jours plus tôt': lambda c: c['from'] == J(3),
+    'Rentrer 2 jours plus tard': lambda c: c['to'] == J(22),
+    'Voyage de 11 jours au plus (au lieu de 9)': lambda c: c['dmax'] == 11,
+    'Voyage d\'au moins 4 jours (au lieu de 6)': lambda c: c['dmin'] == 4,
+    'Aucune limite de durée par vol (au lieu de 24 h)': lambda c: c['maxh'] == 0,
+    'Une nuit de plus : c:LIS': lambda c: (c['steps'][0]['mn'], c['steps'][0]['mx'], c['steps'][1]['mx']) == (2, 5, 3),
+    'Une nuit de moins : c:LIS': lambda c: (c['steps'][0]['mn'], c['steps'][0]['mx'], c['steps'][1]['mn']) == (1, 4, 2),
+    'Une nuit de plus : c:ITA': lambda c: (c['steps'][1]['mn'], c['steps'][1]['mx'], c['steps'][0]['mx']) == (2, 4, 4),
+    'Une nuit de moins : c:ITA': lambda c: (c['steps'][1]['mn'], c['steps'][1]['mx'], c['steps'][0]['mn']) == (1, 3, 2),
+}
+for t, f in VALEURS.items():
+    check('prix des contraintes : « %s » règle la valeur annoncée' % t, t in vus and f(vus[t]['cfg']), vus.get(t, {}).get('cfg'))
+check('prix des contraintes : au moins une contrainte fait vraiment baisser le prix (sinon le test ne prouve rien)',
+      any(v['cost'] is not None and v['cost'] < K['base'] for v in K['v']), [(v['t'], v['cost']) for v in K['v']])
+check('prix des contraintes : « sans limite de durée » ne change rien sur ce jeu (vols de 8 h)', vus.get('Aucune limite de durée par vol (au lieu de 24 h)', {}).get('cost') == K['base'])
+check('prix des contraintes : fenêtre qui commence au premier jour utilisable : pas de « partir plus tôt »', not any('plus tôt' in t for t in K['debut']), K['debut'])
+check('prix des contraintes : un seul jour de marge : « Partir 1 jour plus tôt » (singulier)', 'Partir 1 jour plus tôt' in K['un_jour'], K['un_jour'])
 print('RÉSULTAT plan() :', 'OK' if ok else 'ÉCHEC')
 sys.exit(0 if ok else 1)

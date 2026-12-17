@@ -146,3 +146,25 @@ def norme(hist, dest, w, orig='YUL', histf=None):
     if len(pts) < 6 or len({p[0] for p in pts}) < 3:
         return None
     return statistics.median([p[2] for p in pts]), len(pts)
+
+
+def ajoute_releve(lst, pt):
+    """Ajoute un relevé [jour, prix, départ, retour?] à `lst` sans doublon. Un ancien relevé [jour, prix, départ] (sans retour) identique
+    reçoit le retour au lieu d'être doublé ; deux billets de même jour, prix et départ mais de retours différents restent distincts.
+    Retourne True si un relevé a été ajouté."""
+    for q in lst:
+        if q[:3] == pt[:3] and (len(q) < 4 or len(pt) < 4 or q[3] == pt[3]):
+            if len(q) < 4 and len(pt) >= 4:
+                q.append(pt[3])
+            return False
+    lst.append(pt)
+    return True
+
+
+def meme_sejour(e, nuits, ecart=1):
+    """Le relevé e = [jour, prix, départ, retour?] a-t-il un séjour de `nuits` nuits, à `ecart` nuit près ? Un ancien relevé sans date de retour
+    n'a pas de durée connue : False (il ne sert pas à la courbe de l'offre, qui ne doit comparer que des séjours semblables)."""
+    if len(e) < 4:
+        return False
+    a, b = _date(e[2]) if e[2] else None, _date(e[3]) if e[3] else None
+    return bool(a and b and abs((b - a).days - nuits) <= ecart)

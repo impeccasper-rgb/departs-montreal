@@ -318,6 +318,24 @@ try:
     ok &= r.returncode == 0
 except Exception as ex:
     print('alt_dates (tests hors ligne) : ÉCHEC', ex); ok = False
+# Historique par offre : la courbe `history` ne compare que des séjours de même durée (relevés [jour, prix, départ, retour]), hors ligne.
+try:
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_historique.py')], capture_output=True, text=True, timeout=120)
+    lignes = r.stdout.strip().splitlines()
+    print('historique par offre (tests hors ligne) :', ('OK (%d contrôles)' % sum(l.startswith('OK') for l in lignes)) if r.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(l for l in lignes if l.startswith('ÉCHEC'))[:500] + ' ' + r.stderr.strip()[-300:])
+    ok &= r.returncode == 0
+except Exception as ex:
+    print('historique par offre (tests hors ligne) : ÉCHEC', ex); ok = False
+# Forfait SerpApi : plafond du jour = reste du mois ÷ jours restants (billets + Explorer), hors ligne.
+try:
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'test_budget.py')], capture_output=True, text=True, timeout=120)
+    lignes = r.stdout.strip().splitlines()
+    print('plafond du jour SerpApi (tests hors ligne) :', ('OK (%d contrôles)' % sum(l.startswith('OK') for l in lignes)) if r.returncode == 0
+          else 'ÉCHEC ' + ' | '.join(l for l in lignes if l.startswith('ÉCHEC'))[:500] + ' ' + r.stderr.strip()[-300:])
+    ok &= r.returncode == 0
+except Exception as ex:
+    print('plafond du jour SerpApi (tests hors ligne) : ÉCHEC', ex); ok = False
 # Planificateur : plan() extrait de index.html, exécuté par node sur un jeu de tronçons fixe et comparé à une recherche exhaustive (ordre fixe ou libre,
 # durée, budget, fenêtre dans le passé, aller-retour simple avec « vol avec escale »). Sauté sans échec si node est absent.
 try:
@@ -639,6 +657,30 @@ try:
         print('vue Destination (une date = un point, passé et prix nul écartés, autre départ exclu, offre préférée à l\'autre date ; route #d-CODE et lien du tiroir) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-500:]); ok &= _ok
 except Exception as ex:
     print('vue Destination : ÉCHEC', ex); ok = False
+
+# Vue « Destination » : la courbe ne garde que les séjours à ±3 nuits de celui du point le moins cher (Punta Cana : 19 nuits et 3 nuits le même mois) ; exécuté par node.
+try:
+    if not shutil.which('node'):
+        print('vue Destination (durées de la courbe) : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _l = [re.search(r'^const ' + n + r'=.*$', _h, re.M).group(0) for n in ('pd', 'destSej')]
+        _js = ('\n'.join(_l) + '\n'
+               'const P=(ds,de,p)=>({ds,de,p,id:"x"});const g=r=>JSON.stringify([r.p.map(x=>x.p),r.lo,r.hi,r.ref]);\n'
+               'console.log(JSON.stringify([g(destSej([P("2027-01-05","2027-01-24",800),P("2027-01-12","2027-01-15",300),P("2027-01-19","2027-01-22",450),P("2027-02-01","2027-02-20",900)])),'
+               'g(destSej([P("2027-01-05","2027-01-08",400),P("2027-01-09","2027-01-13",520),P("2027-01-20","2027-01-28",500)])),'
+               'g(destSej([P("2027-01-05",null,500),P("2027-01-09","2027-01-13",520)])),g(destSej([P("2027-01-05",null,500)])),g(destSej([]))]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _want = ['[[300,450],3,3,3]', '[[400,520],3,4,3]', '[[520],4,4,4]', '[[500],null,null,null]', '[[],null,null,null]']
+        try:
+            _got = json.loads(_r.stdout.strip())
+        except Exception:
+            _got = None
+        _ok = (_r.returncode == 0 and _got == _want and 'const ptsT=destPts(rt,org,today),sj=destSej(ptsT),pts=sj.p;' in _h
+               and 'const rows=[...ptsT].sort(' in _h and 'Courbe : séjours de ' in _h)
+        print('vue Destination (courbe : séjours à ±3 nuits du moins cher ; les autres durées restent dans « Meilleures dates » ; légende) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-500:]); ok &= _ok
+except Exception as ex:
+    print('vue Destination (durées de la courbe) : ÉCHEC', ex); ok = False
 
 # Fin de vie d'une offre (index.html, life) : un itinéraire explicite dont le départ est passé est expiré, quelle que soit sa durée (avant : seulement jusqu'à 21 jours) ; une « validité » commencée hier reste active ; exécuté par node.
 try:

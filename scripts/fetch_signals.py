@@ -203,7 +203,7 @@ def travelpayouts():
     tok = os.environ.get('TRAVELPAYOUTS_TOKEN')
     if not tok:
         return 'absent'
-    hist = load('tp_history.json', {})          # route|mois -> [[jour, prix], ...]
+    hist = load('tp_history.json', {})          # route|mois -> [[jour, prix, départ, retour], ...]
     histf = load('tp_fen.json', {})             # route|fenêtre -> [[jour, prix, départ], ...] : prix de la SAISON (Fêtes, relâche…), norme des billets de fenêtre
     found = []
 
@@ -215,13 +215,11 @@ def travelpayouts():
         m = m or dep[:7]
         key = f"YUL-{r.get('destination')}|{m}"
         lk = r.get('link') or ''
-        pt = [jour_releve(lk), r.get('price'), dep]
-        if not cellule and pt not in hist.setdefault(key, []):      # même billet du cache revu = un seul relevé (jour = date de découverte)
-            hist[key].append(pt)
+        pt = [jour_releve(lk), r.get('price'), dep] + ([ret] if ret else [])     # 4e élément : date de retour (la courbe de l'offre ne compare que des séjours de même durée)
+        if not cellule:
+            F.ajoute_releve(hist.setdefault(key, []), list(pt))     # même billet du cache revu = un seul relevé (jour = date de découverte)
         if w and r.get('price'):
-            hf = histf.setdefault(f"YUL-{r.get('destination')}|{w['id']}", [])
-            if pt not in hf:
-                hf.append(pt)
+            F.ajoute_releve(histf.setdefault(f"YUL-{r.get('destination')}|{w['id']}", []), list(pt))
         sd = re.search(r'search_date=(\d{2})(\d{2})(\d{4})', lk)
         it = {'route': f"YUL-{r.get('destination')}", 'month': m, 'price_cad': r.get('price'), 'depart': (r.get('departure_at') or '')[:10],
               'retour': (r.get('return_at') or '')[:10], 'airline': r.get('airline'), 'stops': r.get('transfers'),
@@ -462,7 +460,7 @@ def europe():
             save('europe.json', prev)
             return 'relevé il y a moins de 6 h ; noms de villes ajoutés (%d)' % len(prev['names'])
         return 'relevé il y a moins de 6 h'
-    hist = load('eu_history.json', {})                 # route|mois -> [[jour, prix], ...] (minimum du jour)
+    hist = load('eu_history.json', {})                 # route|mois -> [[jour, prix, départ, retour], ...] (minimum du jour)
     best, calls, errs = {}, 0, 0
     for o in EU_ORIGINS:
         for i in range(0, 4):
@@ -949,8 +947,8 @@ def serpapi():
     """Vérifie EN DIRECT sur Google Flights (SerpApi) les offres automatiques les plus prometteuses,
     en alternance avec les billets aller-retour Montréal ⇄ hub dont se sert le planificateur (rt_candidates).
 
-    Forfait gratuit SerpApi : 250 recherches par mois. On s'en tient à 1 par passage, 8 par jour et
-    235 par mois. Cibles : les offres du passage précédent (auto.json) les plus prometteuses
+    Forfait gratuit SerpApi : 250 recherches par mois. On s'en tient à 1 par passage, 8 par jour, 235 par mois
+    et, pour que le mois dure jusqu'au 31, au plafond du jour de `balayage.plafond_jour` (reste du mois ÷ jours restants). Cibles : les offres du passage précédent (auto.json) les plus prometteuses
     (anomalies d'abord), pas revérifiées depuis 3 jours. Résultat dans insights.json, que
     build_auto.py applique : prix confirmé, prix habituel selon Google, ou prix introuvable.
     """
@@ -967,9 +965,10 @@ def serpapi():
         ins['month'], ins['used'] = month, 0
     if ins.get('day') != day:
         ins['day'], ins['used_day'] = day, 0
-    budget = min(int(os.environ.get('SERPAPI_PER_RUN', '1')), 8 - ins['used_day'], 235 - ins['used'])
+    plafond, fait = B.plafond_jour(ins, NOW)                   # le forfait du mois réparti sur les jours restants (billets + Explorer)
+    budget = min(int(os.environ.get('SERPAPI_PER_RUN', '1')), 8 - ins['used_day'], 235 - ins['used'], plafond - fait)
     if budget <= 0:
-        return f"budget atteint ({ins['used']} ce mois-ci)"
+        return f"budget atteint ({ins['used']} ce mois-ci" + (f", {fait} sur {plafond} aujourd'hui)" if plafond - fait <= 0 else ')')
     items = ins['items']
     st = ins.setdefault('gfd', {})      # même état « vérifié récemment » que la lecture directe (sinon NameError : relevés de 9 h 53 et 13 h 53 UTC du 7 déc. en échec)
     vk = {k: v for k, v in st.get('vk', {}).items() if v['t'] >= (NOW - datetime.timedelta(hours=72)).isoformat()}
@@ -1037,9 +1036,10 @@ def explorer():
     ex = ins.setdefault('ex', {})
     if ex.get('day') != day:
         ex['day'], ex['n'] = day, 0
-    budget = min(int(os.environ.get('EXPLORER_PER_RUN', '1')), 6 - ex['n'], 205 - ins.get('used', 0))
+    plafond, fait = B.plafond_jour(ins, NOW)                   # même plafond du jour que les billets (le forfait du mois réparti sur les jours restants)
+    budget = min(int(os.environ.get('EXPLORER_PER_RUN', '1')), 6 - ex['n'], 205 - ins.get('used', 0), plafond - fait)
     if budget <= 0:
-        return f"budget atteint ({ins.get('used', 0)} requêtes SerpApi ce mois-ci, {ex['n']} d'Explorer aujourd'hui)"
+        return f"budget atteint ({ins.get('used', 0)} requêtes SerpApi ce mois-ci, {ex['n']} d'Explorer aujourd'hui, plafond du jour {plafond})"
     stb = load('balayage.json', {})
     cells = B.cellules_explorer(NOW, stb, budget)
     if not cells:

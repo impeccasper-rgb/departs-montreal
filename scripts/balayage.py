@@ -7,8 +7,9 @@ Module pur : aucun réseau, aucune écriture. fetch_signals fait les appels et t
   lire_explorer      réponse de l'Explorer -> lignes de prix
   grille             lectures directes de Google Flights sur la grille destinations soleil × itinéraires types des fenêtres
   veille / indices   annonces des publicateurs d'aubaines (destination et prix lus dans le titre) -> priorités
+  plafond_jour       plafond du jour du forfait SerpApi : ce qui reste du mois réparti sur les jours restants
 """
-import datetime, re, unicodedata
+import calendar, datetime, math, re, unicodedata
 import fenetres as F
 
 D, H = datetime.date, datetime.timedelta
@@ -303,3 +304,16 @@ def indices(vl, now, jours=7):
             for c in x.get('codes') or []:
                 out[c] = x
     return out
+
+
+def plafond_jour(ins, now, total=235):
+    """Plafond de recherches SerpApi pour AUJOURD'HUI (billets + Explorer ensemble) : ce qui reste du forfait du mois au matin, réparti sur les
+    jours restants (aujourd'hui compris), arrondi vers le haut, au moins 1, jamais au-delà de 250 par mois. `ins` = insights.json
+    (`used` : recherches du mois ; `used_day` : billets du jour ; `ex.n` : Explorer du jour). Retourne (plafond, déjà faites aujourd'hui).
+    Sans cela, un rythme de 12 par jour épuise le mois vers le 27 et laisse les Fêtes sans vérification en direct."""
+    jour = now.strftime('%Y-%m-%d')
+    ex = ins.get('ex') or {}
+    fait = (ins.get('used_day', 0) if ins.get('day') == jour else 0) + (ex.get('n', 0) if ex.get('day') == jour else 0)
+    matin = max(0, ins.get('used', 0) - fait)
+    jours = calendar.monthrange(now.year, now.month)[1] - now.day + 1
+    return max(1, math.ceil((min(total, 250) - matin) / jours)), fait

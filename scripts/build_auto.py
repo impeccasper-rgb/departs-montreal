@@ -429,6 +429,10 @@ def main():
             mname = MOIS[int(month[5:7]) - 1]
             d0 = datetime.date.fromisoformat(it['depart'][:10])
             near, h = [], {}
+            try:
+                nuits_it = (datetime.date.fromisoformat(it['retour'][:10]) - d0).days
+            except (ValueError, KeyError, TypeError):
+                nuits_it = None
             for k2 in (f"YUL-{dest}|{month}", f"YUL-{dest}|{(d0.replace(day=1) - datetime.timedelta(days=1)).strftime('%Y-%m')}", f"YUL-{dest}|{(d0.replace(day=28) + datetime.timedelta(days=5)).strftime('%Y-%m')}"):
                 for e in hist.get(k2, []):
                     if len(e) >= 3 and e[1] and e[2]:
@@ -438,7 +442,7 @@ def main():
                             continue
                         if abs((dd - d0).days) <= 7:
                             near.append((e[0], e[2], e[1]))
-                            if dd == d0 and (e[0] not in h or e[1] < h[e[0]]):
+                            if dd == d0 and nuits_it is not None and F.meme_sejour(e, nuits_it) and (e[0] not in h or e[1] < h[e[0]]):   # courbe : même départ ET même durée (± 1 nuit)
                                 h[e[0]] = e[1]
             near = sorted(set(near))                       # un relevé = (jour, départ, prix), sans doublons de passages
             ndays = len({x[0] for x in near})

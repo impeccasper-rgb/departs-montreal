@@ -609,6 +609,37 @@ try:
 except Exception as ex:
     print('filtre durée par sens : ÉCHEC', ex); ok = False
 
+# Vue « Destination » (index.html, #d-CODE) : points « prix par date de départ » (offres + autres dates relevées, une par date, la moins chère, une date passée ou un prix nul écartés, un autre départ exclu, l'offre préférée à une autre date de même prix) ; câblage de la route et du lien du tiroir ; exécuté par node
+try:
+    if not shutil.which('node'):
+        print('vue Destination : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _pd = re.search(r'^const pd=.*$', _h, re.M).group(0)
+        _fn = re.search(r'^const destPts=.*$', _h, re.M).group(0)
+        _js = (_pd + '\n' + _fn + '\nconst t0=new Date(2026,11,16);'
+               'const rt=[{id:"a",origin:"YUL",date_start:"2027-01-21",date_end:"2027-01-28",price_cad:409,alt_dates:[{ds:"2027-01-26",de:"2027-01-30",p:447},{ds:"2027-01-21",de:"2027-01-28",p:500},{ds:"2027-03-01",de:"2027-03-08",p:300}]},'
+               '{id:"b",origin:"YUL",date_start:"2026-12-24",date_end:"2026-12-28",price_cad:470,alt_dates:[{ds:"2026-12-01",de:"2026-12-05",p:100},{ds:"2027-02-02",de:"2027-02-09",p:0}]},'
+               '{id:"c",origin:"CDG",date_start:"2027-02-01",date_end:"2027-02-08",price_cad:250},'
+               '{id:"e",origin:"YUL",date_start:"2027-03-01",date_end:"2027-03-08",price_cad:300},{id:"f",date_start:"2027-04-01",date_end:"2027-04-08",price_cad:"x"}];'
+               'const f=a=>a.map(x=>[x.ds,x.p,x.alt,x.id]);'
+               'console.log(JSON.stringify([f(destPts(rt,"YUL",t0)),f(destPts(rt,"CDG",t0)),destPts([],"YUL",t0),f(destPts([{id:"z",date_start:"2027-05-01",price_cad:200},{id:"y",date_start:"2027-05-01",price_cad:150}],"YUL",t0))]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _want = [[["2026-12-24",470,False,"b"],["2027-01-21",409,False,"a"],["2027-01-26",447,True,"a"],["2027-03-01",300,False,"e"]],
+                 [["2027-02-01",250,False,"c"]], [], [["2027-05-01",150,False,"y"]]]
+        try:
+            _got = json.loads(_r.stdout.strip())
+        except Exception:
+            _got = None
+        _ok = (_r.returncode == 0 and _got == _want
+               and "else if(v==='destination'){const r=destView(location.hash.slice(3).toUpperCase())" in _h
+               and "/^d-[A-Za-z]{3}$/.test(h)?'destination'" in _h and 'data-gohash="d-${esc(d.destination)}"' in _h
+               and "if(!$('#drawer').hidden)closeD();location.hash='#'+gr.dataset.gohash" in _h
+               and "!/^[A-Z]{3}$/.test(code)" in _h)
+        print('vue Destination (une date = un point, passé et prix nul écartés, autre départ exclu, offre préférée à l\'autre date ; route #d-CODE et lien du tiroir) :', 'OK' if _ok else 'ÉCHEC ' + (_r.stdout + _r.stderr).strip()[-500:]); ok &= _ok
+except Exception as ex:
+    print('vue Destination : ÉCHEC', ex); ok = False
+
 # Fin de vie d'une offre (index.html, life) : un itinéraire explicite dont le départ est passé est expiré, quelle que soit sa durée (avant : seulement jusqu'à 21 jours) ; une « validité » commencée hier reste active ; exécuté par node.
 try:
     if not shutil.which('node'):

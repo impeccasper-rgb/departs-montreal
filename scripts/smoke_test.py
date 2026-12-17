@@ -608,6 +608,28 @@ try:
 except Exception as ex:
     print('pénalité trajet très long : ÉCHEC', ex); ok = False
 
+# « Voir tous les forfaits chez le voyagiste » (index.html, vgLinks/vgNote) : un lien par voyagiste connu, tiré des adresses https des forfaits affichés (la plus fréquente) ; vols, croisières, adresses non https, sites inconnus ou qui imitent un voyagiste ne donnent rien ; adresse échappée ; exécuté par node
+try:
+    if not shutil.which('node'):
+        print('liens vers les voyagistes : SAUTÉ (node absent)')
+    else:
+        _h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+        _fn = '\n'.join(re.search(r'^const %s=.*$' % n, _h, re.M).group(0) for n in ('esc', 'url', 'vgLinks', 'vgNote'))
+        _js = (_fn + '\nconst A="https://www.sunwing.ca/fr/promotion/packages/a",B="https://www.sunwing.ca/fr/promotion/packages/b",T="https://www.transat.com/fr-CA/x";'
+               'const L=[{category:"forfait",source_url:A},{category:"tout-inclus",source_url:A},{category:"forfait",source_url:A},{category:"forfait",source_url:B},'
+               '{category:"tout-inclus",source_url:T},{category:"forfait",booking_url:T},{category:"forfait",source_url:"https://www.itravel2000.com/last-minute-deals"},'
+               '{category:"vol",source_url:A},{category:"croisiere",source_url:A},{category:"forfait",source_url:"http://www.sunwing.ca/x"},'
+               '{category:"forfait",source_url:"https://exemple.org/x"},{category:"forfait",source_url:"https://sunwing.ca.evil.org/x"},{category:"forfait"},null];'
+               'const v=vgLinks(L),x=vgNote([{category:"forfait",source_url:"https://www.sunwing.ca/x\\"onmouseover=\\"y"}]);'
+               'console.log(JSON.stringify([v.map(o=>o.n+":"+o.k),v[0].u===A,v[1].u===T,vgLinks([]).length,vgLinks(null).length,vgNote([]),x.includes("&quot;onmouseover=&quot;")&&!x.includes("\\"onmouseover="),vgNote(L).includes("Sunwing ↗")]));')
+        _r = subprocess.run(['node', '-e', _js], capture_output=True, text=True)
+        _got = _r.stdout.strip()
+        _ok = (_r.returncode == 0 and "${X.mode==='forfaits'?vgNote(res):''}" in _h and "${UT==='forfaits'?vgNote(" in _h
+               and _got == '[["Sunwing:4","Transat:2","itravel2000:1"],true,true,0,0,"",true,true]')
+        print('liens vers les voyagistes (adresses des offres, https seulement, échappées) :', 'OK' if _ok else 'ÉCHEC ' + (_got + _r.stderr).strip()[-400:]); ok &= _ok
+except Exception as ex:
+    print('liens vers les voyagistes : ÉCHEC', ex); ok = False
+
 # Filtre « durée par sens » de la barre de filtres (index.html, overMax) : une offre de plus de N h dans un sens est masquée ; une durée non lue, un forfait ou un tout-inclus ne le sont jamais ; sans réglage, rien ne change
 try:
     if not shutil.which('node'):

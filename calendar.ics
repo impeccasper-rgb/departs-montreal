@@ -1,0 +1,286 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Departs Montreal//Aubaines//FR
+CALSCALE:GREGORIAN
+X-WR-CALNAME:Départs Montréal
+BEGIN:VEVENT
+UID:tp-yul-cwb-2027-02-16-2027-02-23@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270216
+DTEND;VALUE=DATE:20270224
+SUMMARY:Curitiba à 678 $ (−37 % vs habituel)
+DESCRIPTION:Curitiba en février : 678 $ aller-retour · Brésil · 2027-0
+ 2-16 → 2027-02-23 · 7 nuits · Source : Aviasales via Travelpayouts (p
+ rix en cache\, 2 à 7 jours) · 37 % sous la médiane de nos relevés pou
+ r Curitiba à ±7 jours de cette date.\nhttps://impeccasper-rgb.github.io
+ /departs-montreal/#o-tp-yul-cwb-2027-02-16-2027-02-23
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-cwb-2027-
+ 02-16-2027-02-23
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-mil-2027-02-06-2027-02-13@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270206
+DTEND;VALUE=DATE:20270214
+SUMMARY:Milan à 741 $ (−36 % vs habituel)
+DESCRIPTION:Milan en février : 741 $ aller-retour · Italie · 2027-02-06
+  → 2027-02-13 · 7 nuits · Source : Aviasales via Travelpayouts (prix 
+ en cache\, 2 à 7 jours) · 36 % sous la médiane de nos relevés pour Mi
+ lan à ±7 jours de cette date.\nhttps://impeccasper-rgb.github.io/depart
+ s-montreal/#o-tp-yul-mil-2027-02-06-2027-02-13
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-mil-2027-
+ 02-06-2027-02-13
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-mrs-2027-02-18-2027-03-05@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270218
+DTEND;VALUE=DATE:20270306
+SUMMARY:Marseille à 677 $ (−23 % vs habituel)
+DESCRIPTION:Marseille en février : 677 $ aller-retour · France · 2027-0
+ 2-18 → 2027-03-05 · 15 nuits · Source : Aviasales via Travelpayouts (
+ prix en cache\, 2 à 7 jours) · 23 % sous la médiane de nos relevés po
+ ur Marseille à ±7 jours de cette date.\nhttps://impeccasper-rgb.github.
+ io/departs-montreal/#o-tp-yul-mrs-2027-02-18-2027-03-05
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-mrs-2027-
+ 02-18-2027-03-05
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-cun-2026-12-24-2026-12-28@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20261224
+DTEND;VALUE=DATE:20261229
+SUMMARY:Cancún à 655 $ (−23 % vs habituel)
+DESCRIPTION:Cancún en décembre : 655 $ aller-retour · Mexique · 2026-1
+ 2-24 → 2026-12-28 · 4 nuits · Source : Aviasales via Travelpayouts (p
+ rix en cache\, 2 à 7 jours) · 23 % sous la norme de la saison (Temps de
+ s Fêtes 2026-2027) pour Cancún.\nhttps://impeccasper-rgb.github.io/depa
+ rts-montreal/#o-tp-yul-cun-2026-12-24-2026-12-28
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-cun-2026-
+ 12-24-2026-12-28
+END:VEVENT
+BEGIN:VEVENT
+UID:ex-yul-mia-2026-12-24-2026-12-30@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20261224
+DTEND;VALUE=DATE:20261231
+SUMMARY:Miami à 572 $ (−19 % vs habituel)
+DESCRIPTION:Miami en décembre : 572 $ aller-retour · États-Unis · 2026
+ -12-24 → 2026-12-30 · 6 nuits · Source : Google Flights (Explorer) ·
+  19 % sous la norme de la saison pour Miami (Explorer de Google Flights).
+ \nhttps://impeccasper-rgb.github.io/departs-montreal/#o-ex-yul-mia-2026-1
+ 2-24-2026-12-30
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-ex-yul-mia-2026-
+ 12-24-2026-12-30
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-bkk-2026-12-24-2027-01-11@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20261224
+DTEND;VALUE=DATE:20270112
+SUMMARY:Bangkok à 1 911 $ (−18 % vs habituel)
+DESCRIPTION:Bangkok en décembre : 1 911 $ aller-retour · Thaïlande ·
+  2026-12-24 → 2027-01-11 · 18 nuits · Source : Aviasales via Travelpa
+ youts (prix en cache\, 2 à 7 jours) · 18 % sous la médiane de nos rele
+ vés pour Bangkok à ±7 jours de cette date.\nhttps://impeccasper-rgb.gi
+ thub.io/departs-montreal/#o-tp-yul-bkk-2026-12-24-2027-01-11
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-bkk-2026-
+ 12-24-2027-01-11
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-lir-2027-01-22-2027-02-05@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270122
+DTEND;VALUE=DATE:20270206
+SUMMARY:Liberia à 398 $ (−17 % vs habituel)
+DESCRIPTION:Liberia en janvier : 398 $ aller-retour · Costa Rica · 2027-
+ 01-22 → 2027-02-05 · 14 nuits · Source : Aviasales via Travelpayouts 
+ (prix en cache\, 2 à 7 jours) · 17 % sous la médiane de nos relevés p
+ our Liberia à ±7 jours de cette date.\nhttps://impeccasper-rgb.github.i
+ o/departs-montreal/#o-tp-yul-lir-2027-01-22-2027-02-05
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-lir-2027-
+ 01-22-2027-02-05
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-han-2027-01-06-2027-02-03@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270106
+DTEND;VALUE=DATE:20270204
+SUMMARY:Hanoï à 1 687 $ (−16 % vs habituel)
+DESCRIPTION:Hanoï en janvier : 1 687 $ aller-retour · Vietnam · 2027-
+ 01-06 → 2027-02-03 · 28 nuits · Source : Aviasales via Travelpayouts 
+ (prix en cache\, 2 à 7 jours) · 16 % sous la médiane de nos relevés p
+ our Hanoï à ±7 jours de cette date.\nhttps://impeccasper-rgb.github.io
+ /departs-montreal/#o-tp-yul-han-2027-01-06-2027-02-03
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-han-2027-
+ 01-06-2027-02-03
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-orn-2027-02-06-2027-03-12@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270206
+DTEND;VALUE=DATE:20270313
+SUMMARY:Oran à 830 $ (−14 % vs habituel)
+DESCRIPTION:Oran en février : 830 $ aller-retour · Algérie · 2027-02-0
+ 6 → 2027-03-12 · 34 nuits · Source : Aviasales via Travelpayouts (pri
+ x en cache\, 2 à 7 jours) · 14 % sous la médiane de nos relevés pour 
+ Oran à ±7 jours de cette date.\nhttps://impeccasper-rgb.github.io/depar
+ ts-montreal/#o-tp-yul-orn-2027-02-06-2027-03-12
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-orn-2027-
+ 02-06-2027-03-12
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-vra-2027-01-09-2027-01-16@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270109
+DTEND;VALUE=DATE:20270117
+SUMMARY:Varadero à 914 $ (−14 % vs habituel)
+DESCRIPTION:Varadero en janvier : 914 $ aller-retour · Cuba · 2027-01-09
+  → 2027-01-16 · 7 nuits · Source : Aviasales via Travelpayouts (prix 
+ en cache\, 2 à 7 jours) · 14 % sous la médiane de nos relevés pour Va
+ radero à ±7 jours de cette date.\nhttps://impeccasper-rgb.github.io/dep
+ arts-montreal/#o-tp-yul-vra-2027-01-09-2027-01-16
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-vra-2027-
+ 01-09-2027-01-16
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-lax-2026-12-24-2026-12-31@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20261224
+DTEND;VALUE=DATE:20270101
+SUMMARY:Los Angeles à 766 $ (−11 % vs habituel)
+DESCRIPTION:Los Angeles en décembre : 766 $ aller-retour · États-Unis 
+ · 2026-12-24 → 2026-12-31 · 7 nuits · Source : Aviasales via Travelp
+ ayouts (prix en cache\, 2 à 7 jours) · 11 % sous la norme de la saison 
+ (Temps des Fêtes 2026-2027) pour Los Angeles.\nhttps://impeccasper-rgb.g
+ ithub.io/departs-montreal/#o-tp-yul-lax-2026-12-24-2026-12-31
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-lax-2026-
+ 12-24-2026-12-31
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-mde-2026-12-23-2027-01-18@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20261223
+DTEND;VALUE=DATE:20270119
+SUMMARY:Medellín à 942 $ (−11 % vs habituel)
+DESCRIPTION:Medellín en décembre : 942 $ aller-retour · Colombie · 202
+ 6-12-23 → 2027-01-18 · 26 nuits · Source : Aviasales via Travelpayout
+ s (prix en cache\, 2 à 7 jours) · 11 % sous la médiane de nos relevés
+  pour Medellín à ±7 jours de cette date.\nhttps://impeccasper-rgb.gith
+ ub.io/departs-montreal/#o-tp-yul-mde-2026-12-23-2027-01-18
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-mde-2026-
+ 12-23-2027-01-18
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-sjj-2027-06-24-2027-07-01@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270624
+DTEND;VALUE=DATE:20270702
+SUMMARY:Sarajevo à 1 477 $ (−10 % vs habituel)
+DESCRIPTION:Sarajevo en juin : 1 477 $ aller-retour · Bosnie-Herzégovi
+ ne · 2027-06-24 → 2027-07-01 · 7 nuits · Source : Aviasales via Trav
+ elpayouts (prix en cache\, 2 à 7 jours) · 10 % sous la médiane de nos 
+ relevés pour Sarajevo à ±7 jours de cette date.\nhttps://impeccasper-r
+ gb.github.io/departs-montreal/#o-tp-yul-sjj-2027-06-24-2027-07-01
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-sjj-2027-
+ 06-24-2027-07-01
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-ist-2027-03-31-2027-04-07@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270331
+DTEND;VALUE=DATE:20270408
+SUMMARY:Istanbul à 908 $ (−9 % vs habituel)
+DESCRIPTION:Istanbul en mars : 908 $ aller-retour · Turquie · 2027-03-31
+  → 2027-04-07 · 7 nuits · Source : Google Flights (vérifié en direc
+ t par SerpApi) · 9 % sous le bas de la fourchette habituelle de Google F
+ lights (1000 à 1300 $).\nhttps://impeccasper-rgb.github.io/departs-montr
+ eal/#o-tp-yul-ist-2027-03-31-2027-04-07
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-ist-2027-
+ 03-31-2027-04-07
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-yvr-2027-01-12-2027-01-19@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270112
+DTEND;VALUE=DATE:20270120
+SUMMARY:Vancouver à 318 $ (−9 % vs habituel)
+DESCRIPTION:Vancouver en janvier : 318 $ aller-retour · Canada · 2027-01
+ -12 → 2027-01-19 · 7 nuits · Source : Aviasales via Travelpayouts (pr
+ ix en cache\, 2 à 7 jours) · 9 % sous la médiane de nos relevés pour 
+ Vancouver à ±7 jours de cette date.\nhttps://impeccasper-rgb.github.io/
+ departs-montreal/#o-tp-yul-yvr-2027-01-12-2027-01-19
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-yvr-2027-
+ 01-12-2027-01-19
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-cai-2026-12-24-2027-01-09@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20261224
+DTEND;VALUE=DATE:20270110
+SUMMARY:Le Caire à 1 962 $ (−9 % vs habituel)
+DESCRIPTION:Le Caire en décembre : 1 962 $ aller-retour · Égypte · 2
+ 026-12-24 → 2027-01-09 · 16 nuits · Source : Aviasales via Travelpayo
+ uts (prix en cache\, 2 à 7 jours) · 9 % sous la norme de la saison (Tem
+ ps des Fêtes 2026-2027) pour Le Caire.\nhttps://impeccasper-rgb.github.i
+ o/departs-montreal/#o-tp-yul-cai-2026-12-24-2027-01-09
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-cai-2026-
+ 12-24-2027-01-09
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-lis-2027-01-25-2027-02-09@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270125
+DTEND;VALUE=DATE:20270210
+SUMMARY:Lisbonne à 548 $ (−9 % vs habituel)
+DESCRIPTION:Lisbonne en janvier : 548 $ aller-retour · Portugal · 2027-0
+ 1-25 → 2027-02-09 · 15 nuits · Source : Google Flights (vérifié en 
+ direct par SerpApi) · 9 % sous le bas de la fourchette habituelle de Goo
+ gle Flights (600 à 870 $).\nhttps://impeccasper-rgb.github.io/departs-mo
+ ntreal/#o-tp-yul-lis-2027-01-25-2027-02-09
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-lis-2027-
+ 01-25-2027-02-09
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-nas-2027-01-01-2027-01-08@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270101
+DTEND;VALUE=DATE:20270109
+SUMMARY:Nassau à 587 $ (−8 % vs habituel)
+DESCRIPTION:Nassau en janvier : 587 $ aller-retour · Bahamas · 2027-01-0
+ 1 → 2027-01-08 · 7 nuits · Source : Aviasales via Travelpayouts (prix
+  en cache\, 2 à 7 jours) · 8 % sous la médiane de nos relevés pour Na
+ ssau à ±7 jours de cette date.\nhttps://impeccasper-rgb.github.io/depar
+ ts-montreal/#o-tp-yul-nas-2027-01-01-2027-01-08
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-nas-2027-
+ 01-01-2027-01-08
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-rmo-2027-05-04-2027-05-21@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270504
+DTEND;VALUE=DATE:20270522
+SUMMARY:Chişinău à 1 103 $ (−8 % vs habituel)
+DESCRIPTION:Chişinău en mai : 1 103 $ aller-retour · Moldavie · 2027
+ -05-04 → 2027-05-21 · 17 nuits · Source : Aviasales via Travelpayouts
+  (prix en cache\, 2 à 7 jours) · 8 % sous la médiane de nos relevés p
+ our Chişinău à ±7 jours de cette date.\nhttps://impeccasper-rgb.githu
+ b.io/departs-montreal/#o-tp-yul-rmo-2027-05-04-2027-05-21
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-rmo-2027-
+ 05-04-2027-05-21
+END:VEVENT
+BEGIN:VEVENT
+UID:tp-yul-pop-2027-03-23-2027-04-11@departs-montreal
+DTSTAMP:20261219T175751Z
+DTSTART;VALUE=DATE:20270323
+DTEND;VALUE=DATE:20270412
+SUMMARY:Puerto Plata à 547 $ (−6 % vs habituel)
+DESCRIPTION:Puerto Plata en mars : 547 $ aller-retour · République domin
+ icaine · 2027-03-23 → 2027-04-11 · 19 nuits · Source : Aviasales via
+  Travelpayouts (prix en cache\, 2 à 7 jours) · 6 % sous la médiane de 
+ nos relevés pour Puerto Plata à ±7 jours de cette date.\nhttps://impec
+ casper-rgb.github.io/departs-montreal/#o-tp-yul-pop-2027-03-23-2027-04-11
+URL:https://impeccasper-rgb.github.io/departs-montreal/#o-tp-yul-pop-2027-
+ 03-23-2027-04-11
+END:VEVENT
+END:VCALENDAR
